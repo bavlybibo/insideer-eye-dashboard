@@ -1,0 +1,23 @@
+PASS  A2 Dashboard release identity
+PASS  Agent 0.20 is current external baseline
+PASS  R7 employee support contract is explicit
+PASS  0.19.1 remains supported previous baseline
+PASS  Agent support uses explicit employee-safe ticket type
+PASS  Agent support uses explicit employee-safe message type
+PASS  message projection excludes tenancy and Agent identity
+PASS  support sync reads normalized ticket rows
+PASS  support sync projects tickets for Agent
+PASS  employee projection includes assignedTeam
+PASS  employee projection includes assigneeName
+PASS  employee projection includes firstResponseDueAt
+PASS  employee projection includes resolutionDueAt
+PASS  employee projection includes resolutionCode
+PASS  employee projection includes resolutionSummary
+PASS  employee projection includes reopenCount
+PASS  employee projection excludes assigneeIamUserId
+PASS  employee projection excludes iamUserId
+PASS  employee projection excludes endpointUserKey
+PASS  employee projection excludes escalationReason
+PASS  internal notes are not part of Agent sync type
+PASS  Dashboard remains Agent-source-free
+\n22/22 A2 Agent 0.20 R7 compatibility checks passed.

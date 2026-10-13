@@ -1,0 +1,52 @@
+{
+  "baseline_version": "1.0.0",
+  "evidence_date": "2026-09-27",
+  "authorization_mode": "legacy",
+  "permission_catalog": {
+    "path": "contracts/iam-permission-catalog-v1.json",
+    "count": 96,
+    "sha256": "ec276cd954fa639a835ce134cbc89c3d83c076c9b888d46528eebd3247875739"
+  },
+  "legacy_roles": {
+    "super_admin": { "permission_count": 95, "sha256": "260be08ce15076c43297b91851aecb6ea569504276c5095967ecc4e9bcf05ea7" },
+    "it_admin": { "permission_count": 84, "sha256": "2a2e697cbb15da8167ffa24a4aa5b662c315f948ca1019f8307df51a57d678bc" },
+    "soc_analyst": { "permission_count": 47, "sha256": "a9f2cd09108e759f7c3e7a8a7833c568eea1ca7a139997c3eccd0ad38c491cdd" },
+    "it_operator": { "permission_count": 39, "sha256": "2fc4b0cd047658ca36febcfd2107198249272a51ed8b9cb9f909deee1e87a9b1" },
+    "employee": { "permission_count": 1, "sha256": "016fcf657cb2499abede2586f1c5a4572db06d6b4242ea1bba62e17cf19a0575" }
+  },
+  "configured_environments": [
+    { "tenant_id": "tenant_insideer_demo", "organization_id": "org_finco_demo", "environment_id": "env_production" },
+    { "tenant_id": "tenant_insideer_demo", "organization_id": "org_finco_demo", "environment_id": "env_staging" },
+    { "tenant_id": "tenant_insideer_demo", "organization_id": "org_finco_demo", "environment_id": "env_research_lab" }
+  ],
+  "current_authority_sources": {
+    "human_directory": "iam_users",
+    "human_role_map": "src/config/rbac.ts#ROLE_PERMISSIONS",
+    "groups": ["iam_groups", "iam_group_memberships"],
+    "sessions": "auth_sessions",
+    "oidc_mapping": "OIDC_*_ROLE_MAP_JSON",
+    "scim_clients": "SCIM_TOKENS_JSON",
+    "service_accounts": ["api_service_accounts", "api_service_account_credentials"]
+  },
+  "database_roles": {
+    "runtime": { "name": "insideer_runtime", "superuser": false, "bypass_rls": false },
+    "scheduler": { "name": "insideer_scheduler", "bypass_rls": true, "iam_content_access": false },
+    "provider_admin": { "name": "insideer_provider_admin", "runtime_authority": false },
+    "owner": { "name": "insideer", "deployment_only": true }
+  },
+  "protected_server_pages": 39,
+  "direct_permission_gaps": [
+    "/",
+    "/analytics",
+    "/applications/[entityId]",
+    "/network/assets",
+    "/network/connections",
+    "/network/domains",
+    "/network/events",
+    "/network/investigations",
+    "/network/sensors",
+    "/policies/[policyId]",
+    "/profile"
+  ],
+  "migration_state": "LEGACY"
+}

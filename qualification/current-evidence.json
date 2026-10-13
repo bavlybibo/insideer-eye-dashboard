@@ -1,0 +1,301 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-09-15T17:52:36.461Z",
+  "candidate": {
+    "packageJsonSha256": "c6382607b62e01ba0f4df213a3485abdb5995be4c1c588b8a89570bdfa621f47",
+    "packageLockSha256": null,
+    "nextVersion": "16.3.5",
+    "nodeVersion": "v22.16.0",
+    "npmVersion": "10.9.2"
+  },
+  "verdict": "NOT QUALIFIED",
+  "counts": {
+    "STATIC": {
+      "pass": 13,
+      "fail": 2,
+      "blocked": 0,
+      "not-run": 0
+    },
+    "INTEGRATION": {
+      "pass": 0,
+      "fail": 0,
+      "blocked": 2,
+      "not-run": 0
+    },
+    "NATIVE": {
+      "pass": 0,
+      "fail": 0,
+      "blocked": 2,
+      "not-run": 0
+    },
+    "SOAK": {
+      "pass": 0,
+      "fail": 0,
+      "blocked": 1,
+      "not-run": 0
+    }
+  },
+  "controls": [
+    {
+      "control": "BUILD-LOCKFILE",
+      "component": "dashboard",
+      "status": "fail",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [],
+      "notes": [
+        "A clean npm ci cannot be qualified without a committed lockfile."
+      ],
+      "timestamp": "2026-09-15T17:52:36.431Z"
+    },
+    {
+      "control": "NEXT-SECURITY-BASELINE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "package.json next=16.3.5"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.431Z"
+    },
+    {
+      "control": "DB-AUTHORITY-REMEDIATION-LEASE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/repositories/postgres-insider-risk/db-lease-coordinator.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.431Z"
+    },
+    {
+      "control": "DB-AUTHORITY-COMMAND-DELIVERY",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/repositories/postgres-agent/command-store.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.431Z"
+    },
+    {
+      "control": "DB-AUTHORITY-SYSTEM-WIDE-SCHEDULING",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/repositories/postgres-insider-risk/db-clock.ts",
+        "src/services/data-fabric/sync.ts",
+        "src/services/data-fabric/connectors.ts",
+        "src/services/soc/scheduled-hunt.service.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.432Z"
+    },
+    {
+      "control": "BOUNDED-REQUEST-BODIES",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/api/bounded-body.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.448Z"
+    },
+    {
+      "control": "BOUNDED-RATE-LIMITER",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/security/bounded-rate-limiter.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.448Z"
+    },
+    {
+      "control": "TRUSTED-CLIENT-IP-POLICY",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/security/client-address.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.448Z"
+    },
+    {
+      "control": "SCOPED-PROVIDER-IDENTITY",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/services/remediation/provider-auth.ts",
+        "database/migrations/036_qualification_recovery_leases.sql"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.448Z"
+    },
+    {
+      "control": "PROVIDER-IDENTITY-RUNTIME-ISOLATION",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "database/runtime-role-grants.sql",
+        "database/migrations/036_qualification_recovery_leases.sql"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.448Z"
+    },
+    {
+      "control": "PROVIDER-CREDENTIAL-ROTATION-REVOCATION",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/services/remediation/provider-identity-lifecycle.ts",
+        "src/services/remediation/provider-auth.ts",
+        "database/migrations/037_provider_credential_lifecycle.sql",
+        "database/provider-admin-role-grants.sql"
+      ],
+      "notes": [
+        "Lifecycle is implemented in source; PostgreSQL integration evidence is tracked separately."
+      ],
+      "timestamp": "2026-09-15T17:52:36.448Z"
+    },
+    {
+      "control": "OIDC-MATURE-LIBRARY",
+      "component": "dashboard",
+      "status": "fail",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/auth/oidc-token.ts"
+      ],
+      "notes": [
+        "Custom JWS/JWK protocol code remains; migrate to a maintained JOSE/OIDC implementation."
+      ],
+      "timestamp": "2026-09-15T17:52:36.448Z"
+    },
+    {
+      "control": "STRICT-CSP",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [],
+      "notes": [],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    },
+    {
+      "control": "POSTGRES-FAILURE-INJECTION",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "INTEGRATION",
+      "environment": "external-qualification-required",
+      "evidence": [
+        "tests/integration/qualification-remediation-provider-leases.test.mjs"
+      ],
+      "notes": [
+        "Requires a migrated real PostgreSQL test database and scheduler role."
+      ],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    },
+    {
+      "control": "WINDOWS-NATIVE-LIFECYCLE",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "NATIVE",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "Requires clean Windows qualification host."
+      ],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    },
+    {
+      "control": "SESSION-BRIDGE-SOURCE-ARCHITECTURE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "../agent/src/session_capability.rs",
+        "../agent/src/windows_pipe_security.rs"
+      ],
+      "notes": [
+        "Agent repository implements Session Bridge v2 source architecture; native validation is tracked separately."
+      ],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    },
+    {
+      "control": "SESSION-BRIDGE-NATIVE-MATRIX",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "NATIVE",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "Session Bridge v2 requires Windows target compilation and native multi-session execution before NATIVE PASS."
+      ],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    },
+    {
+      "control": "AGENT-SOAK-24-72H",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "SOAK",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "Requires installed Windows endpoint and extended runtime."
+      ],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    },
+    {
+      "control": "DEVICE-MTLS-LIFECYCLE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/agents/auth.ts",
+        "src/lib/agents/device-identity.ts",
+        "src/lib/agents/device-identity-core.ts",
+        "src/services/agent-control-plane/device-identity-lifecycle.ts",
+        "database/migrations/038_agent_device_mtls_identity.sql"
+      ],
+      "notes": [
+        "Source architecture is explicit mTLS-proxy by default with no silent bearer fallback. Actual TLS handshake/PKI qualification remains external evidence."
+      ],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    },
+    {
+      "control": "DEVICE-MTLS-HANDSHAKE",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "INTEGRATION",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "Requires a real trusted mTLS ingress/CA and certificate handshake tests."
+      ],
+      "timestamp": "2026-09-15T17:52:36.461Z"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "insideer-eye-security-posture-v1",
+  "agentControlProtocol": "agent-control-v1",
+  "productionAgentAuthMode": "mtls-proxy",
+  "legacyAgentAuthMode": "legacy-bearer-explicit-compatibility-only",
+  "sessionBridgeProtocol": 2,
+  "sessionBridgePipeOwner": "LocalSystem",
+  "sessionBridgeClientScope": "exact-logon-sid-specific-rights",
+  "sessionBridgeProcessProvenance": "system-launched-ephemeral-one-action",
+  "sessionBridgeDeployment": "disabled-pending-target-compile-and-native-qualification",
+  "sessionBridgeAcknowledgement": "interactive-process-execution-report-not-control-plane-verification",
+  "nativeQualification": "blocked-current-environment",
+  "featureParity": {
+    "typedActions": "source-implemented",
+    "foregroundTelemetry": "unavailable-in-v2",
+    "clipboardMetadata": "unavailable-in-v2",
+    "remoteProvider": "unavailable-in-v2"
+  }
+}

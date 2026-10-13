@@ -1,0 +1,57 @@
+{
+  "contract": "insideer-eye-health-semantics",
+  "schemaVersion": "1.0",
+  "scores": {
+    "protection_posture": {
+      "label": "Protection posture",
+      "authority": "endpoint_runtime",
+      "meaning": "Local composite of integrity, protection signals, current policy state, alert burden, and bounded runtime constraints.",
+      "notEquivalentTo": [
+        "runtime_health",
+        "control_plane_confidence"
+      ]
+    },
+    "runtime_health": {
+      "label": "Runtime health",
+      "authority": "endpoint_runtime",
+      "meaning": "Device/Agent resource and operational health from local CPU, memory, disk, reboot, and conserve-mode observations.",
+      "notEquivalentTo": [
+        "protection_posture",
+        "control_plane_confidence"
+      ]
+    },
+    "control_plane_confidence": {
+      "label": "Endpoint confidence",
+      "authority": "control_plane",
+      "meaning": "Server-calculated confidence from heartbeat freshness, integrity, policy acknowledgement, sensor fidelity, queue pressure, clock skew, and reported errors.",
+      "notEquivalentTo": [
+        "protection_posture",
+        "runtime_health"
+      ]
+    }
+  },
+  "bands": [
+    {
+      "minimum": 90,
+      "state": "strong"
+    },
+    {
+      "minimum": 75,
+      "state": "healthy"
+    },
+    {
+      "minimum": 55,
+      "state": "attention"
+    },
+    {
+      "minimum": 0,
+      "state": "critical"
+    }
+  ],
+  "rules": [
+    "Every score must expose authority and reasons.",
+    "A missing observation is unknown, not zero.",
+    "UI labels must use the score label from this contract.",
+    "Percentages with different score IDs must never share an unlabeled ring."
+  ]
+}

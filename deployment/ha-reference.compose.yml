@@ -1,0 +1,27 @@
+# R12 external-HA reference topology.
+# Supply runtime.env with DEPLOYMENT_TOPOLOGY=external-ha, a PRIMARY DATABASE_RUNTIME_URL,
+# and DATABASE_READ_URL that resolves to a real PostgreSQL standby. This file deliberately
+# does not fabricate a replica; /api/health/ready remains blocked until standby evidence is observed.
+services:
+  console-a:
+    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    env_file: [./runtime.env]
+    environment:
+      PLATFORM_INSTANCE_ID: dashboard-a
+    restart: unless-stopped
+    init: true
+
+  console-b:
+    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    env_file: [./runtime.env]
+    environment:
+      PLATFORM_INSTANCE_ID: dashboard-b
+    restart: unless-stopped
+    init: true
+
+  scheduler:
+    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    env_file: [./runtime.env]
+    command: ["node", "runtime/scheduled-hunt-runner.mjs"]
+    restart: unless-stopped
+    init: true

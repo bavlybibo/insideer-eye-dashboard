@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "scripts/qualification/reconcile-cross-component-evidence.mjs",
+    "/mnt/data/ie_pass6_agent/insideer-eye-agent-qualification-closure-pass5-full"
+  ],
+  "startedAt": "2026-09-15T19:48:33Z",
+  "finishedAt": "2026-09-15T19:48:33Z",
+  "exitCode": 0,
+  "evidencePath": "/mnt/data/ie_pass6_dashboard/insideer-eye-dashboard-qualification-closure-pass5-full/qualification/pass6/platform/cross-component.log"
+}

@@ -1,0 +1,61 @@
+{
+  "snapshotId": "insideer-eye-contract-authority-2026-09-rc19p5",
+  "schemaVersion": "1.1",
+  "authorityVersion": "1.4",
+  "wireContract": "agent-control-v1",
+  "apiPrefix": "/api/agent/v1",
+  "transport": {
+    "productsAreIndependentlyDeployable": true,
+    "dashboardAndAgentMayRunOnDifferentHosts": true,
+    "agentNeverRequiresDashboardSourceOrRuntimeFiles": true,
+    "dashboardNeverEmbedsNativeAgentSourceOrBinaries": true,
+    "compatibilityIsCapabilityNegotiated": true,
+    "versionAloneNeverGrantsCapabilities": true
+  },
+  "ownership": {
+    "agent": [
+      "endpoint-runtime-observation",
+      "local-queue-integrity",
+      "sensor-fidelity",
+      "runtime-resource-health",
+      "privacy-capability-status"
+    ],
+    "controlPlane": [
+      "heartbeat-receipt-time",
+      "central-connectivity-truth",
+      "policy-distribution-truth",
+      "server-calculated-endpoint-confidence",
+      "support-orchestration"
+    ],
+    "policyEngine": [
+      "approved-collection-purpose",
+      "retention-policy",
+      "organization-access-policy"
+    ],
+    "provider": [
+      "provider-attested-enterprise-posture"
+    ]
+  },
+  "artifacts": [
+    "truth-semantics.json",
+    "health-semantics.json",
+    "privacy-boundary.json",
+    "support-ticket-create.json",
+    "connected-experience.json"
+  ],
+  "compatibilityRules": [
+    "Unknown optional semantic fields must not break an older peer.",
+    "A value may be displayed as verified only by the authority named for that value and with the provenance required by that contract.",
+    "Cached or delayed data must preserve the original observation/verification time and must not be presented as fresh.",
+    "Local queue integrity must never be presented as central connectivity.",
+    "Runtime health, protection posture, and control-plane confidence are distinct scores.",
+    "Conditional privacy capture must never be listed under never-collected.",
+    "Connected Experience support-delta-v2 remains additive; support-wait-v1 remains available for older Agents.",
+    "Heartbeat authority-bound-v2 is preferred while authority-bound-v1 remains accepted for compatibility.",
+    "Current central truth requires a verified retained receipt; transport connectivity alone is insufficient.",
+    "Policy authority-bound-v1 binds the exact canonical policy payload digest, device audience, tenant/org/environment scope, and bounded lifetime.",
+    "Logical retries reuse one correlation ID while each transport attempt receives a new request ID; correlation never establishes provenance.",
+    "Provider-attested truth is never inferred from control-plane connectivity or endpoint observation.",
+    "A discontinuous, expired, malformed, or future support delta cursor requires an authoritative snapshot before incremental state is resumed."
+  ]
+}

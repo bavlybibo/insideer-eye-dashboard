@@ -1,0 +1,98 @@
+{
+  "contract": "iam-c-qualification-evidence-v1",
+  "status": "PASS",
+  "qualifiedAt": "2026-10-02T01:25:39+03:00",
+  "package": "insideer-eye@0.63.3-r13.5-product-language-states",
+  "runtime": {
+    "node": "v22.16.0",
+    "npm": "10.9.2"
+  },
+  "scope": {
+    "surface": "/admin/identity-access",
+    "dashboardOnly": true,
+    "agentChanged": false,
+    "h13Changed": false,
+    "permissionCatalogChanged": false,
+    "roleCompositionChanged": false,
+    "defaultAuthorizationMode": "LEGACY",
+    "wave3Started": false
+  },
+  "inventory": {
+    "protectedPages": 40,
+    "apiFiles": 139,
+    "apiHandlers": 177,
+    "openapiPaths": 194,
+    "openapiOperations": 229
+  },
+  "authorization": {
+    "modesReviewed": ["LEGACY", "SHADOW", "TARGET"],
+    "targetCompatibilityVeto": true,
+    "activeParity": {
+      "principals": 8,
+      "permissionChecks": 2304,
+      "scopes": 24,
+      "differences": 0
+    },
+    "targetBoundary": [
+      { "legacy": "ALLOW", "target": "ALLOW", "outcome": "ALLOW" },
+      { "legacy": "ALLOW", "target": "DENY", "outcome": "DENY" },
+      { "legacy": "DENY", "target": "ALLOW", "outcome": "DENY" },
+      { "legacy": "DENY", "target": "DENY", "outcome": "DENY" }
+    ]
+  },
+  "mutationTruth": {
+    "assignmentPreview": "SERVER_COMPUTED",
+    "assignmentCommit": "UNAVAILABLE",
+    "customRoleWrites": "UNAVAILABLE",
+    "missingCapability": "BOUNDED_DELEGATION_AND_INDEPENDENT_APPROVAL",
+    "assignmentMutationEndpointPresent": false
+  },
+  "browser": {
+    "authenticated": true,
+    "routeViewsReviewed": 13,
+    "responsiveChecks": 50,
+    "responsiveFailures": 0,
+    "postRefactorRoutes": [
+      { "path": "/admin/identity-access/users", "rows": 67 },
+      { "path": "/admin/identity-access/assignments", "rows": 75 },
+      { "path": "/admin/identity-access/sessions", "rows": 38 },
+      { "path": "/admin/identity-access/identity-providers", "rows": 3 },
+      { "path": "/admin/identity-access/service-accounts", "rows": 4 },
+      { "path": "/admin/identity-access/audit", "rows": 105 }
+    ],
+    "viewports": [
+      { "width": 1440, "height": 900 },
+      { "width": 390, "height": 844 }
+    ],
+    "documentOverflowFailures": 0,
+    "consoleWarnings": 0,
+    "consoleErrors": 0,
+    "assignmentPreview": {
+      "permissionsAdded": 10,
+      "privilegedAdditions": 5,
+      "affectedSessions": 2,
+      "scopeExpanded": false,
+      "selfEscalation": false,
+      "commitDecision": "UNAVAILABLE"
+    }
+  },
+  "verification": {
+    "dependencies": { "packages": 137, "vulnerabilities": 0, "status": "PASS" },
+    "typecheck": "PASS",
+    "unitTests": { "passed": 217, "total": 217 },
+    "integrationTests": { "passed": 42, "total": 42 },
+    "iamCAdministrationAudit": { "passed": 24, "total": 24 },
+    "r13_1": { "passed": 22, "total": 22 },
+    "r13_3": { "passed": 22, "total": 22 },
+    "r13_5": { "passed": 31, "total": 31 },
+    "detectionEfficacy": { "passed": 12, "total": 12 },
+    "qualityGate": "PASS",
+    "productionBuild": "PASS",
+    "dockerBuild": "PASS"
+  },
+  "image": {
+    "tag": "insideer-eye-dashboard:iam-c-qualified",
+    "manifestDigest": "sha256:8abf3f1ba02b5633c749be81127f9d5ccf57fb37086a6e6d0fe5ccc9a2631d61",
+    "configDigest": "sha256:fb3399f33452d20eb305fd241bc5c8522fd40f3c0f8c9bca3033ef4def8cfa00"
+  }
+}

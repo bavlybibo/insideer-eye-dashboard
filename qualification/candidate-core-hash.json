@@ -1,0 +1,6 @@
+{
+  "component": "dashboard",
+  "definition": "SHA-256 of sorted per-file SHA-256 manifest for executable/config/build/test tree; root Markdown documentation and generated qualification evidence are excluded to avoid self-reference.",
+  "fileCount": 1005,
+  "candidateCoreSha256": "e1d2928714ad1cb50ced02a6f4ba94ed2aacbaaa4b81a9816145a1c009550eaa"
+}

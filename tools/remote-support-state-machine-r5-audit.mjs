@@ -1,0 +1,46 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const checks = [];
+const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
+const has = (rel, ...needles) => { const text = read(rel); return needles.every((needle) => text.includes(needle)); };
+const check = (name, value) => checks.push({ name, ok: Boolean(value) });
+const version = JSON.parse(read("package.json")).version;
+const operator = read("src/services/attended-support.service.ts");
+const employee = read("src/services/attended-support-agent.service.ts");
+const provider = read("src/services/attended-support-provider.service.ts");
+const machine = read("src/services/remote-support-state-machine.ts");
+const migration = read("database/migrations/028_remote_support_state_machine.sql");
+
+check("R5 cumulative release version is current", ["0.63.3-r5-remote-support-state-machine", "0.63.3-r6-remote-rbac-step-up", "0.63.3-r8-dashboard-architecture-cleanup", "0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(version));
+check("R5 retains all previous closure migrations", ["024_auth_session_freshness.sql", "025_multitenant_auth_registration_rls.sql", "026_support_query_pagination.sql", "027_support_realtime_event_stream.sql"].every((name) => fs.existsSync(path.join(root, "database/migrations", name))));
+check("Remote-support transition rules are centralized", machine.includes("applyOperatorRemoteTransition") && machine.includes("applyEmployeeRemoteTransition"));
+check("State machine declares terminal and contended state sets", machine.includes("remoteSupportContendedStates") && machine.includes("remoteSupportTerminalStates"));
+check("Operator end is terminal-idempotent", machine.includes('if (action === "end")') && machine.includes("isRemoteSupportTerminal(current.state)") && machine.includes("idempotent: true"));
+check("Duplicate control/elevation requests are idempotent", machine.includes('samePendingKind(current, "upgrade_control"') && machine.includes('samePendingKind(current, "elevation"'));
+check("Concurrent pending consent upgrades are rejected", machine.includes("Resolve the existing employee-consent request before requesting another access change."));
+check("Paused consent upgrades preserve pause state", machine.includes('current.state === "paused" ? "paused" : "active"'));
+check("Employee pause/resume retries are idempotent", machine.includes('current.state === "paused"') && machine.includes('current.state === "active"') && machine.includes("Session is already paused") && machine.includes("Session is already active"));
+check("Unsupported employee transitions fail closed", machine.includes("Unsupported attended remote-support action."));
+check("Operator transition reads lock the session row", operator.includes("remote_support_sessions where id=${sessionId} limit 1 for update"));
+check("Employee transition reads lock the session row", employee.includes("limit 1 for update"));
+check("Session creation locks its parent support ticket", operator.includes("support_tickets where id=${ticketId} limit 1 for update"));
+check("Operator ticket close locks the parent ticket", has("src/services/attended-support.service.ts", "closeOperatorSupportTicket", "transitionSupportTicket") && has("src/services/support-ticket-governance.service.ts", "withSupportTicketTransaction") && has("src/repositories/support/support-ticket.repository.ts", "select * from support_tickets", "limit 1 for update"));
+check("Employee ticket close locks the parent ticket", has("src/services/support.service.ts", "closeEmployeeSupportTicket", "limit 1 for update", "End the active attended support session"));
+check("Provider event delivery locks session before leasing events", provider.match(/waitRemoteSupportProviderEvents[\s\S]*remote_support_sessions[\s\S]*for update/));
+check("Frame writes lock session before checking active state", provider.match(/storeRemoteSupportFrame[\s\S]*remote_support_sessions[\s\S]*for update/));
+check("Provider-state writes reject terminal sessions", provider.includes("Terminal remote-support sessions do not accept provider-state updates."));
+check("Operator transitions increment monotonic transition revision", operator.includes("transition_revision=transition_revision+1"));
+check("Employee transitions increment monotonic transition revision", employee.includes("transition_revision=transition_revision+1"));
+check("Provider-enforced JIT expiry increments transition revision", provider.includes("transition_revision=transition_revision+${elevationExpired ? 1 : 0}") && provider.includes("transition_revision=transition_revision+1"));
+check("Migration adds transition revision", migration.includes("transition_revision bigint not null default 1"));
+check("Migration blocks dirty duplicate non-terminal sessions", migration.includes("R5 migration blocked") && migration.includes("having count(*) > 1"));
+check("Database enforces one non-terminal session per scoped ticket", migration.includes("create unique index") && migration.includes("remote_support_one_nonterminal_session_per_ticket_idx") && migration.includes("where state in ('requested','waiting_for_consent','active','paused')"));
+check("Session row locking serializes frame/end race", provider.includes("storeRemoteSupportFrame") && provider.includes("limit 1 for update") && operator.includes("for update"));
+check("Terminal transitions purge live frames and pending provider input", operator.includes("delete from remote_support_live_frames") && employee.includes("delete from remote_support_live_frames") && operator.includes("state='cancelled'") && employee.includes("state='cancelled'"));
+
+const passed = checks.filter((item) => item.ok).length;
+for (const item of checks) console.log(`${item.ok ? "PASS" : "FAIL"}  ${item.name}`);
+console.log(`\nR5 Remote session transaction locks/state machine: ${passed}/${checks.length} PASS`);
+if (passed !== checks.length) process.exit(1);

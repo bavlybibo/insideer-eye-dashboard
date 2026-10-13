@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "insideer-eye-fleet-lab-source-audit-v1",
+  "generatedAt": "2026-09-18T18:45:34.816Z",
+  "checks": [
+    {
+      "id": "non-production-db-confirmation",
+      "status": "PASS",
+      "evidence": "Dedicated DB URL plus explicit non-production confirmation are mandatory."
+    },
+    {
+      "id": "scoped-fixture-prefix",
+      "status": "PASS",
+      "evidence": "Tenant/org/environment fixture scope is restricted to fleet_lab_* identifiers."
+    },
+    {
+      "id": "secrets-not-evidence-manifest",
+      "status": "PASS",
+      "evidence": "Raw bearer credentials are excluded from the evidence hash manifest."
+    },
+    {
+      "id": "immutable-run-evidence",
+      "status": "PASS",
+      "evidence": "Seed, phase, certificate and final evidence cannot be silently overwritten within one Run ID."
+    },
+    {
+      "id": "bounded-retry-jitter",
+      "status": "PASS",
+      "evidence": "Retry paths use bounded exponential backoff with jitter."
+    },
+    {
+      "id": "trusted-proxy-rate-guard-preserved",
+      "status": "PASS",
+      "evidence": "Virtual source fan-out relies on the existing trusted-proxy boundary, not a disabled rate guard."
+    },
+    {
+      "id": "mtls-contract-exact",
+      "status": "PASS",
+      "evidence": "Application mTLS identity metadata matches the trusted-ingress contract including certificate serial."
+    },
+    {
+      "id": "delta-expiry-high-watermark",
+      "status": "PASS",
+      "evidence": "Cursor-loss fault preserves durable stream head, removes retained pointers, and requires expired_cursor rebase evidence."
+    },
+    {
+      "id": "delta-rebase-post-fault",
+      "status": "PASS",
+      "evidence": "Only post-fault expired_cursor rebases satisfy the cursor-loss gate."
+    },
+    {
+      "id": "safe-command-only",
+      "status": "PASS",
+      "evidence": "Command storm injects only the allowlisted run_connection_test command."
+    },
+    {
+      "id": "command-injection-idempotent",
+      "status": "PASS",
+      "evidence": "Storm fixture insertion is deterministic/idempotent and completion compares against actual inserts."
+    },
+    {
+      "id": "disconnect-reconnect-jitter",
+      "status": "PASS",
+      "evidence": "Reconnect fault uses bounded client jitter and explicit recovery evidence."
+    },
+    {
+      "id": "staged-update-rings",
+      "status": "PASS",
+      "evidence": "Canary/pilot/broad/stable convergence is staged and verified from latest persisted heartbeats."
+    },
+    {
+      "id": "certificate-rotation-grace",
+      "status": "PASS",
+      "evidence": "Certificate application identity proves old+new during grace and old rejection after grace."
+    },
+    {
+      "id": "certificate-proof-boundary",
+      "status": "PASS",
+      "evidence": "The harness cannot mislabel trusted headers as real TLS handshake proof."
+    },
+    {
+      "id": "control-plane-restart-required",
+      "status": "PASS",
+      "evidence": "Final verdict requires observed outage and healthy recovery evidence."
+    },
+    {
+      "id": "ga-evidence-integration",
+      "status": "PASS",
+      "evidence": "Fleet/recovery results can be persisted into existing GA evidence tables through the authenticated internal route."
+    },
+    {
+      "id": "exact-cleanup",
+      "status": "PASS",
+      "evidence": "Cleanup targets exact Run-ID-derived enrollments; no wildcard deletion across other runs."
+    },
+    {
+      "id": "optional-real-agent-observation",
+      "status": "PASS",
+      "evidence": "Optional real/native cohort proof observes genuine heartbeat advancement instead of synthesizing native Agent evidence."
+    },
+    {
+      "id": "final-50-100-and-1k",
+      "status": "PASS",
+      "evidence": "Finalizer requires both correctness cohort and 1k virtual scale phase."
+    },
+    {
+      "id": "authority-1.3-binding",
+      "status": "PASS",
+      "evidence": "Heartbeat receipt checks exact Contract Authority 1.3 and bundle hash."
+    },
+    {
+      "id": "no-production-lab-api",
+      "status": "PASS",
+      "evidence": "No qualification-only HTTP API was added to production app routes."
+    },
+    {
+      "id": "package-scripts",
+      "status": "PASS",
+      "evidence": "Qualification commands are explicit package scripts."
+    }
+  ],
+  "totals": {
+    "pass": 23,
+    "fail": 0,
+    "total": 23
+  },
+  "verdict": "PASS"
+}

@@ -1,0 +1,7 @@
+## npm offline package-lock attempt
+2026-09-15T17:46:06+00:00
+10.9.2
+v22.16.0
+npm error code ENOTCACHED
+npm error request to https://registry.npmjs.org/@biomejs%2fbiome failed: cache mode is 'only-if-cached' but no cached response is available.
+npm error A complete log of this run can be found in: /home/oai/.npm/_logs/2026-09-15T17_46_06_511Z-debug-0.log

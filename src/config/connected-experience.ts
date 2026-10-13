@@ -1,0 +1,11 @@
+export const CONTRACT_AUTHORITY_VERSION = "1.4" as const;
+export const CONTRACT_AUTHORITY_BUNDLE_SHA256 = "5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c" as const;
+export const CONNECTED_EXPERIENCE_CONTRACT = "insideer-eye-connected-experience" as const;
+export const SUPPORT_DELTA_TRANSPORT = "support-delta-v2" as const;
+export const SUPPORT_LEGACY_TRANSPORT = "support-wait-v1" as const;
+export const HEARTBEAT_RECEIPT_PROTOCOL = "authority-bound-v2" as const;
+export const HEARTBEAT_RECEIPT_COMPATIBLE_PROTOCOLS = ["authority-bound-v1", "authority-bound-v2"] as const;
+export const POLICY_AUTHORITY_RECEIPT_PROTOCOL = "policy-authority-bound-v1" as const;
+export const AUTHORITY_RECEIPT_LIFETIME_MINUTES = 10 as const;
+export const REQUEST_CORRELATION_PROTOCOL = "stable-operation-id-v1" as const;
+export const SUPPORT_DELTA_MAX_CHANGES = 500 as const;

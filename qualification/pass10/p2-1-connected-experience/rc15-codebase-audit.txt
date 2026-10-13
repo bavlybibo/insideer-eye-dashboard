@@ -1,0 +1,9 @@
+Codebase audit failed (8):
+- Generated or temporary file committed: qualification/pass6/build/dashboard-static.log
+- Generated or temporary file committed: qualification/pass6/build/npm-ci.log
+- Generated or temporary file committed: qualification/pass6/platform/cross-component.log
+- Generated or temporary file committed: qualification/pass6/postgres/postgres-preflight.log
+- Generated or temporary file committed: qualification/pass6/unit/dashboard-unit.log
+- Unreferenced source module: src/proxy.ts
+- Unreferenced source module: src/services/agent-control-plane/device-identity-lifecycle.ts
+- Unreferenced source module: src/services/remediation/index.ts
