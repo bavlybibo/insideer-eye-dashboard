@@ -4,11 +4,14 @@ INSIDEER EYE Dashboard is the governed web control plane for endpoint security, 
 
 ## Status
 
-**DEVELOPMENT CHECKPOINT — QUALIFICATION PENDING**
+**QUALIFIED DEVELOPMENT SAFETY SNAPSHOT**
 
-Development / pre-release. The current integrated source version is `0.63.3-r13.5-product-language-states`. A2D3.2 P0 and P1 are accepted for the current development baseline, including authoritative removable-device workflows and the operator/employee browser surfaces. This snapshot is not a production release.
+- **Current integrated Dashboard:** `0.63.3-r13.5-product-language-states`
+- **Current Agent baseline:** `0.20.0-beta.4`
+- **A2D3.2:** COMPLETE
+- **Snapshot tag:** `snapshot-a2d3.2-2026-10-13`
 
-The Windows Agent is an external product with current baseline `0.20.0-beta.3`. Dashboard authorization is capability-led; it does not grant behavior from an Agent version string alone.
+This is not a production release and does not by itself establish deployment readiness. The Windows Agent is an external product, and Dashboard authorization is capability-led; it does not grant behavior from an Agent version string alone.
 
 ## What It Is
 
@@ -133,13 +136,17 @@ Important boundaries:
 ## Current Boundaries
 
 - A2D4 behavior and file-provenance expansion has not started.
-- IAM privileged delegation closure remains later work.
+- IAM-C.1 remains deferred.
 - Physical USB-port enforcement is not provided; current USB controls apply at supported device, media, policy, and provider boundaries.
 - External provider capability depends on configured, verified integrations.
 - Accepted development qualification does not by itself establish public release readiness.
 
 ## Repository Safety
 
-GitHub backs up source, lockfiles, migrations, contracts, tests, CI, and sanitized documentation. It does not back up production databases, runtime session exports, browser cookies, endpoint identities, enrollment material, private signing keys, deployment secrets, or raw operational evidence.
+GitHub backs up source, lockfiles, migrations, contracts, tests, CI, and sanitized documentation. The source snapshot excludes runtime state, production databases, runtime session exports, browser cookies, endpoint identities, enrollment material, private signing keys, deployment secrets, and raw operational evidence.
+
+The A2D3.2 snapshot tag is annotated but unsigned and remains immutable. Future qualified snapshots and releases should prefer signed commits and tags where operationally practical.
+
+The current GitHub account plan does not provide repository rulesets or protected-`main` policy for these private repositories. The repositories remain private, and branch protection is not claimed as enabled.
 
 See `SECURITY.md` and `CONTRIBUTING.md` before opening a change.
