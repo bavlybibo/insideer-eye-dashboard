@@ -1,0 +1,30 @@
+{
+  "contract": "insideer-eye-support-ticket-create",
+  "schemaVersion": "1.1",
+  "acceptedSchemaVersions": [
+    "1.0",
+    "1.1"
+  ],
+  "currentSchemaVersion": "1.1",
+  "impactValues": [
+    "question",
+    "work_continuing",
+    "work_seriously_affected",
+    "cannot_work"
+  ],
+  "privacy": {
+    "diagnostics": "explicit-employee-opt-in-bounded-summary-only",
+    "diagnosticSummaryRequiredWhenOptedIn": true,
+    "diagnosticSummaryForbiddenWhenOptedOut": true
+  },
+  "normalization": {
+    "1.0": {
+      "impact": "work_continuing",
+      "includeDiagnostics": false
+    },
+    "1.1": {
+      "impact": "required",
+      "includeDiagnostics": "required"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "status": "FAIL",
+  "evidenceClass": "STATIC",
+  "reason": "OIDC mature-library migration requires legitimate dependency resolution; npm registry was unreachable in Pass 6 host."
+}

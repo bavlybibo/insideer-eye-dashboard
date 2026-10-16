@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "6.0",
+  "candidateId": "Pass6-RC1",
+  "component": "dashboard",
+  "generatedAt": "2026-09-15T19:49:39Z",
+  "inputPass5": {
+    "zipSha256": "8c7cead8f152ac1307e8fda4ba1a657fd6cc4a858deb174f2b553d30fbe95488",
+    "sourceSha256": "ca97586346dbebcc5d9c0f726ccf97ed0121859e3b030c1f516b65b383e63cad"
+  },
+  "candidate": {
+    "packageJsonSha256": "c6382607b62e01ba0f4df213a3485abdb5995be4c1c588b8a89570bdfa621f47",
+    "packageLockSha256": null,
+    "node": "22.16.0",
+    "npm": "10.9.2"
+  },
+  "gates": {
+    "npmRegistry": {
+      "status": "BLOCKED",
+      "evidenceClass": "INTEGRATION",
+      "reason": "registry preflight timed out"
+    },
+    "packageLock": {
+      "status": "FAIL",
+      "evidenceClass": "STATIC",
+      "reason": "package-lock.json absent"
+    },
+    "npmCi": {
+      "status": "FAIL",
+      "evidenceClass": "INTEGRATION",
+      "exitCode": 1,
+      "evidence": [
+        "qualification/pass6/build/npm-ci.log"
+      ]
+    },
+    "lint": {
+      "status": "NOT RUN",
+      "evidenceClass": "INTEGRATION",
+      "reason": "clean npm ci prerequisite failed"
+    },
+    "typecheck": {
+      "status": "NOT RUN",
+      "evidenceClass": "INTEGRATION",
+      "reason": "clean npm ci prerequisite failed"
+    },
+    "unit": {
+      "status": "PASS",
+      "evidenceClass": "UNIT",
+      "passed": 89,
+      "total": 89,
+      "exitCode": 0,
+      "evidence": [
+        "qualification/pass6/unit/dashboard-unit.log"
+      ]
+    },
+    "quality": {
+      "status": "NOT RUN",
+      "evidenceClass": "INTEGRATION",
+      "reason": "clean npm ci prerequisite failed"
+    },
+    "build": {
+      "status": "NOT RUN",
+      "evidenceClass": "INTEGRATION",
+      "reason": "clean npm ci prerequisite failed"
+    },
+    "oidcMatureLibrary": {
+      "status": "FAIL",
+      "evidenceClass": "STATIC",
+      "reason": "declared mature JOSE/OIDC dependency unavailable; migration not executed"
+    },
+    "postgresql": {
+      "status": "BLOCKED",
+      "evidenceClass": "INTEGRATION",
+      "exitCode": 1,
+      "reason": "no PostgreSQL runtime/TEST_DATABASE_RUNTIME_URL",
+      "evidence": [
+        "qualification/pass6/postgres/postgres-preflight.log"
+      ]
+    },
+    "mtls": {
+      "status": "BLOCKED",
+      "evidenceClass": "INTEGRATION",
+      "reason": "no real TLS ingress/test CA/restricted backend path available"
+    },
+    "crossComponentConsistency": {
+      "status": "PASS",
+      "evidenceClass": "STATIC",
+      "exitCode": 0,
+      "evidence": [
+        "qualification/pass6/platform/cross-component.log"
+      ]
+    },
+    "staticQualification": {
+      "status": "NOT QUALIFIED",
+      "evidenceClass": "STATIC",
+      "counts": {
+        "STATIC": {
+          "pass": 21,
+          "fail": 2,
+          "blocked": 0,
+          "not-run": 0
+        },
+        "INTEGRATION": {
+          "pass": 0,
+          "fail": 0,
+          "blocked": 2,
+          "not-run": 0
+        },
+        "TARGET-COMPILE": {
+          "pass": 0,
+          "fail": 0,
+          "blocked": 1,
+          "not-run": 0
+        },
+        "NATIVE": {
+          "pass": 0,
+          "fail": 0,
+          "blocked": 2,
+          "not-run": 0
+        },
+        "SOAK": {
+          "pass": 0,
+          "fail": 0,
+          "blocked": 1,
+          "not-run": 0
+        }
+      },
+      "failControls": [
+        "BUILD-LOCKFILE",
+        "OIDC-MATURE-LIBRARY"
+      ]
+    }
+  },
+  "verdict": "NOT QUALIFIED"
+}

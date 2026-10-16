@@ -1,0 +1,227 @@
+name: quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22.16.0
+
+jobs:
+  source-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22.16.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Verify npm toolchain
+        run: |
+          test "$(node --version)" = "v22.16.0"
+          test "$(npm --version)" = "10.9.2"
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify lockfile
+        run: npm run lockfile:check
+      - name: Biome lint
+        run: npm run lint:ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Cumulative source quality
+        run: npm run verify:quality
+      - name: Production build
+        env:
+          NEXT_PUBLIC_APP_NAME: Insideer Eye
+          NEXT_PUBLIC_APP_ENV: production
+          NEXT_PUBLIC_APP_VERSION: 0.63.3-r10-reproducible-builds
+          APP_ORIGIN: http://127.0.0.1:3000
+          INTERNAL_API_ORIGIN: http://127.0.0.1:3000
+          PERSISTENCE_MODE: postgres
+          DATABASE_URL: postgres://build-only:build-only@127.0.0.1:5432/insideer_eye_test
+          DATABASE_RUNTIME_URL: postgres://build-only:build-only@127.0.0.1:5432/insideer_eye_test
+          DATABASE_SSL: disable
+          SESSION_COOKIE_SECURE: "false"
+          INSIDEER_AGENT_PROVIDER: postgres
+          AGENT_CONTROL_PLANE_MODE: postgres
+          AGENT_LATEST_VERSION: 0.20.0-beta.3
+        run: npm run build
+
+  postgres-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: insideer_eye_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d insideer_eye_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22.16.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Create production-equivalent runtime and scheduler roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d insideer_eye_test <<'SQL'
+          DO $$ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='insideer_runtime') THEN
+              CREATE ROLE insideer_runtime LOGIN PASSWORD 'runtime' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='insideer_scheduler') THEN
+              CREATE ROLE insideer_scheduler LOGIN PASSWORD 'scheduler' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT BYPASSRLS;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='insideer_provider_admin') THEN
+              CREATE ROLE insideer_provider_admin LOGIN PASSWORD 'provider_admin' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+            END IF;
+          END $$;
+          SQL
+      - name: Apply migrations as database owner
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/insideer_eye_test
+          DATABASE_SSL: disable
+        run: npm run db:migrate
+      - name: Prepare IAM-B parity fixtures and shadow backfill
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/insideer_eye_test
+          DATABASE_SSL: disable
+        run: |
+          npm run iam-b:qualification:fixtures
+          npm run iam-b:seed-backfill
+      - name: Apply production-equivalent database grants
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d insideer_eye_test <<'SQL'
+          GRANT CONNECT ON DATABASE insideer_eye_test TO insideer_runtime;
+          GRANT USAGE ON SCHEMA public TO insideer_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO insideer_runtime;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO insideer_runtime;
+          GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO insideer_runtime;
+
+          REVOKE UPDATE, DELETE ON TABLE security_audit_events FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE agent_command_events FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE remote_support_audit_entries FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE incident_case_decisions FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE incident_case_activity FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE remediation_activity FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE exposure_remediation_activity FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE integration_activity FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE audit_export_receipts FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE detection_evidence_v1 FROM insideer_runtime;
+          REVOKE UPDATE, DELETE ON TABLE iam_authorization_decisions FROM insideer_runtime;
+          REVOKE ALL ON TABLE remediation_provider_identities FROM insideer_runtime;
+          REVOKE ALL ON TABLE remediation_provider_identity_events FROM insideer_runtime;
+          REVOKE INSERT, UPDATE, DELETE ON TABLE platform_table_classification FROM insideer_runtime;
+          REVOKE INSERT, UPDATE, DELETE ON TABLE platform_backup_receipts FROM insideer_runtime;
+          REVOKE INSERT, UPDATE, DELETE ON TABLE platform_restore_receipts FROM insideer_runtime;
+          REVOKE INSERT, UPDATE, DELETE ON TABLE schema_migrations FROM insideer_runtime;
+
+          GRANT CONNECT ON DATABASE insideer_eye_test TO insideer_scheduler;
+          GRANT USAGE ON SCHEMA public TO insideer_scheduler;
+          REVOKE ALL ON ALL TABLES IN SCHEMA public FROM insideer_scheduler;
+          GRANT SELECT, UPDATE ON TABLE detection_rule_schedule_index TO insideer_scheduler;
+          GRANT SELECT, UPDATE ON TABLE remediation_provider_queue_index TO insideer_scheduler;
+          GRANT SELECT, UPDATE ON TABLE integration_schedule_index TO insideer_scheduler;
+          GRANT SELECT, UPDATE ON TABLE hunting_schedule_index TO insideer_scheduler;
+          GRANT SELECT, UPDATE ON TABLE telemetry_processing_recovery_index TO insideer_scheduler;
+          GRANT SELECT ON TABLE remediation_provider_identities TO insideer_scheduler;
+
+          GRANT CONNECT ON DATABASE insideer_eye_test TO insideer_provider_admin;
+          GRANT USAGE ON SCHEMA public TO insideer_provider_admin;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE remediation_provider_identities TO insideer_provider_admin;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE remediation_provider_identity_events TO insideer_provider_admin;
+          SQL
+      - name: PostgreSQL RLS/invariant integration tests
+        env:
+          TEST_DATABASE_RUNTIME_URL: postgres://insideer_runtime:runtime@127.0.0.1:5432/insideer_eye_test
+          TEST_DATABASE_OWNER_URL: postgres://postgres:postgres@127.0.0.1:5432/insideer_eye_test
+          TEST_DATABASE_SCHEDULER_URL: postgres://insideer_scheduler:scheduler@127.0.0.1:5432/insideer_eye_test
+          TEST_DATABASE_PROVIDER_ADMIN_URL: postgres://insideer_provider_admin:provider_admin@127.0.0.1:5432/insideer_eye_test
+          TEST_DATABASE_SSL: disable
+        run: npm run test:integration
+
+  public-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22.16.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start isolated development server
+        env:
+          NEXT_PUBLIC_APP_ENV: test
+          NEXT_PUBLIC_APP_VERSION: 0.63.3-r10-reproducible-builds
+          APP_ORIGIN: http://127.0.0.1:3000
+          INTERNAL_API_ORIGIN: http://127.0.0.1:3000
+          AUTH_SECRET: r10-ci-only-auth-secret-000000000000000000000000
+          PERSISTENCE_MODE: development
+          AGENT_CONTROL_PLANE_MODE: development
+          SESSION_COOKIE_SECURE: "false"
+        run: |
+          npm run dev -- -H 127.0.0.1 -p 3000 > /tmp/insideer-eye-e2e.log 2>&1 &
+          echo $! > /tmp/insideer-eye-e2e.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/login >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/insideer-eye-e2e.log
+          exit 1
+      - name: Public/security Playwright E2E
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: npm run test:e2e
+
+  docker-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build reproducible Dashboard image
+        run: docker build --tag insideer-eye-dashboard:ci .

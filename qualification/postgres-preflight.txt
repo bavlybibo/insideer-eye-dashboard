@@ -1,0 +1,1 @@
+BLOCKED: provide TEST_DATABASE_RUNTIME_URL and TEST_DATABASE_SCHEDULER_URL for an existing migrated PostgreSQL qualification environment, or install Docker to use the ephemeral path. SQLite/fake URLs are not accepted.

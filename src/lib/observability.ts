@@ -1,0 +1,39 @@
+import "server-only";
+
+export type LogLevel = "debug" | "info" | "warn" | "error";
+export type LogContext = Record<string, unknown> & {
+  correlationId?: string;
+  requestId?: string;
+  provider?: string;
+  operation?: string;
+};
+
+const REDACTED_KEYS = /authorization|cookie|password|secret|token|api[-_]?key/i;
+
+function sanitize(value: unknown, depth = 0): unknown {
+  if (depth > 5) return "[depth-limit]";
+  if (value instanceof Error) {
+    return { name: value.name, message: value.message, stack: process.env.NODE_ENV === "development" ? value.stack : undefined };
+  }
+  if (Array.isArray(value)) return value.slice(0, 50).map((item) => sanitize(item, depth + 1));
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([key, item]) => [
+      key,
+      REDACTED_KEYS.test(key) ? "[redacted]" : sanitize(item, depth + 1),
+    ]),
+  );
+}
+
+export function logEvent(level: LogLevel, event: string, context: LogContext = {}) {
+  const safeContext = sanitize(context) as Record<string, unknown>;
+  const payload = JSON.stringify({
+    timestamp: new Date().toISOString(),
+    level,
+    event,
+    service: "insideer-eye",
+    ...safeContext,
+  });
+  const output = level === "error" ? console.error : level === "warn" ? console.warn : console.info;
+  output(payload);
+}

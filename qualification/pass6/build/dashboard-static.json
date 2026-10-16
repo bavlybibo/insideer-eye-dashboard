@@ -1,0 +1,13 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "qualification:recovery:static",
+    "--",
+    "/mnt/data/ie_pass6_dashboard/insideer-eye-dashboard-qualification-closure-pass5-full/qualification/pass6/build/dashboard-static-result.json"
+  ],
+  "startedAt": "2026-09-15T19:48:31Z",
+  "finishedAt": "2026-09-15T19:48:31Z",
+  "exitCode": 2,
+  "evidencePath": "/mnt/data/ie_pass6_dashboard/insideer-eye-dashboard-qualification-closure-pass5-full/qualification/pass6/build/dashboard-static.log"
+}

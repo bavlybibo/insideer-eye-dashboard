@@ -1,0 +1,5 @@
+{
+  "status": "BLOCKED",
+  "evidenceClass": "INTEGRATION",
+  "reason": "Real client-certificate handshake, ingress header stripping, backend bypass, rotation and revocation require a TLS qualification environment that is not present."
+}

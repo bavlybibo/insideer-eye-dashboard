@@ -1,0 +1,85 @@
+{
+  "contract": "insideer-eye-operational-truth",
+  "schemaVersion": "1.1",
+  "states": {
+    "live": "Current evidence from the named authority with source-specific freshness requirements satisfied.",
+    "cached": "Previously verified or observed data retained locally; not a claim of current connectivity.",
+    "delayed": "Expected source is reachable or previously reachable, but freshness exceeds the current target.",
+    "degraded": "Source is available with reduced fidelity, errors, or incomplete evidence.",
+    "unavailable": "No authoritative value is currently available.",
+    "demo": "Local demonstration state; never a claim of external verification.",
+    "simulated": "Synthetic test data generated for an explicit test scenario.",
+    "inferred": "Derived from other approved evidence; not directly observed."
+  },
+  "freshnessStates": {
+    "current": "Within the source-specific freshness target.",
+    "aging": "Still usable but approaching the stale boundary.",
+    "stale": "Outside the freshness target; must not be described as current.",
+    "unknown": "Freshness cannot be established."
+  },
+  "provenanceStates": {
+    "direct_observation": "Observed directly by the named endpoint/runtime source.",
+    "local_integrity_verification": "Verified locally against an integrity contract; this does not establish central receipt.",
+    "authority_receipt": "Bound to a verified Contract Authority receipt.",
+    "policy_authority_receipt": "Bound to a policy receipt that includes exact policy-payload SHA-256 and scope/audience/time constraints.",
+    "transport_authenticated": "Received over the authenticated control-plane transport without an independent authority-bound content receipt.",
+    "provider_attestation": "Asserted by the named external/provider authority under its provider contract.",
+    "derived": "Calculated from other approved evidence and not directly observed.",
+    "demo_fixture": "Local demonstration fixture; no external authority is implied.",
+    "simulated": "Synthetic qualification data.",
+    "unknown": "Provenance is not established."
+  },
+  "requiredFields": [
+    "state",
+    "source",
+    "authority",
+    "provenance",
+    "freshness"
+  ],
+  "optionalFields": [
+    "observedAt",
+    "verifiedAt",
+    "freshUntil",
+    "confidence",
+    "completeness",
+    "detail",
+    "correlationId",
+    "receipt"
+  ],
+  "receiptReferenceFields": [
+    "protocol",
+    "receiptId",
+    "correlationId",
+    "authorityVersion",
+    "authorityBundleSha256",
+    "receivedAt",
+    "expiresAt"
+  ],
+  "dimensions": {
+    "localRuntime": {
+      "authority": "endpoint_runtime"
+    },
+    "centralSync": {
+      "authority": "control_plane"
+    },
+    "policy": {
+      "authority": "control_plane"
+    },
+    "queue": {
+      "authority": "endpoint_queue"
+    },
+    "provider": {
+      "authority": "provider"
+    }
+  },
+  "presentationRules": [
+    "Use observedAt for when evidence was seen.",
+    "Use verifiedAt only when the named authority or a local integrity contract completed verification.",
+    "A control-plane value must not be presented as authority-receipt verified unless a valid receipt reference is retained.",
+    "Do not translate cached into verified or current.",
+    "Do not translate queue empty into centrally synchronized unless central acknowledgement is known.",
+    "Correlation identifiers preserve workflow linkage only; correlation is never provenance or authority.",
+    "Provider truth must never be inferred from endpoint or control-plane truth.",
+    "Display source, authority/provenance, and freshness for ambiguous operational states."
+  ]
+}

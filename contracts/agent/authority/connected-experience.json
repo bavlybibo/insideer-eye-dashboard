@@ -1,0 +1,73 @@
+{
+  "contract": "insideer-eye-connected-experience",
+  "schemaVersion": "1.1",
+  "authorityVersion": "1.4",
+  "supportSync": {
+    "preferredTransport": "support-delta-v2",
+    "fallbackTransport": "support-wait-v1",
+    "cursor": "monotonic-decimal-change-pointer",
+    "cursorContinuity": [
+      "continuous",
+      "snapshot_required"
+    ],
+    "retention": "7 days by default; cursor bounds are authoritative",
+    "maximumChangesPerResponse": 500,
+    "rules": [
+      "A zero, expired, future, malformed, or otherwise discontinuous cursor must not be applied incrementally.",
+      "The Agent must obtain an authoritative support snapshot before rebasing to the cursor returned with snapshot_required.",
+      "Delta upserts and removals are idempotent by entity identifier.",
+      "Unknown additive fields must not break older peers."
+    ]
+  },
+  "heartbeatReceipt": {
+    "preferredProtocol": "authority-bound-v2",
+    "compatibleProtocols": [
+      "authority-bound-v1",
+      "authority-bound-v2"
+    ],
+    "requiredBindingsV2": [
+      "receiptId",
+      "heartbeatId",
+      "correlationId",
+      "authorityVersion",
+      "authorityBundleSha256",
+      "receivedAt",
+      "expiresAt"
+    ],
+    "maximumLifetimeMinutes": 15,
+    "rule": "HTTP success or connection state alone does not establish current central truth. Current central truth requires a verified, retained, unexpired authority receipt."
+  },
+  "policyAuthorityReceipt": {
+    "protocol": "policy-authority-bound-v1",
+    "requiredBindings": [
+      "receiptId",
+      "authorityVersion",
+      "authorityBundleSha256",
+      "policySha256",
+      "audienceDeviceId",
+      "tenantId",
+      "organizationId",
+      "environmentId",
+      "issuedAt",
+      "expiresAt"
+    ],
+    "contentBinding": "policySha256 is SHA-256 over canonical JSON of the exact policy document with the authority field omitted.",
+    "rule": "Transport authentication alone is distinct from authority-bound policy provenance."
+  },
+  "requestCorrelation": {
+    "protocol": "stable-operation-id-v1",
+    "correlationHeader": "X-Correlation-ID",
+    "requestHeader": "X-Request-ID",
+    "retryRule": "Reuse the logical correlation ID across bounded retries and generate a fresh request ID for every attempt.",
+    "provenanceRule": "Correlation IDs never establish source authority or provider execution."
+  },
+  "isolation": {
+    "dimensions": [
+      "tenantId",
+      "organizationId",
+      "environmentId",
+      "agentId"
+    ],
+    "rule": "Every change-log lookup and source-entity hydration is constrained to the full authenticated scope."
+  }
+}

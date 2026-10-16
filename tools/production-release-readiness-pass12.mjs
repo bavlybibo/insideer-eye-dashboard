@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const exists=(p)=>fs.existsSync(path.join(root,p));
+const checks=[];
+const c=(name,ok,detail="")=>{checks.push({name,ok,detail});console.log(`${ok?"PASS":"BLOCK"} ${String(checks.length).padStart(2,"0")} · ${name}${ok?"":` · ${detail}`}`)};
+c("package-lock.json is committed",exists("package-lock.json"),"run npm run lockfile:bootstrap from trusted registry-connected Node 22.16.0/npm 10.9.2 environment, review, commit");
+c("release provenance workflow exists",exists(".github/workflows/release-provenance.yml"));
+c("privacy-safe diagnostics exists",exists("COLLECT-DIAGNOSTICS.ps1"));
+const blockers=checks.filter(x=>!x.ok);
+console.log(`\nPASS12 PRODUCTION RELEASE READINESS = ${blockers.length?"BLOCKED":"READY"}`);
+if(blockers.length) process.exit(2);
