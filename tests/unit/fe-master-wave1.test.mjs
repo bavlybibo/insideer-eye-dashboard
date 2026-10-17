@@ -114,12 +114,13 @@ test("11. legacy, unavailable, degraded and simulated states remain named", () =
   assert.match(read("src/features/alerts/detection-evidence-view-model.ts"), /degraded/);
 });
 
-test("12. login trust chain is operational and ordered", () => {
+test("12. login trust surface stays concise and endpoint-grounded", () => {
   const login = read("src/features/auth/components/login-intelligence-visual.tsx");
-  assert.match(login, /Identity → Session → Policy → Audit/);
+  assert.match(login, /Security decisions, grounded in endpoint truth/);
+  assert.match(login, /Observe\. Understand\. Respond\. Verify\./);
   assert.match(login, />\s*INSIDEER EYE\s*</);
-  assert.doesNotMatch(login, /Environment boundary/);
-  assert.match(css, /@media\s*\(max-width:\s*520px\)[\s\S]*\.login-gateway-field\s*{[\s\S]*min-height:\s*11\.5rem/);
+  assert.doesNotMatch(login, /Identity → Session → Policy → Audit|login-proof-node|Secure access gateway/);
+  assert.match(css, /@media\s*\(max-width:\s*1023px\)[\s\S]*\.login-signal-field\s*{[\s\S]*display:\s*none/);
 });
 
 test("13. Wave 1 pages have distinct signatures", () => {

@@ -10,7 +10,6 @@ import {
   Fingerprint,
   KeyRound,
   LoaderCircle,
-  LockKeyhole,
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
@@ -18,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
+import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoginIntelligenceVisual } from "@/features/auth/components/login-intelligence-visual";
@@ -50,15 +50,20 @@ export function LoginExperience({
   const [rememberMe, setRememberMe] = useState(false);
   const [breakGlassReason, setBreakGlassReason] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [emergencyOpen, setEmergencyOpen] = useState(
-    !authCapabilities.oidcEnabled && authCapabilities.localBreakGlassEnabled,
-  );
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(ssoErrorMessage(ssoError));
   const ssoHref = useMemo(() => {
     const params = new URLSearchParams({ rememberMe: rememberMe ? "true" : "false", returnTo });
     return `/api/auth/oidc/start?${params.toString()}`;
   }, [rememberMe, returnTo]);
+  const emergencyDisabledReason = !email.trim()
+    ? "Enter the emergency account email."
+    : !password
+      ? "Enter the emergency account password."
+      : breakGlassReason.trim().length < 12
+        ? "Add a reason of at least 12 characters."
+        : "";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,7 +88,7 @@ export function LoginExperience({
   return (
     <motion.div
       animate={{ opacity: 1, y: 0 }}
-      className="auth-entry-composition"
+      className="auth-entry-composition auth-login-composition"
       initial={false}
       transition={{ duration: reduced ? 0 : 0.42, ease }}
     >
@@ -94,17 +99,15 @@ export function LoginExperience({
       <section className="auth-signin-surface" aria-labelledby="login-heading">
         <div className="auth-signin-content">
           <header className="auth-signin-heading">
-            <div>
-              <p>Secure organization access</p>
-              <h2 id="login-heading">Sign in to INSIDEER EYE</h2>
+            <div className="auth-organization-context">
+              <Brand compact />
               <span>
-                Tenant: {authCapabilities.tenantLabel}. Use the identity provider assigned to this hostname. Emergency
-                local access is isolated and audited separately.
+                <small>Organization workspace</small>
+                <strong>{authCapabilities.tenantLabel}</strong>
               </span>
             </div>
-            <span className="auth-lock-mark" aria-hidden="true">
-              <LockKeyhole />
-            </span>
+            <h2 id="login-heading">Welcome back</h2>
+            <p>Sign in to your INSIDEER EYE workspace.</p>
           </header>
 
           <AnimatePresence initial={false}>
@@ -149,34 +152,40 @@ export function LoginExperience({
 
           {authCapabilities.localBreakGlassEnabled ? (
             <div className={`auth-emergency-access ${authCapabilities.oidcEnabled ? "mt-5" : "mt-0"}`}>
-              {authCapabilities.oidcEnabled ? (
-                <button
-                  aria-expanded={emergencyOpen}
-                  className="auth-emergency-toggle"
-                  onClick={() => {
-                    setEmergencyOpen((value) => !value);
-                    setError("");
-                  }}
-                  type="button"
-                >
+              {!authCapabilities.oidcEnabled ? (
+                <div className="auth-environment-note" role="status">
+                  <ShieldCheck aria-hidden="true" />
                   <span>
-                    <KeyRound />
-                    <span>
-                      <strong>Emergency break-glass access</strong>
-                      <small>Use only during identity-provider outage or documented recovery.</small>
-                    </span>
-                  </span>
-                  <ChevronDown className={emergencyOpen ? "rotate-180" : ""} />
-                </button>
-              ) : (
-                <div className="auth-emergency-banner">
-                  <TriangleAlert />
-                  <span>
-                    <strong>Only emergency local authentication is configured</strong>
-                    <small>Configure enterprise OIDC before normal production use.</small>
+                    <strong>Organization SSO is not configured for this environment.</strong>
+                    <small>Audited emergency access remains available for authorized recovery.</small>
                   </span>
                 </div>
-              )}
+              ) : null}
+
+              <button
+                aria-controls="emergency-access-panel"
+                aria-expanded={emergencyOpen}
+                aria-label="Emergency break-glass access"
+                className="auth-emergency-toggle"
+                onClick={() => {
+                  setEmergencyOpen((value) => !value);
+                  setError("");
+                }}
+                type="button"
+              >
+                <span>
+                  <KeyRound aria-hidden="true" />
+                  <span>
+                    <strong>{authCapabilities.oidcEnabled ? "Emergency access" : "Use emergency access"}</strong>
+                    <small>
+                      {authCapabilities.oidcEnabled
+                        ? "For identity-provider outage or documented recovery."
+                        : "Reason required. Session is short-lived and audited."}
+                    </small>
+                  </span>
+                </span>
+                <ChevronDown aria-hidden="true" className={emergencyOpen ? "rotate-180" : ""} />
+              </button>
 
               <AnimatePresence initial={false}>
                 {emergencyOpen ? (
@@ -184,6 +193,7 @@ export function LoginExperience({
                     animate={{ opacity: 1, height: "auto" }}
                     className="auth-signin-form auth-emergency-form"
                     exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                    id="emergency-access-panel"
                     initial={false}
                     onSubmit={submit}
                     transition={{ duration: reduced ? 0 : 0.2, ease }}
@@ -246,27 +256,35 @@ export function LoginExperience({
                         value={breakGlassReason}
                       />
                       <small id="break-glass-help">
-                        Stored in the security audit trail. Break-glass sessions are short-lived and never remembered.
+                        Required for the security audit record.
                       </small>
                     </label>
 
                     <Button
+                      aria-describedby="emergency-submit-help"
                       className="auth-primary-action"
-                      disabled={submitting || !email.trim() || !password || breakGlassReason.trim().length < 12}
+                      disabled={submitting || Boolean(emergencyDisabledReason)}
                       type="submit"
                     >
                       {submitting ? <LoaderCircle className="animate-spin" /> : <KeyRound />}
                       <span>{submitting ? "Verifying emergency access…" : "Use emergency access"}</span>
                       {!submitting ? <ArrowRight /> : null}
                     </Button>
-                    <div className="auth-breakglass-facts">
+                    <small className="auth-submit-guidance" id="emergency-submit-help">
+                      {submitting ? "Verifying the emergency account and recording the access reason." : emergencyDisabledReason}
+                    </small>
+                    <div className="auth-breakglass-facts" aria-label="Emergency session safeguards">
                       <span>
                         <Clock3 />
-                        Short-lived session
+                        Short-lived
                       </span>
                       <span>
                         <Fingerprint />
-                        Reason + identity audited
+                        Identity + reason audited
+                      </span>
+                      <span>
+                        <ShieldCheck />
+                        Never remembered
                       </span>
                     </div>
                   </motion.form>
@@ -287,15 +305,11 @@ export function LoginExperience({
             </div>
           ) : null}
 
-          <div className="auth-trust-hints" aria-label="Access trust information">
+          <div className="auth-session-footer" aria-label="Access trust information">
+            <ShieldCheck aria-hidden="true" />
             <span>
-              <ShieldCheck /> Encrypted session
-            </span>
-            <span>
-              <Fingerprint /> Role-aware access
-            </span>
-            <span>
-              <KeyRound /> Audited sign-in
+              <strong>Protected sign-in</strong>
+              <small>Encrypted session · Role-aware access · Audited sign-in</small>
             </span>
           </div>
 

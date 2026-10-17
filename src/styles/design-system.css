@@ -17394,6 +17394,423 @@ opacity: 0.52;
 display: none;
 }
 }
+/* source: A2D4 P2.1 world-class login visual closure */
+.auth-professional-shell:has(.auth-login-composition) {
+overflow-y: auto;
+}
+.auth-professional-shell:has(.auth-login-composition) > div {
+max-width: none;
+padding: 0;
+}
+.auth-professional-shell:has(.auth-login-composition) .auth-brand-header,
+.auth-professional-shell:has(.auth-login-composition) > div > footer {
+display: none;
+}
+.auth-login-composition {
+grid-template-columns: minmax(0, 1.18fr) minmax(28rem, 0.82fr);
+width: 100%;
+min-height: 100dvh;
+border: 0;
+border-radius: 0;
+background: transparent;
+box-shadow: none;
+}
+.modern-auth-backdrop .auth-login-composition {
+border: 0;
+background: transparent;
+box-shadow: none;
+backdrop-filter: none;
+}
+.auth-login-composition .auth-intelligence-panel {
+display: grid;
+min-height: 100dvh;
+border-right: 1px solid color-mix(in srgb, var(--auth-cyan) 10%, var(--border));
+background:
+radial-gradient(circle at 58% 47%, color-mix(in srgb, var(--auth-blue) 15%, transparent), transparent 22rem),
+linear-gradient(145deg, color-mix(in srgb, var(--background) 84%, var(--card)), var(--background) 70%);
+}
+.auth-login-composition .auth-intelligence-panel::after {
+opacity: 0.48;
+background:
+linear-gradient(color-mix(in srgb, var(--auth-cyan) 4%, transparent) 1px, transparent 1px),
+linear-gradient(90deg, color-mix(in srgb, var(--auth-cyan) 4%, transparent) 1px, transparent 1px);
+background-size: 56px 56px;
+mask-image: radial-gradient(circle at 56% 48%, #000, transparent 68%);
+}
+.auth-login-composition .login-intelligence-visual {
+display: grid;
+grid-template-rows: auto minmax(13rem, 1fr) auto;
+width: min(100%, 58rem);
+min-height: 100%;
+margin: auto;
+padding: clamp(3rem, 6vw, 6.5rem);
+}
+.auth-login-composition .login-intelligence-copy {
+max-width: 34rem;
+}
+.auth-login-composition .login-intelligence-kicker {
+color: color-mix(in srgb, var(--auth-cyan) 78%, white);
+font-size: 0.75rem;
+letter-spacing: 0.08em;
+text-transform: uppercase;
+}
+.auth-login-composition .login-intelligence-copy h1 {
+max-width: none;
+margin-top: 1.15rem;
+font-size: clamp(2.7rem, 4vw, 4.8rem);
+font-weight: 650;
+line-height: 0.98;
+letter-spacing: 0;
+}
+.auth-login-composition .login-intelligence-copy p {
+max-width: 31rem;
+margin-top: 1.25rem;
+color: color-mix(in srgb, var(--foreground) 78%, transparent);
+font-size: clamp(1rem, 1.25vw, 1.2rem);
+line-height: 1.55;
+}
+.login-operational-phrase {
+display: block;
+margin-top: 1.1rem;
+color: color-mix(in srgb, var(--foreground) 52%, transparent);
+font-size: 0.8rem;
+font-weight: 650;
+letter-spacing: 0.08em;
+text-transform: uppercase;
+}
+.login-signal-field {
+position: relative;
+align-self: center;
+width: min(100%, 46rem);
+min-height: 17rem;
+margin: 1.25rem auto;
+}
+.login-signal-lines {
+position: absolute;
+inset: 0;
+width: 100%;
+height: 100%;
+overflow: visible;
+}
+.login-signal-lines path,
+.login-signal-lines circle {
+fill: none;
+stroke: color-mix(in srgb, var(--auth-cyan) 18%, transparent);
+stroke-width: 1.25;
+}
+.login-signal-lines circle {
+stroke-dasharray: 3 7;
+}
+.login-signal-lines .login-signal-active-path {
+stroke-width: 1.8;
+stroke-dasharray: 18 22;
+animation: auth-signal-flow 8s linear infinite;
+}
+.login-signal-lines .login-signal-point {
+fill: color-mix(in srgb, var(--auth-cyan) 72%, white);
+stroke: color-mix(in srgb, var(--auth-cyan) 22%, transparent);
+stroke-width: 10;
+}
+.login-signal-core {
+position: absolute;
+left: 50%;
+top: 50%;
+display: grid;
+width: 4.5rem;
+height: 4.5rem;
+place-items: center;
+transform: translate(-50%, -50%);
+border: 1px solid color-mix(in srgb, var(--auth-cyan) 30%, transparent);
+border-radius: 50%;
+color: color-mix(in srgb, var(--auth-cyan) 82%, white);
+background: color-mix(in srgb, var(--background) 82%, transparent);
+box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--auth-cyan) 4%, transparent);
+}
+.login-signal-core svg {
+width: 1.35rem;
+}
+.login-trust-signals {
+display: flex;
+flex-wrap: wrap;
+gap: 0.7rem 1.5rem;
+color: color-mix(in srgb, var(--foreground) 58%, transparent);
+font-size: 0.75rem;
+font-weight: 650;
+}
+.login-trust-signals span {
+display: inline-flex;
+align-items: center;
+gap: 0.55rem;
+}
+.login-trust-signals span::before {
+width: 0.32rem;
+height: 0.32rem;
+border-radius: 50%;
+background: var(--auth-cyan);
+content: "";
+box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--auth-cyan) 8%, transparent);
+}
+.auth-login-composition .auth-signin-surface {
+min-height: 100dvh;
+padding: clamp(2rem, 5vw, 5rem);
+background: color-mix(in srgb, var(--background) 92%, var(--card));
+}
+.modern-auth-backdrop .auth-login-composition .auth-signin-surface {
+background: color-mix(in srgb, var(--background) 92%, var(--card));
+}
+.auth-login-composition .auth-signin-content {
+width: min(100%, 30rem);
+padding: clamp(1.5rem, 3vw, 2.25rem);
+border: 1px solid color-mix(in srgb, var(--border) 78%, var(--auth-blue));
+border-radius: 0.5rem;
+background: color-mix(in srgb, var(--card) 94%, transparent);
+box-shadow: 0 32px 80px -52px rgb(0 0 0 / 0.9);
+}
+.auth-login-composition .auth-signin-heading {
+display: block;
+}
+.auth-organization-context {
+display: flex;
+align-items: center;
+gap: 0.7rem;
+margin-bottom: 1.6rem;
+}
+.auth-organization-context .iris-mark {
+width: 2.25rem;
+height: 2.25rem;
+}
+.auth-organization-context > span,
+.auth-organization-context small,
+.auth-organization-context strong {
+display: block;
+margin: 0;
+}
+.auth-organization-context small {
+color: var(--muted-foreground);
+font-size: var(--font-metadata);
+text-transform: uppercase;
+}
+.auth-organization-context strong {
+margin-top: 0.08rem;
+font-size: 0.78rem;
+}
+.auth-login-composition .auth-signin-heading h2 {
+margin: 0;
+font-size: clamp(1.75rem, 2.5vw, 2.2rem);
+font-weight: 660;
+letter-spacing: 0;
+}
+.auth-login-composition .auth-signin-heading > p {
+margin-top: 0.45rem;
+color: var(--muted-foreground);
+font-size: 0.9rem;
+font-weight: 500;
+line-height: 1.55;
+}
+.auth-login-composition .auth-provider-stack {
+margin-top: 1.6rem;
+}
+.auth-login-composition .auth-primary-action {
+transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.auth-login-composition .auth-primary-action:disabled {
+transform: none;
+box-shadow: none;
+cursor: not-allowed;
+filter: saturate(0.62);
+}
+.auth-login-composition .auth-emergency-access {
+margin-top: 1.25rem;
+border-color: color-mix(in srgb, var(--border) 86%, var(--auth-blue));
+background: color-mix(in srgb, var(--card) 72%, transparent);
+}
+.auth-environment-note {
+display: flex;
+align-items: flex-start;
+gap: 0.65rem;
+padding: 0.8rem 0.9rem;
+border-bottom: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+color: var(--muted-foreground);
+}
+.auth-environment-note > svg {
+width: 1rem;
+flex: none;
+margin-top: 0.08rem;
+color: var(--auth-cyan);
+}
+.auth-environment-note strong,
+.auth-environment-note small {
+display: block;
+}
+.auth-environment-note strong {
+color: var(--foreground);
+font-size: 0.78rem;
+}
+.auth-environment-note small {
+margin-top: 0.16rem;
+font-size: var(--font-metadata);
+line-height: 1.45;
+}
+.auth-login-composition .auth-emergency-toggle {
+min-height: 4rem;
+}
+.auth-login-composition .auth-emergency-toggle > span > svg {
+color: var(--auth-cyan);
+}
+.auth-login-composition .auth-emergency-toggle:hover,
+.auth-login-composition .auth-emergency-toggle:focus-visible {
+background: color-mix(in srgb, var(--auth-blue) 5%, transparent);
+}
+.auth-login-composition .auth-emergency-form {
+gap: 0.8rem;
+padding: 1rem;
+border-top-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+.auth-login-composition .auth-field input,
+.auth-login-composition .auth-textarea {
+transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.auth-login-composition .auth-field input:-webkit-autofill,
+.auth-login-composition .auth-field input:-webkit-autofill:hover,
+.auth-login-composition .auth-field input:-webkit-autofill:focus {
+-webkit-text-fill-color: var(--foreground);
+box-shadow: 0 0 0 1000px color-mix(in srgb, var(--background) 94%, var(--card)) inset;
+caret-color: var(--foreground);
+}
+.auth-login-composition .auth-textarea {
+min-height: 4.8rem;
+}
+.auth-submit-guidance {
+display: block;
+margin-top: -0.35rem;
+color: var(--muted-foreground);
+font-size: var(--font-metadata);
+line-height: 1.4;
+}
+.auth-submit-guidance:empty {
+display: none;
+}
+.auth-login-composition .auth-breakglass-facts {
+justify-content: center;
+gap: 0.4rem 0.8rem;
+}
+.auth-session-footer {
+display: flex;
+align-items: flex-start;
+gap: 0.55rem;
+margin-top: 1rem;
+padding-top: 0.9rem;
+border-top: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+color: var(--muted-foreground);
+}
+.auth-session-footer > svg {
+width: 0.9rem;
+flex: none;
+margin-top: 0.08rem;
+color: var(--auth-cyan);
+}
+.auth-session-footer strong,
+.auth-session-footer small {
+display: block;
+}
+.auth-session-footer strong {
+color: var(--foreground);
+font-size: 0.75rem;
+}
+.auth-session-footer small {
+margin-top: 0.12rem;
+font-size: var(--font-metadata);
+line-height: 1.45;
+}
+@keyframes auth-signal-flow {
+to {
+stroke-dashoffset: -80;
+}
+}
+@media (max-width: 1023px) {
+.auth-login-composition {
+grid-template-columns: 1fr;
+min-height: 100dvh;
+}
+.auth-login-composition .auth-intelligence-panel {
+min-height: 0;
+border-right: 0;
+border-bottom: 1px solid color-mix(in srgb, var(--auth-cyan) 10%, var(--border));
+}
+.auth-login-composition .login-intelligence-visual {
+display: block;
+width: min(100%, 42rem);
+padding: 2rem;
+}
+.auth-login-composition .login-intelligence-copy h1 {
+margin-top: 0.65rem;
+font-size: 2.25rem;
+}
+.auth-login-composition .login-intelligence-copy p {
+margin-top: 0.65rem;
+font-size: 1rem;
+}
+.login-operational-phrase {
+margin-top: 0.7rem;
+}
+.login-signal-field {
+display: none;
+}
+.login-trust-signals {
+margin-top: 1.25rem;
+}
+.auth-login-composition .auth-signin-surface {
+min-height: 0;
+padding: 2rem;
+}
+}
+@media (max-width: 640px) {
+.auth-login-composition .login-intelligence-visual {
+min-height: 0;
+padding: 1rem 1.25rem 1.1rem;
+}
+.auth-login-composition .login-intelligence-kicker {
+font-size: 0.75rem;
+}
+.auth-login-composition .login-intelligence-copy h1 {
+font-size: 1.65rem;
+}
+.auth-login-composition .login-intelligence-copy p {
+font-size: 0.88rem;
+}
+.login-operational-phrase {
+display: none;
+}
+.login-trust-signals {
+display: none;
+}
+.auth-login-composition .auth-signin-surface {
+padding: 1rem;
+}
+.auth-login-composition .auth-signin-content {
+padding: 1.25rem;
+border-radius: 0.5rem;
+}
+.auth-organization-context {
+margin-bottom: 1.25rem;
+}
+.auth-login-composition .auth-signin-heading h2 {
+font-size: 1.65rem;
+}
+.auth-login-composition .auth-breakglass-facts {
+justify-content: flex-start;
+}
+}
+@media (prefers-reduced-motion: reduce) {
+.login-signal-lines .login-signal-active-path {
+animation: none;
+}
+.auth-login-composition .auth-primary-action,
+.auth-login-composition .auth-field input,
+.auth-login-composition .auth-textarea {
+transition: none;
+}
+}
 /* source: src/styles/workspaces/endpoint-control.css */
 /* Endpoint Control 0.47 — purpose-built command-center surface. */
 .endpoint-control-workspace {

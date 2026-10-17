@@ -1,18 +1,11 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { CheckCircle2, FileClock, Fingerprint, KeyRound, Network, ShieldCheck } from "lucide-react";
-
-const proofPoints = [
-  { id: "identity", label: "Identity", detail: "Tenant and role scoped", icon: Fingerprint, x: 19, y: 37 },
-  { id: "session", label: "Session", detail: "Encrypted assurance", icon: KeyRound, x: 75, y: 23 },
-  { id: "policy", label: "Policy", detail: "Authority evaluated", icon: ShieldCheck, x: 77, y: 70 },
-  { id: "audit", label: "Audit", detail: "Access retained", icon: FileClock, x: 22, y: 76 },
-] as const;
+import { ShieldCheck } from "lucide-react";
 
 export function LoginIntelligenceVisual() {
   const reduced = useReducedMotion();
-  const transition = reduced ? { duration: 0 } : { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const };
+  const transition = reduced ? { duration: 0 } : { duration: 0.48, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
     <div className="login-intelligence-visual" aria-labelledby="login-intelligence-title">
@@ -23,7 +16,7 @@ export function LoginIntelligenceVisual() {
           initial={false}
           transition={transition}
         >
-          <ShieldCheck aria-hidden="true" /> Governed access gateway
+          <ShieldCheck aria-hidden="true" /> Endpoint-grounded security
         </motion.span>
         <motion.h1
           animate={{ opacity: 1, y: 0 }}
@@ -38,99 +31,54 @@ export function LoginIntelligenceVisual() {
           initial={false}
           transition={{ ...transition, delay: reduced ? 0 : 0.1 }}
         >
-          Enter a security operations workspace where identity, session, policy, and audit stay connected to every
-          governed decision.
+          Security decisions, grounded in endpoint truth.
         </motion.p>
+        <motion.span
+          animate={{ opacity: 1, y: 0 }}
+          className="login-operational-phrase"
+          initial={false}
+          transition={{ ...transition, delay: reduced ? 0 : 0.14 }}
+        >
+          Observe. Understand. Respond. Verify.
+        </motion.span>
       </div>
 
       <motion.div
         animate={{ opacity: 1, scale: 1 }}
-        className="login-gateway-field"
+        aria-hidden="true"
+        className="login-signal-field"
         initial={false}
-        transition={{ ...transition, delay: reduced ? 0 : 0.12 }}
+        transition={{ ...transition, delay: reduced ? 0 : 0.16 }}
       >
-        <svg aria-hidden="true" className="login-gateway-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <svg className="login-signal-lines" viewBox="0 0 680 300" preserveAspectRatio="xMidYMid meet">
           <defs>
-            <linearGradient id="gateway-path" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="var(--auth-cyan)" stopOpacity=".18" />
+            <linearGradient id="login-signal-path" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="var(--auth-blue)" stopOpacity="0" />
               <stop offset=".48" stopColor="var(--auth-cyan)" stopOpacity=".72" />
-              <stop offset="1" stopColor="var(--auth-blue)" stopOpacity=".2" />
+              <stop offset="1" stopColor="var(--auth-blue)" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <path d="M19 37 C35 34 39 49 50 50 C61 51 65 27 75 23" />
-          <path d="M22 76 C39 70 39 53 50 50 C63 47 65 63 77 70" />
-          <circle cx="50" cy="50" r="31" />
-          <circle cx="50" cy="50" r="20" />
-          <path
-            className="login-gateway-active-path"
-            d="M19 37 C35 34 39 49 50 50 C61 51 65 27 75 23"
-            stroke="url(#gateway-path)"
-          />
+          <circle cx="340" cy="150" r="92" />
+          <circle cx="340" cy="150" r="58" />
+          <path d="M24 204 C118 204 137 111 224 111 S314 150 340 150 S426 79 492 106 S588 204 656 204" />
+          <path d="M36 86 C146 86 180 192 270 192 S390 122 446 150 S541 236 644 236" />
+          <path className="login-signal-active-path" d="M24 204 C118 204 137 111 224 111 S314 150 340 150 S426 79 492 106 S588 204 656 204" stroke="url(#login-signal-path)" />
+          <circle className="login-signal-point" cx="224" cy="111" r="4" />
+          <circle className="login-signal-point" cx="492" cy="106" r="4" />
         </svg>
-
-        <div className="login-gateway-core" aria-label="Verified access chain">
-          <span className="login-gateway-aperture" aria-hidden="true">
-            <i />
-            <i />
-            <b />
-          </span>
-          <strong>Access verified</strong>
-          <small>Identity → Session → Policy → Audit</small>
-        </div>
-
-        {proofPoints.map((point, index) => {
-          const Icon = point.icon;
-          return (
-            <motion.div
-              animate={{ opacity: 1, scale: 1 }}
-              className="login-proof-node"
-              initial={false}
-              key={point.id}
-              style={{ left: `${point.x}%`, top: `${point.y}%` }}
-              transition={{ ...transition, delay: reduced ? 0 : 0.18 + index * 0.06 }}
-            >
-              <span>
-                <Icon aria-hidden="true" />
-              </span>
-              <div>
-                <strong>{point.label}</strong>
-                <small>{point.detail}</small>
-              </div>
-              <CheckCircle2 aria-hidden="true" className="login-proof-verified" />
-            </motion.div>
-          );
-        })}
-
-        <div className="login-gateway-status" aria-label="Secure gateway status">
-          <Network aria-hidden="true" />
-          <span>
-            <strong>Secure access gateway</strong>
-            <small>Operational · deployment-managed local authentication</small>
-          </span>
-        </div>
+        <span className="login-signal-core"><ShieldCheck /></span>
       </motion.div>
 
       <motion.div
         animate={{ opacity: 1, y: 0 }}
-        className="login-trust-runway"
+        aria-label="Platform trust signals"
+        className="login-trust-signals"
         initial={false}
-        transition={{ ...transition, delay: reduced ? 0 : 0.28 }}
+        transition={{ ...transition, delay: reduced ? 0 : 0.22 }}
       >
-        <span>
-          <b>01</b>
-          <strong>Organization scoped</strong>
-          <small>Tenant and environment boundaries remain visible.</small>
-        </span>
-        <span>
-          <b>02</b>
-          <strong>Session assured</strong>
-          <small>Normal and recovery access remain visibly distinct.</small>
-        </span>
-        <span>
-          <b>03</b>
-          <strong>Actions governed</strong>
-          <small>Authority, approval, and evidence remain connected.</small>
-        </span>
+        <span>Governed access</span>
+        <span>Audited sessions</span>
+        <span>Policy enforced</span>
       </motion.div>
     </div>
   );
