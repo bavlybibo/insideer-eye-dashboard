@@ -131,8 +131,8 @@ for (const path of protectedApiFiles) {
   }
 }
 // A2D3 adds one protected Agent-metadata route with GET and PATCH handlers.
-check(protectedApiFiles.length === 141, `protected API file count changed: ${protectedApiFiles.length}`);
-check(protectedApiHandlers === 180, `protected API handler count changed: ${protectedApiHandlers}`);
+check(protectedApiFiles.length === 144, `protected API file count changed: ${protectedApiFiles.length}`);
+check(protectedApiHandlers === 184, `protected API handler count changed: ${protectedApiHandlers}`);
 
 const migration = read("database/migrations/042_iam_b_shadow_authorization.sql");
 const receiptMigration = read("database/migrations/044_iam_b1_decision_authentication_context.sql");

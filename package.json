@@ -48,6 +48,7 @@
     "a2d2:parity:audit": "node tools/a2d2-feature-parity-matrix.mjs --check",
     "a2d3:endpoint-operations:audit": "node tools/a2d3-endpoint-operations-audit.mjs",
     "a2d3.2:operator-usb:audit": "node tools/a2d3-2-operator-usb-audit.mjs",
+    "a2d4:p1:file-policy:audit": "node tools/a2d4-p1-file-policy-audit.mjs",
     "agent0145:audit": "node tools/agent-0145-unified-integration-audit.mjs",
     "closure0561:audit": "node tools/product-closure-audit.mjs",
     "detection058:audit": "node tools/detection-engineering-audit.mjs",

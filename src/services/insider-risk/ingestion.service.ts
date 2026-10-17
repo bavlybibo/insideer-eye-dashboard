@@ -6,6 +6,7 @@ import { createIncidentFromEvent } from "@/services/insider-risk/incident-orches
 import { calculateExplainableRisk } from "@/services/insider-risk/risk-engine";
 import { evaluateDeterministicRules } from "@/services/insider-risk/rule-engine";
 import { recordSecurityAuditEvent } from "@/services/insider-risk/audit.service";
+import { evaluateFilePoliciesForTelemetry } from "@/services/file-policy.service";
 import type { EntityScope } from "@/types/tenancy";
 import type { NormalizedTelemetryEvent } from "@/types/insider-risk";
 
@@ -59,6 +60,13 @@ async function processStoredTelemetryEvent(
     persistRisk: (riskAssessment) => repository.createRiskAssessment(riskAssessment),
     createIncident: (detections, riskAssessment) => createIncidentFromEvent(event, detections, riskAssessment),
     auditSuccess: async (detections, _riskAssessment, incident) => {
+      const filePolicyMatches = await evaluateFilePoliciesForTelemetry({
+        tenantId: event.tenantId,
+        organizationId: event.organizationId,
+        environmentId: event.environmentId,
+        agentId: actorId,
+        deviceId: event.deviceId ?? "unknown-device",
+      }, event);
       await recordSecurityAuditEvent({
         ...event,
         type: auditType,
@@ -74,6 +82,7 @@ async function processStoredTelemetryEvent(
           incidentCreated: Boolean(incident),
           truthState: event.truthState,
           duplicateTransportDelivery,
+          filePolicyMatches,
         },
       });
     },

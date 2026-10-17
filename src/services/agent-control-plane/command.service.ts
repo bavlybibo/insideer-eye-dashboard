@@ -5,6 +5,7 @@ import { getAgentControlPlaneRepository } from "@/repositories/agent-control-pla
 import { auditAgentControlPlaneEvent } from "@/services/agent-control-plane/audit";
 import { commandEvent } from "@/services/agent-control-plane/command-event";
 import { AgentControlPlaneError } from "@/services/agent-control-plane/errors";
+import { syncFilePolicyCommandReceipt } from "@/services/file-policy-receipt.service";
 import { createAgentControlPlaneId } from "@/services/agent-control-plane/shared";
 import {
   agentCommandResultPassed,
@@ -86,6 +87,7 @@ export async function listCommandsForAgent(identity: AgentIdentity, options: { a
         actor: { type: "system", id: "agent-command-expiry" },
         reason: "Command expired before delivery.",
       });
+      await syncFilePolicyCommandReceipt(identity, command);
       continue;
     }
     if (command.state === "approved") {
@@ -142,13 +144,15 @@ export async function acknowledgeAgentCommand(
     throw new AgentControlPlaneError("COMMAND_VERSION_CONFLICT", "Command version changed.", 409);
   }
   if (input.state === "rejected") {
-    return transition({
+    const failed = await transition({
       command,
       nextState: "failed",
       actor: { type: "agent", id: identity.agentId },
       reason: input.reason ?? "Agent rejected the command.",
       patch: { failedAt: input.observedAt, failureReason: input.reason ?? "Rejected by Agent." },
     });
+    await syncFilePolicyCommandReceipt(identity, failed);
+    return failed;
   }
   if (input.state === "running") {
     const acknowledged =
@@ -250,6 +254,7 @@ export async function completeAgentCommand(
       evidenceHashPresent: Boolean(command.verificationHash),
     },
   });
+  await syncFilePolicyCommandReceipt(identity, command);
   return command;
 }
 export async function approveAgentCommand(input: {
@@ -320,6 +325,7 @@ export async function cancelAgentCommand(input: {
     reason: input.reason,
     patch: { cancelledAt: new Date().toISOString() },
   });
+  await syncFilePolicyCommandReceipt(input.scope, next);
   await auditAgentControlPlaneEvent({
     ...input.scope,
     type: "agent.command.cancelled",

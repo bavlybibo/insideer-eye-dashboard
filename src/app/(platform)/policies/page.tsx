@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/layout/page-container";
 import { EndpointCommandPanel } from "@/components/operational/endpoint-command-panel";
 import { EndpointPrivilegePanel } from "@/features/remediation/endpoint-privilege-panel";
+import { FilePolicyWorkspace } from "@/features/policies/file-policy-workspace";
 import { StatusLabel } from "@/components/ui/badge";
 import { hasPermission } from "@/config/rbac";
 import { requirePagePermission } from "@/lib/auth/page-authorization";
 import { getLivePolicies } from "@/services/operational-views.service";
+import { getFilePolicyWorkspace } from "@/services/file-policy.service";
 import { getEndpointPrivilegeWorkspace } from "@/services/remediation";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ export default async function PoliciesPage() {
   if (!hasPermission(user.role, "policies.view")) redirect("/unauthorized");
 
   const data = await getLivePolicies(user);
+  const filePolicyData = await getFilePolicyWorkspace(user);
   const privilegeData = hasPermission(user.role, "privilege.view") ? await getEndpointPrivilegeWorkspace(user) : null;
   const assigned = data.policies.reduce((sum, policy) => sum + policy.assignedDevices, 0);
   const acknowledged = data.policies.reduce((sum, policy) => sum + policy.acknowledged, 0);
@@ -170,6 +173,11 @@ export default async function PoliciesPage() {
           </section>
         </aside>
       </div>
+
+      <FilePolicyWorkspace
+        canManage={hasPermission(user.role, "policies.manage")}
+        workspace={filePolicyData}
+      />
 
       {privilegeData ? (
         <EndpointPrivilegePanel
