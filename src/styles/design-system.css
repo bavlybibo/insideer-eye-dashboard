@@ -20267,6 +20267,32 @@ backdrop-filter: none;
 .ie-overlay-panel :focus-visible {
 outline: 2px solid var(--ring);
 }
+.endpoint-privilege-primary {
+display: grid;
+align-content: start;
+gap: 1.25rem;
+}
+.endpoint-privilege-region,
+.endpoint-privilege-rail > * {
+min-width: 0;
+}
+@media (min-width: 1600px) {
+.endpoint-privilege-layout {
+grid-template-columns: minmax(0, 1fr);
+}
+.endpoint-privilege-primary {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 1rem;
+}
+.endpoint-privilege-rail {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+align-items: start;
+gap: 1rem;
+border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+border-left: 0;
+}
+}
 :root {
 color-scheme: light;
 --background: #f4f6f9;

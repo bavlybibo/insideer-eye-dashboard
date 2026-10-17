@@ -99,8 +99,8 @@ export function UserMenu({
       >
         <Avatar>{user.initials}</Avatar>
         <div className="hidden min-w-0 xl:block">
-          <p className="max-w-36 truncate text-sm font-semibold">{user.name}</p>
-          <p className="max-w-36 truncate text-xs text-muted-foreground">{user.roleLabel}</p>
+          <p className="max-w-36 truncate text-sm font-semibold" title={user.name}>{user.name}</p>
+          <p className="max-w-36 truncate text-xs text-muted-foreground" title={user.roleLabel}>{user.roleLabel}</p>
         </div>
         <ChevronDown className="hidden size-3.5 text-muted-foreground xl:block" />
       </button>
@@ -109,15 +109,15 @@ export function UserMenu({
         <div
           ref={menuRef}
           id={menuId}
-          className="ie-overlay-panel absolute right-0 top-12 z-[240] w-72 rounded-xl p-1.5"
+          className="ie-overlay-panel absolute right-0 top-12 z-[240] w-[min(20rem,calc(100vw-1rem))] overflow-hidden rounded-xl p-1.5"
           role="menu"
           aria-label="User account"
           onKeyDown={handleMenuKeyDown}
         >
           <div className="px-3 py-2" role="presentation">
-            <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-            <p className="mt-1 truncate text-xs text-muted-foreground">{user.department}</p>
+            <p className="truncate text-sm font-semibold" title={user.name}>{user.name}</p>
+            <p className="truncate text-xs text-muted-foreground" title={user.email}>{user.email}</p>
+            <p className="mt-1 truncate text-xs text-muted-foreground" title={user.department}>{user.department}</p>
           </div>
           <div className="my-1 h-px bg-border" role="separator" />
           <Button asChild variant="ghost" className="w-full justify-start" size="sm">

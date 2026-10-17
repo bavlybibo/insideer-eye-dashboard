@@ -85,7 +85,7 @@ export function EndpointPrivilegePanel({
   }
 
   return (
-    <section className="mt-5 overflow-hidden rounded-2xl border border-border/70 bg-card/55">
+    <section className="endpoint-privilege-workspace mt-5 overflow-hidden rounded-2xl border border-border/70 bg-card/55">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 p-4 sm:p-5">
         <div className="max-w-3xl">
           <div className="flex flex-wrap items-center gap-2"><KeyRound className="size-4 text-primary" /><h2 className="text-sm font-semibold">Endpoint Privilege Management</h2><StatusLabel tone={data.enforcementCapability.available ? "success" : "warning"}>{data.enforcementCapability.available ? "Provider ready" : "Policy only"}</StatusLabel></div>
@@ -99,10 +99,11 @@ export function EndpointPrivilegePanel({
         </div>
       </div>
 
-      <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="min-w-0 p-4 sm:p-5">
-          <h3 className="text-xs font-semibold">Bounded elevation policies</h3>
-          <div className="mt-3">
+      <div className="endpoint-privilege-layout grid gap-0 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="endpoint-privilege-primary min-w-0 p-4 sm:p-5">
+          <section className="endpoint-privilege-region min-w-0">
+            <h3 className="text-xs font-semibold">Bounded elevation policies</h3>
+            <div className="mt-3">
             <DataTable<(typeof data.policies)[number]>
               ariaLabel="Bounded elevation policies"
               columns={[
@@ -119,10 +120,12 @@ export function EndpointPrivilegePanel({
               rows={data.policies}
               showFieldbar={false}
             />
-          </div>
+            </div>
+          </section>
 
-          <h3 className="mt-5 text-xs font-semibold">Recent JIT requests</h3>
-          <div className="mt-3">
+          <section className="endpoint-privilege-region min-w-0">
+            <h3 className="text-xs font-semibold">Recent JIT requests</h3>
+            <div className="mt-3">
             <DataTable<(typeof data.requests)[number]>
               ariaLabel="Recent JIT requests"
               columns={[
@@ -141,10 +144,11 @@ export function EndpointPrivilegePanel({
               rows={data.requests}
               showFieldbar={false}
             />
-          </div>
+            </div>
+          </section>
         </div>
 
-        <aside className="space-y-4 border-t border-border/70 p-4 sm:p-5 xl:border-l xl:border-t-0">
+        <aside className="endpoint-privilege-rail space-y-4 border-t border-border/70 p-4 sm:p-5 xl:border-l xl:border-t-0">
           <div className="rounded-xl border border-border/60 bg-background/25 p-3">
             <div className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 text-primary" /><div><strong className="text-xs">Least privilege boundary</strong><p className="mt-1 text-xs leading-5 text-muted-foreground">No wildcard target, maximum 60 minutes, no permanent Administrators-group membership, no arbitrary shell and no implicit child-process inheritance.</p></div></div>
           </div>
@@ -177,7 +181,7 @@ export function EndpointPrivilegePanel({
             </div>
           ) : null}
 
-          <p className="text-xs leading-5 text-muted-foreground">{data.enforcementCapability.detail}</p>
+          <p className="rounded-xl border border-border/60 bg-background/25 p-3 text-xs leading-5 text-muted-foreground">{data.enforcementCapability.detail}</p>
           {notice ? <p className="rounded-xl border border-border/60 bg-background/35 p-3 text-xs leading-5 text-muted-foreground" role="status">{notice}</p> : null}
         </aside>
       </div>

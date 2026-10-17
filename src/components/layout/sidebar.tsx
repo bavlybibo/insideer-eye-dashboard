@@ -187,11 +187,12 @@ export function Sidebar({
                   {!collapsed ? (
                     <button
                       aria-expanded={!groupCollapsed}
-                      className="sidebar-sector-label min-h-10 w-full"
+                      className="sidebar-sector-label min-h-10 min-w-0 w-full gap-2"
                       onClick={() => toggleGroup(group.label)}
+                      title={group.label}
                       type="button"
                     >
-                      <span>{group.label}</span>
+                      <span className="min-w-0 truncate">{group.label}</span>
                       <ChevronDown className={cn("ml-auto size-3.5 transition-transform", groupCollapsed && "-rotate-90")} />
                     </button>
                   ) : null}
@@ -263,6 +264,7 @@ function NavigationRow({
   return (
     <div className={cn("sidebar-nav-row group relative flex items-center rounded-lg", active && "sidebar-nav-active bg-sidebar-accent")}>
       <Link
+        aria-label={collapsed ? item.label : undefined}
         aria-current={active ? "page" : undefined}
         className={cn(
           "sidebar-nav-item flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 text-sm font-medium text-sidebar-foreground/78 transition hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
@@ -278,7 +280,7 @@ function NavigationRow({
           }
           onNavigate();
         }}
-        title={item.disabledReason ?? (collapsed ? item.label : undefined)}
+        title={item.disabledReason ?? item.label}
       >
         <item.icon
           className={cn(
