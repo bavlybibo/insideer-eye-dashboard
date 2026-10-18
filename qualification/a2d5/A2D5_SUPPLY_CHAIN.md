@@ -1,61 +1,58 @@
 # A2D5 P1 Supply Chain
 
-Date: 2026-10-18  
+Date: 2026-10-19
 Starting snapshot: `snapshot-a2d5-p0-2026-10-18`
 
 ## Authority
 
-The Dashboard candidate is identified by repository commit, Git tree, sorted
-tracked-source manifest SHA-256, `package-lock.json`, Dockerfile, migration
-head, image digest, SBOM hashes, and qualification result. The unchanged Agent
-authority is commit `d910af2494f95ae70186ee3926bdf9c73a32ed53` with tree
-`821b69bf7ef95e36d38024ac83ca480e8412608c`; `Cargo.lock`, package hashes,
-and its SBOM complete that identity. Version strings alone are not authority.
+The candidate record binds Dashboard and Agent commits and trees, sorted
+tracked-source manifests, lockfiles, pinned toolchains and base images,
+migration head, image identity, SBOMs, and evidence hashes. Agent remains at
+commit `d910af2494f95ae70186ee3926bdf9c73a32ed53`, tree
+`821b69bf7ef95e36d38024ac83ca480e8412608c`. Version strings are not artifact
+authority.
 
-`tools/qualification/a2d5-p1-supply-chain.mjs` emits candidate identity,
-Dashboard and Agent SPDX records, license inventories, and a SHA-256 evidence
-index under ignored `qualification/evidence/a2d5-p1/`. Generated evidence,
-runtime configuration, credentials, and database material remain untracked.
+`tools/qualification/a2d5-p1-supply-chain.mjs` generates ignored deterministic
+candidate identity, Dashboard and Agent SPDX, license inventories, and a
+recursive SHA-256 evidence index. Database material, runtime configuration, and
+credentials remain untracked.
 
-## Dependency integrity
+## Dependency and vulnerability results
 
-- Dashboard resolution is locked by `package-lock.json` and validated with Node
-  22.16.0/npm 10.9.2 on Windows and Linux-musl. The lock contains matching
-  Biome 2.5.10 binaries for those platforms.
-- Agent resolution is locked by `Cargo.lock`; inventory generation invokes
-  `cargo metadata --locked` and rejects an unlocked graph.
-- The Dashboard Node base and PostgreSQL deployment image are digest-pinned.
-- Local path and Git dependencies are reported as findings rather than silently
-  treated as registry dependencies.
+- Dashboard resolution is locked by `package-lock.json`; the exact Node
+  22.16.0/npm 10.9.2 Linux-musl install passed. The lock includes matching Biome
+  2.5.10 Windows and Linux-musl packages.
+- Agent resolution is locked by `Cargo.lock`; `cargo metadata --locked` emitted
+  289 packages. No Agent source or package bytes changed.
+- Dashboard SPDX contains 174 packages, Agent SPDX 289, and the Docker Scout
+  container SPDX 450.
+- `npm audit` reported 0 informational, low, moderate, high, critical, or total
+  vulnerabilities.
+- Rust vulnerability audit is `TOOLING_UNAVAILABLE` because `cargo-audit` is not
+  installed. Container CVE scanning is `BLOCKED_EXTERNAL_AUTHORITY` because
+  Docker Scout required Docker-ID authentication. Neither is represented as a
+  clean scan.
 
-## Vulnerability and license policy
+## License inventory
 
-Runtime-reachable critical or high findings require remediation or a blocked
-candidate. Audit output is evidence, not permission to mass-upgrade. Unknown,
-copyleft, or non-redistributable license metadata requires review; this record
-does not provide legal advice.
-
-Exact audit counts and inventory hashes are recorded in generated candidate
-evidence after the final local commit.
+Dashboard inventory contains 173 entries and Agent inventory 289; both have
+zero `UNKNOWN` licenses. Dashboard metadata includes LGPL-3.0-or-later libvips
+packages, MPL-2.0 packages, and CC-BY-4.0 metadata. Agent metadata includes its
+proprietary workspace package, one MPL-2.0 package, and an optional LGPL choice.
+These are flagged for distribution/legal review; no legal compatibility
+conclusion is made.
 
 ## Signing truth
 
 | State | Result |
 | --- | --- |
-| `SIGNING_IMPLEMENTATION_READY` | Agent Authenticode, MSI, update-package, and metadata signing and verification paths are implemented and fail closed. Hosted Dashboard artifact attestations are defined. |
-| `TRUSTED_SIGNING_CREDENTIAL_AVAILABLE` | `NO` in this qualification environment. |
-| `ARTIFACT_SIGNED` | `NO` for the local P1 candidate. |
-| `SIGNATURE_VERIFIED` | `NOT_EXECUTED` without an organization-trusted credential. |
+| `SIGNING_IMPLEMENTATION_READY` | `YES`; fail-closed Agent Authenticode, MSI, update metadata/package, timestamp, publisher, and verification paths are present. |
+| `TRUSTED_SIGNING_CREDENTIAL_AVAILABLE` | `NO` |
+| `ARTIFACT_SIGNED` | `NO` |
+| `SIGNATURE_VERIFIED` | `NOT_EXECUTED` |
 | Signing execution | `BLOCKED_EXTERNAL_AUTHORITY` |
 
-No fake certificate or signing identity is created. Production distribution
-requires organization-controlled code-signing credentials, timestamp service,
-publisher policy, and successful signature verification.
-
-## Provenance boundary
-
-The pinned GitHub workflow can produce identity-bound archives, SPDX, and
-GitHub attestations when run on an authorized remote ref. Local JSON is
-deterministic evidence metadata, not a hosted transparency-log attestation and
-not a SLSA level claim. P1 stops before push, tag creation, or main promotion.
+The hosted workflow defines source-bound archives, SPDX, candidate identity,
+and GitHub attestations, but P1 performs no push or hosted run. Local metadata
+is not a transparency-log attestation or a SLSA-level claim.
 

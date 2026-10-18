@@ -90,7 +90,7 @@ try {
         try {
             $health = Invoke-RestMethod -Uri "$BaseUrl/api/health/ready" -Method Get -TimeoutSec 10
             $watch.Stop()
-            if ($health.status -ne 'ok' -or $health.database -ne 'ok') { throw 'Health endpoint reported degraded state.' }
+            if ($health.status -ne 'ready') { throw "Health endpoint reported $($health.status) instead of ready." }
             $latencies.Add($watch.Elapsed.TotalMilliseconds)
         } catch {
             $watch.Stop()

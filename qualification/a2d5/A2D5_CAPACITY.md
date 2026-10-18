@@ -1,28 +1,29 @@
 # A2D5 P1 Capacity And Soak
 
-Date: 2026-10-18  
-Topology: supported single-node qualification deployment
+Date: 2026-10-19
+Topology: disposable single-node qualification deployment
 
-## Method
+## Observed workload
 
-Use only synthetic, labeled traffic against disposable infrastructure. Record
-the exact image and database identities, workload shape, duration, host resource
-context, API latency, ingestion latency, error rate, scheduler duration, queue
-or backlog behavior, database connections, and container CPU/memory.
+The bounded read-only smoke window ran for 60 seconds with 24 readiness samples
+and no request failures. Readiness p95 was 146 ms. Database connections remained
+8 to 8 and the recovery queue remained zero. Container memory changed as follows:
 
-The operating envelope is an observed qualification boundary, not a maximum,
-SLA, SLO, HA statement, or enterprise-scale claim. Select load from the host's
-measured headroom and stop before resource exhaustion can affect unrelated work.
+| Service | Start | End |
+| --- | ---: | ---: |
+| Dashboard | 64.82 MiB | 66.44 MiB |
+| PostgreSQL | 39.62 MiB | 40.80 MiB |
+| Scheduler | 15.14 MiB | 15.96 MiB |
 
-## Acceptance
+A separate explicitly synthetic backlog drill inserted 1,001 disposable
+recovery rows. Readiness returned HTTP 503 with `degraded`, the rows were
+deleted, and readiness recovered in 2 seconds. No accepted live data was used.
 
-- Readiness remains truthful throughout the bounded load.
-- Error rate and latency are reported rather than hidden by retries.
-- Memory, connection count, scheduler drift, and backlog show no unbounded
-  growth during the measured window.
-- The report states the actual soak duration and never extrapolates short-run
-  stability into long-term production stability.
+## Qualification boundary
 
-Exact measured workload and observations are written after the disposable drill
-to ignored qualification evidence and summarized in the final P1 report.
+This is a short smoke and failure-semantics observation. It is not a meaningful
+maximum-agent, heartbeat-rate, event-ingestion, policy-latency, or long-duration
+soak qualification. No long-term memory, connection-leak, scheduler-drift, or
+enterprise-capacity claim is made. Therefore the capacity/soak acceptance gate
+remains `PARTIAL` and blocks a software production-candidate PASS.
 

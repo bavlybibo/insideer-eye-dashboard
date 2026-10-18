@@ -34,7 +34,7 @@ function Wait-DashboardHealth([int]$Attempts = 90) {
     for ($i = 0; $i -lt $Attempts; $i++) {
         try {
             $health = Invoke-RestMethod -Uri "$BaseUrl/api/health/ready" -Method Get -TimeoutSec 4
-            if ($health.status -eq 'ok' -and $health.database -eq 'ok') { return }
+            if ($health.status -eq 'ready') { return }
         } catch {}
         Start-Sleep -Seconds 2
     }

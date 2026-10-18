@@ -6,6 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'; Set-StrictMode -Version Latest
 $Root=[IO.Path]::GetFullPath($ProjectRoot); if(-not $BackupDirectory){$BackupDirectory=Join-Path $Root 'backups'}; $BackupDirectory=[IO.Path]::GetFullPath($BackupDirectory)
+if(Test-Path $BackupDirectory -PathType Leaf){throw 'BackupDirectory must be a directory path.'}
 $AppEnv=Join-Path $Root 'deployment\runtime.env'; if(-not (Test-Path $AppEnv)){throw 'deployment/runtime.env is required for encrypted backup key material.'}
 New-Item -ItemType Directory -Path $BackupDirectory -Force|Out-Null
 function Get-EnvValue([string]$Name){$line=Get-Content $AppEnv|Where-Object{$_ -like "$Name=*"}|Select-Object -First 1;if(-not $line){return''};return $line.Substring($Name.Length+1)}
@@ -27,7 +28,7 @@ try{
   & docker cp "${container}:$remote" $plain;if($LASTEXITCODE-ne 0){throw'docker cp failed.'};& docker compose exec -T postgres rm -f $remote|Out-Null
   try{$crypto=Invoke-BackupCrypto 'encrypt' $plain $encrypted}finally{Remove-Item -LiteralPath $plain -Force -ErrorAction SilentlyContinue}
   $cipherHash=(Get-FileHash $encrypted -Algorithm SHA256).Hash.ToLowerInvariant();$size=(Get-Item $encrypted).Length;$created=(Get-Date).ToUniversalTime().ToString('o');$keyId=[string]$crypto.keyId;$plainHash=[string]$crypto.plaintextSha256
-  $immutableUri=Get-EnvValue 'BACKUP_IMMUTABLE_TARGET_URI';$retentionUntil=(Get-Date).ToUniversalTime().AddDays($RetentionDays).ToString('o')
+  $immutableUri=[string](Get-EnvValue 'BACKUP_IMMUTABLE_TARGET_URI');$retentionUntil=(Get-Date).ToUniversalTime().AddDays($RetentionDays).ToString('o')
   $manifest=[ordered]@{format='insideer-eye-backup-v1';database='insideer_eye';createdAt=$created;encrypted=$true;algorithm='AES-256-GCM';keyId=$keyId;plaintextSha256=$plainHash;ciphertextSha256=$cipherHash;sizeBytes=$size;file=(Split-Path $encrypted -Leaf);retentionDays=$RetentionDays;retentionUntil=$retentionUntil;immutableTargetUri=$(if($immutableUri){$immutableUri}else{$null})}
   $manifest|ConvertTo-Json -Depth 5|Set-Content "$encrypted.manifest.json" -Encoding UTF8;"$cipherHash  $(Split-Path $encrypted -Leaf)"|Set-Content "$encrypted.sha256" -Encoding ASCII
   $id='bkp_'+[guid]::NewGuid().ToString('N');$file=(Split-Path $encrypted -Leaf).Replace("'","''");$imm=$immutableUri.Replace("'","''");$key=$keyId.Replace("'","''")

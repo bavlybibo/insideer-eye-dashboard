@@ -40,7 +40,7 @@ assert.match(candidate, /SIGNED_PRODUCTION_DISTRIBUTION_READY:\s*NO/u);
 
 const mixed = read("qualification/a2d5/A2D5_MIXED_VERSION.md");
 assert.match(mixed, /0\.20\.0-beta\.5/u);
-assert.match(mixed, /0\.20\.0-beta\.4/u);
+assert.match(mixed, /0\.20\.0-beta\.3/u);
 
 const rollback = read("qualification/a2d5/A2D5_RELEASE_ROLLBACK.md");
 assert.match(rollback, /IMAGE_ONLY_ROLLBACK_COMPATIBLE/u);

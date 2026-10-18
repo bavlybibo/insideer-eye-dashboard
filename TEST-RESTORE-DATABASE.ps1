@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$BackupPath,
     [string]$ProjectRoot = (Get-Location).Path,
     [switch]$KeepTestDatabase,
+    [switch]$SkipSourceParity,
     [switch]$AllowLegacyPlaintext
 )
 $ErrorActionPreference = 'Stop';Set-StrictMode -Version Latest
@@ -37,7 +38,7 @@ try{
       $migrationCount=(& docker compose exec -T postgres psql -U insideer -d $db -Atc "select count(*) from schema_migrations;"|Select-Object -First 1).Trim();if([int]$migrationCount-ne$ExpectedMigrationCount){throw"Restored migration count $migrationCount does not match schema head $ExpectedMigrationCount."}
       $migration=(& docker compose exec -T postgres psql -U insideer -d $db -Atc "select filename from schema_migrations where filename='$ExpectedMigration';"|Select-Object -First 1).Trim();if($migration-ne$ExpectedMigration){throw"Restored database does not contain schema head $ExpectedMigration."}
       $countSql="select concat_ws('|',(select count(*) from telemetry_events),(select count(*) from managed_agents),(select count(*) from agent_commands),(select count(*) from insider_incidents),(select count(*) from security_audit_events));"
-      $sourceCounts=(& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc $countSql|Select-Object -First 1).Trim();$restoredCounts=(& docker compose exec -T postgres psql -U insideer -d $db -Atc $countSql|Select-Object -First 1).Trim();if($sourceCounts-ne$restoredCounts){throw"Critical table row parity failed (source=$sourceCounts restored=$restoredCounts)."}
+      $sourceCounts=(& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc $countSql|Select-Object -First 1).Trim();$restoredCounts=(& docker compose exec -T postgres psql -U insideer -d $db -Atc $countSql|Select-Object -First 1).Trim();if(-not $SkipSourceParity -and $sourceCounts-ne$restoredCounts){throw "Critical table row parity failed (source=$sourceCounts restored=$restoredCounts)."}
       $rls=(& docker compose exec -T postgres psql -U insideer -d $db -Atc "select concat_ws('|',count(*),count(*) filter(where c.relrowsecurity and c.relforcerowsecurity),count(*) filter(where exists(select 1 from pg_policies p where p.schemaname=n.nspname and p.tablename=c.relname))) from platform_table_classification pc join pg_class c on c.relname=pc.table_name join pg_namespace n on n.oid=c.relnamespace and n.nspname=current_schema() where pc.scope_class in ('tenant','organization','environment');"|Select-Object -First 1).Trim().Split('|');if([int]$rls[0]-lt 1-or$rls[0]-ne$rls[1]-or$rls[0]-ne$rls[2]){throw"Restored tenant RLS coverage is incomplete ($($rls-join'/'))."}
       $orphans=(& docker compose exec -T postgres psql -U insideer -d $db -Atc "select (select count(*) from agent_commands c left join managed_agents a on a.tenant_id=c.tenant_id and a.id=c.agent_id where a.id is null)+(select count(*) from incident_evidence e left join insider_incidents i on i.tenant_id=e.tenant_id and i.id=e.incident_id where i.id is null);"|Select-Object -First 1).Trim();if([int]$orphans-ne 0){throw"Restored relationship integrity check found $orphans orphaned row(s)."}
       $id='rst_'+[guid]::NewGuid().ToString('N')

@@ -18,8 +18,19 @@ const imageDigest = valueAfter("--image-digest", null);
 const containerSbom = valueAfter("--container-sbom", null);
 const containerVulnerabilities = valueAfter("--container-vulnerabilities", null);
 
-const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: "utf8", windowsHide: true }).trim();
-const npmExecutable = process.platform === "win32" ? "npm.cmd" : "npm";
+const childProcessOptions = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true };
+const run = (command, args, cwd) => execFileSync(command, args, { ...childProcessOptions, cwd }).trim();
+const runNpm = (args, cwd, encoding = "utf8") => {
+  if (process.platform === "win32") {
+    return execFileSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", `npm ${args.join(" ")}`], {
+      cwd,
+      encoding,
+      maxBuffer: childProcessOptions.maxBuffer,
+      windowsHide: true,
+    });
+  }
+  return execFileSync("npm", args, { cwd, encoding, maxBuffer: childProcessOptions.maxBuffer, windowsHide: true });
+};
 const sha256Buffer = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
 const sha256File = (file) => sha256Buffer(fs.readFileSync(file));
 const writeJson = (file, value) => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, "utf8");
@@ -42,7 +53,7 @@ fs.mkdirSync(evidenceRoot, { recursive: true });
 const dashboardSbomPath = path.join(evidenceRoot, "dashboard-sbom.spdx.json");
 fs.writeFileSync(
   dashboardSbomPath,
-  execFileSync(npmExecutable, ["sbom", "--package-lock-only", "--sbom-format", "spdx"], { cwd: dashboardRoot }),
+  runNpm(["sbom", "--package-lock-only", "--sbom-format", "spdx"], dashboardRoot, null),
 );
 
 const cargoMetadata = JSON.parse(run("cargo", ["metadata", "--locked", "--format-version", "1"], agentRoot));
@@ -60,7 +71,10 @@ const agentSbom = {
   SPDXID: "SPDXRef-DOCUMENT",
   name: "insideer-eye-agent-a2d5-p1",
   documentNamespace: `https://insideer.invalid/spdx/agent/${repositoryIdentity(agentRoot).commit}`,
-  creationInfo: { creators: ["Tool: cargo-metadata-locked", "Organization: Insideer Eye"] },
+  creationInfo: {
+    created: git(agentRoot, "show", "-s", "--format=%cI", "HEAD"),
+    creators: ["Tool: cargo-metadata-locked", "Organization: Insideer Eye"],
+  },
   packages: agentPackages.map((item, index) => ({
     SPDXID: `SPDXRef-Package-${index + 1}`,
     name: item.name,
@@ -100,7 +114,7 @@ const identity = {
   agent: repositoryIdentity(agentRoot),
   toolchain: {
     node: run("node", ["--version"], dashboardRoot),
-    npm: run(npmExecutable, ["--version"], dashboardRoot),
+    npm: runNpm(["--version"], dashboardRoot).trim(),
     rustc: run("rustc", ["--version"], agentRoot),
     cargo: run("cargo", ["--version"], agentRoot),
   },
@@ -125,13 +139,19 @@ for (const [source, target] of [
   [containerVulnerabilities, "container-vulnerabilities.json"],
 ]) {
   if (source) {
-    fs.copyFileSync(path.resolve(source), path.join(evidenceRoot, target));
+    const resolvedSource = path.resolve(source);
+    const resolvedTarget = path.join(evidenceRoot, target);
+    if (resolvedSource !== resolvedTarget) fs.copyFileSync(resolvedSource, resolvedTarget);
     imported.push(target);
   }
 }
 
-const evidenceFiles = fs
-  .readdirSync(evidenceRoot)
+const listFiles = (directory, prefix = "") =>
+  fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const relativePath = path.posix.join(prefix, entry.name);
+    return entry.isDirectory() ? listFiles(path.join(directory, entry.name), relativePath) : [relativePath];
+  });
+const evidenceFiles = listFiles(evidenceRoot)
   .filter((file) => file !== "SHA256SUMS.json")
   .sort();
 const hashes = Object.fromEntries(evidenceFiles.map((file) => [file, sha256File(path.join(evidenceRoot, file))]));

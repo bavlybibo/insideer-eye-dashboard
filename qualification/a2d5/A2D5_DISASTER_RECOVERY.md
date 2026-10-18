@@ -1,37 +1,39 @@
 # A2D5 P1 Disaster Recovery
 
-Date: 2026-10-18  
+Date: 2026-10-19
 Topology: disposable single-node reconstruction
 
-## Drill
+## Executed drill
 
-1. Start the exact candidate and verify readiness, schema head, FORCE RLS, and
-   scheduler health.
-2. Create a scoped qualification audit event and record actor reference, scope,
-   action, reason, result, time, and verification state.
-3. Create and verify an AES-256-GCM encrypted backup using qualification-only
-   key material and an external evidence destination.
-4. Record candidate, image, database, manifest, ciphertext, and key identifier
-   hashes without recording the key.
-5. Remove disposable containers and database storage only after backup proof.
-6. Recreate infrastructure from the exact artifacts, restore to an independent
-   database, apply only documented recovery steps, then start scheduler and app.
-7. Verify readiness, current migration head, FORCE RLS, critical relationships,
-   and the semantic fields of the audit event.
+The qualification project created an AES-256-GCM encrypted PostgreSQL archive,
+destroyed only its isolated containers and volume, recreated infrastructure,
+verified the archive in an independent database, then promoted the restored
+database under a two-person authorization record. The rollback database was
+retained. Dashboard and scheduler returned to truthful readiness.
 
-## Failure modes
+Observed evidence:
 
-Wrong decryption key, corrupt ciphertext, missing manifest, hash mismatch, and
-unsupported schema state must fail before restored data is accepted. Restore
-success is not inferred from row count alone.
+- Ciphertext SHA-256:
+  `441384169f9dcce9f3c89f13c4ffdcb11bc37bc318477c7728e35bb4ccae0833`.
+- Restore promotion: 25.51 seconds.
+- Independent restore: 47 migrations ending at
+  `047_a2d4_p1_file_policy_v1.sql`, critical counts `0|0|0|0|1`, and scoped RLS
+  `111/111/111`.
+- Database outage recovery after PostgreSQL returned: 2 seconds.
+- Clean-infrastructure-to-ready timing was not retained from the aborted first
+  harness attempt and is therefore `NOT_RECORDED`, not estimated.
 
-## Observations
+These are `OBSERVED QUALIFICATION TIMES`, not RTO/RPO or SLA/SLO promises.
 
-Record backup duration, restore duration, clean-infrastructure-to-ready time,
-scheduler recovery, and controlled Agent reconnect when safely testable. These
-are `OBSERVED QUALIFICATION TIMES`, not contractual RTO/RPO promises.
+## Durability and rejection
 
-Controlled Agent reconnect is blocked if it would require reconfiguring primary
-FOX and no disposable Agent runtime is available. That blocker does not permit a
-synthetic reconnect claim.
+The restored qualification audit record preserved actor identity reference,
+tenant scope, action, reason, result, timestamp, and verification state. Wrong
+key, corrupt authenticated ciphertext, missing manifest, and hash mismatch were
+all rejected before data acceptance. Unsupported-schema handling is enforced by
+the 47-file schema authority check but was not destructively exercised against
+the promoted database.
+
+Controlled Agent reconnect remains `BLOCKED_SAFE_RUNTIME_REQUIRED`: no
+disposable Agent runtime was available and primary FOX was not repointed.
 
