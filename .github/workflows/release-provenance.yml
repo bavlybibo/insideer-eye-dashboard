@@ -34,6 +34,7 @@ jobs:
       - name: Full release-quality source gates
         run: |
           npm run lockfile:check
+          npm run a2d5:p1:release-assurance:audit
           npm run lint:ci
           npm run typecheck
           npm run test:unit
@@ -45,16 +46,35 @@ jobs:
           APP_ORIGIN: https://example.invalid
           INTERNAL_API_ORIGIN: https://example.invalid
           PERSISTENCE_MODE: postgres
-          DATABASE_URL: postgres://build-only:build-only@127.0.0.1:5432/insideer_eye_build
           DATABASE_RUNTIME_URL: postgres://build-only:build-only@127.0.0.1:5432/insideer_eye_build
+          DATABASE_SCHEDULER_URL: postgres://scheduler-build-only:build-only@127.0.0.1:5432/insideer_eye_build
+          PLATFORM_INSTANCE_ID: github-release-build
           DATABASE_SSL: disable
           SESSION_COOKIE_SECURE: "true"
           INSIDEER_AGENT_PROVIDER: postgres
           AGENT_CONTROL_PLANE_MODE: postgres
-          AGENT_LATEST_VERSION: 0.20.0-beta.3
+          AGENT_LATEST_VERSION: 0.20.0-beta.5
         run: npm run build
       - name: Generate SPDX SBOM
-        run: npm sbom --sbom-format spdx > dashboard-sbom.spdx.json
+        run: npm sbom --package-lock-only --sbom-format spdx > dashboard-sbom.spdx.json
+      - name: Record exact candidate identity
+        shell: pwsh
+        run: |
+          $tree = git rev-parse HEAD^{tree}
+          $manifest = git ls-tree -r --full-tree HEAD | ForEach-Object { ($_ -split "`t", 2)[1] } | Sort-Object
+          $manifestText = ($manifest -join "`n") + "`n"
+          $manifestSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($manifestText))).ToLowerInvariant()
+          [ordered]@{
+            repository = '${{ github.repository }}'
+            commit = '${{ github.sha }}'
+            tree = $tree
+            trackedSourceFiles = $manifest.Count
+            trackedSourceManifestSha256 = $manifestSha256
+            node = (node --version)
+            npm = (npm --version)
+            packageLockSha256 = (Get-FileHash package-lock.json -Algorithm SHA256).Hash.ToLowerInvariant()
+            dockerfileSha256 = (Get-FileHash Dockerfile -Algorithm SHA256).Hash.ToLowerInvariant()
+          } | ConvertTo-Json | Set-Content candidate-identity.json -Encoding utf8
       - name: Build release archive
         run: |
           mkdir -p release-stage
@@ -86,6 +106,7 @@ jobs:
           path: |
             insideer-eye-dashboard-${{ github.sha }}.tar.gz
             dashboard-sbom.spdx.json
+            candidate-identity.json
             SHA256SUMS.txt
             attestations/*
           if-no-files-found: error

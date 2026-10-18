@@ -50,6 +50,8 @@
     "a2d3.2:operator-usb:audit": "node tools/a2d3-2-operator-usb-audit.mjs",
     "a2d4:p1:file-policy:audit": "node tools/a2d4-p1-file-policy-audit.mjs",
     "a2d5:p0:production-readiness:audit": "node tools/a2d5-p0-production-readiness-audit.mjs",
+    "a2d5:p1:release-assurance:audit": "node tools/a2d5-p1-release-assurance-audit.mjs",
+    "a2d5:p1:supply-chain": "node tools/qualification/a2d5-p1-supply-chain.mjs",
     "agent0145:audit": "node tools/agent-0145-unified-integration-audit.mjs",
     "closure0561:audit": "node tools/product-closure-audit.mjs",
     "detection058:audit": "node tools/detection-engineering-audit.mjs",
