@@ -90,6 +90,7 @@ const agentSbomPath = path.join(evidenceRoot, "agent-sbom.spdx.json");
 writeJson(agentSbomPath, agentSbom);
 
 const dashboardLock = JSON.parse(fs.readFileSync(path.join(dashboardRoot, "package-lock.json"), "utf8"));
+const dashboardPackage = JSON.parse(fs.readFileSync(path.join(dashboardRoot, "package.json"), "utf8"));
 const dashboardLicenses = Object.entries(dashboardLock.packages)
   .filter(([key]) => key.startsWith("node_modules/"))
   .map(([key, item]) => ({
@@ -113,8 +114,14 @@ const identity = {
   dashboard: repositoryIdentity(dashboardRoot),
   agent: repositoryIdentity(agentRoot),
   toolchain: {
-    node: run("node", ["--version"], dashboardRoot),
-    npm: runNpm(["--version"], dashboardRoot).trim(),
+    dashboardBuild: {
+      node: dashboardPackage.engines.node,
+      npm: dashboardPackage.engines.npm,
+    },
+    evidenceGenerator: {
+      node: run("node", ["--version"], dashboardRoot),
+      npm: runNpm(["--version"], dashboardRoot).trim(),
+    },
     rustc: run("rustc", ["--version"], agentRoot),
     cargo: run("cargo", ["--version"], agentRoot),
   },
