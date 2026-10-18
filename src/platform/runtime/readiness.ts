@@ -1,8 +1,9 @@
 import "server-only";
 
-import { getPostgresClient, getPostgresReadClient } from "@/repositories/postgres-insider-risk.repository";
+import schemaHead from "../../../database/schema-head.json";
+import { getPostgresClient, getPostgresReadClient, getPostgresSchedulerClient } from "@/repositories/postgres-insider-risk.repository";
 
-const REQUIRED_MIGRATION = "032_production_runtime_evidence.sql";
+const REQUIRED_MIGRATION = schemaHead.latestMigration;
 
 type CheckState = "ready" | "attention" | "blocked";
 
@@ -24,6 +25,14 @@ type RlsSummaryRow = {
   scoped_tables: number;
   force_rls_tables: number;
   policy_backed_tables: number;
+};
+
+type RuntimeInstanceRow = {
+  instance_id: string;
+  release_version: string;
+  hostname: string;
+  last_seen_at: string;
+  metadata: { state?: string } | null;
 };
 
 function integer(name: string, fallback: number, minimum: number, maximum: number) {
@@ -108,10 +117,10 @@ export async function getRuntimeReadinessEvidence(options: { recordHeartbeat?: b
   }
 
   const heartbeatTtlSeconds = integer("PLATFORM_INSTANCE_HEARTBEAT_TTL_SECONDS", 90, 15, 600);
-  let runtimeInstances: { instance_id: string; release_version: string; hostname: string; last_seen_at: string }[] = [];
+  let runtimeInstances: RuntimeInstanceRow[] = [];
   if (migrationReady) {
-    runtimeInstances = await sql<{ instance_id: string; release_version: string; hostname: string; last_seen_at: string }[]>`
-      select instance_id,release_version,hostname,last_seen_at::text
+    runtimeInstances = await sql<RuntimeInstanceRow[]>`
+      select instance_id,release_version,hostname,last_seen_at::text,metadata
       from platform_runtime_instances
       where instance_role='dashboard'
         and last_seen_at > now() - (${heartbeatTtlSeconds} * interval '1 second')
@@ -121,6 +130,59 @@ export async function getRuntimeReadinessEvidence(options: { recordHeartbeat?: b
   const expectedInstances = topology() === "external-ha" ? 2 : 1;
   const instancesReady = runtimeInstances.length >= expectedInstances;
   checks.push({ id: "runtime-instances", state: instancesReady ? "ready" : "blocked", detail: `${runtimeInstances.length}/${expectedInstances} fresh dashboard instance heartbeat(s) observed.` });
+
+  let schedulerInstances: RuntimeInstanceRow[] = [];
+  if (migrationReady) {
+    schedulerInstances = await sql<RuntimeInstanceRow[]>`
+      select instance_id,release_version,hostname,last_seen_at::text,metadata
+      from platform_runtime_instances
+      where instance_role='scheduler'
+        and last_seen_at > now() - (${heartbeatTtlSeconds} * interval '1 second')
+      order by instance_id
+    `;
+  }
+  const schedulerRequired = process.env.NODE_ENV === "production";
+  const schedulerHealthy = schedulerInstances.some((instance) => instance.metadata?.state === "ready");
+  checks.push({
+    id: "scheduler",
+    state: !schedulerRequired || schedulerHealthy ? "ready" : schedulerInstances.length ? "attention" : "blocked",
+    detail: schedulerRequired
+      ? `${schedulerInstances.length} fresh scheduler heartbeat(s); healthy=${schedulerHealthy}.`
+      : "Scheduler heartbeat is optional outside the production runtime.",
+  });
+
+  let recoveryBacklog = 0;
+  if (migrationReady) {
+    try {
+      const schedulerSql = getPostgresSchedulerClient();
+      const rows = await schedulerSql<{ count: number }[]>`
+        select count(*)::int count from telemetry_processing_recovery_index
+        where state in ('pending','processing','retryable_failure','legacy_unknown')
+      `;
+      recoveryBacklog = rows[0]?.count ?? 0;
+    } catch {
+      recoveryBacklog = -1;
+    }
+  }
+  const backlogLimit = integer("TELEMETRY_RECOVERY_BACKLOG_DEGRADED", 1000, 1, 1_000_000);
+  checks.push({
+    id: "telemetry-recovery-backlog",
+    state: recoveryBacklog < 0 ? "blocked" : recoveryBacklog > backlogLimit ? "attention" : "ready",
+    detail: recoveryBacklog < 0 ? "Telemetry recovery backlog could not be observed." : `${recoveryBacklog} recoverable item(s); degraded threshold ${backlogLimit}.`,
+  });
+
+  const oidcConfigured = Boolean(process.env.OIDC_ISSUER_URL?.trim() || process.env.AUTH_TENANT_REGISTRY_JSON?.trim());
+  const breakGlassConfigured = process.env.LOCAL_AUTH_BREAK_GLASS_ENABLED === "true";
+  const authenticationRequired = process.env.NODE_ENV === "production";
+  checks.push({
+    id: "authentication-authority",
+    state: !authenticationRequired || oidcConfigured || breakGlassConfigured ? "ready" : "blocked",
+    detail: oidcConfigured
+      ? "OIDC authority is configured; external availability is observed by authentication attempts."
+      : breakGlassConfigured
+        ? "Explicit break-glass authority is configured."
+        : authenticationRequired ? "No authentication authority is configured." : "Authentication authority is optional outside the production runtime.",
+  });
 
   const haReference = process.env.PLATFORM_HA_REFERENCE?.trim() || null;
   const haReferenceRequired = topology() === "external-ha";
@@ -153,16 +215,17 @@ export async function getRuntimeReadinessEvidence(options: { recordHeartbeat?: b
   const replicaReady = replicaRequired ? replica.reachable && replica.inRecovery === true : true;
   checks.push({
     id: "read-replica",
-    state: replicaReady ? (readUrlConfigured ? "ready" : "attention") : "blocked",
+    state: replicaReady ? "ready" : "blocked",
     detail: replicaRequired
       ? (replicaReady ? "Configured read connection reached a PostgreSQL standby." : "External HA requires DATABASE_READ_URL to reach a PostgreSQL standby.")
       : (readUrlConfigured ? `Optional read connection observed inRecovery=${replica.inRecovery}.` : "Read replica is optional for single-node topology."),
   });
 
   const criticalReady = checks.every((check) => check.state !== "blocked");
+  const degraded = criticalReady && checks.some((check) => check.state === "attention");
   const haReady = topology() === "single-node" ? false : criticalReady && instancesReady && replicaReady && haReferenceReady;
   return {
-    status: criticalReady ? "ready" as const : "blocked" as const,
+    status: !criticalReady ? "unhealthy" as const : degraded ? "degraded" as const : "ready" as const,
     checkedAt: new Date().toISOString(),
     version: releaseVersion(),
     database: {
@@ -174,6 +237,8 @@ export async function getRuntimeReadinessEvidence(options: { recordHeartbeat?: b
       ownerCredentialExposed,
     },
     instances: { expected: expectedInstances, observed: runtimeInstances.length, heartbeatTtlSeconds, ready: instancesReady, rows: runtimeInstances },
+    scheduler: { required: schedulerRequired, observed: schedulerInstances.length, healthy: schedulerHealthy, rows: schedulerInstances },
+    telemetryRecovery: { backlog: recoveryBacklog, degradedThreshold: backlogLimit },
     replica,
     ha: { topology: topology(), ready: haReady, reference: haReference },
     checks,

@@ -2,7 +2,7 @@ name: insideer-eye-dashboard-r12
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
     restart: unless-stopped
     environment:
       POSTGRES_DB: insideer_eye
@@ -17,7 +17,7 @@ services:
       retries: 40
       start_period: 5s
 
-  migrate:
+  bootstrap-roles:
     image: insideer-eye-migrator:0.63.3-r13.5-product-language-states
     build:
       context: .
@@ -29,6 +29,36 @@ services:
         condition: service_healthy
     env_file:
       - ./deployment/migration.env
+    command:
+      [
+        "sh",
+        "-c",
+        "node scripts/check-production-config.mjs --migration && exec node scripts/bootstrap-database-roles.mjs create"
+      ]
+
+  migrate:
+    image: insideer-eye-migrator:0.63.3-r13.5-product-language-states
+    restart: "no"
+    depends_on:
+      bootstrap-roles:
+        condition: service_completed_successfully
+    env_file:
+      - ./deployment/migration.env
+
+  grant-roles:
+    image: insideer-eye-migrator:0.63.3-r13.5-product-language-states
+    restart: "no"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    env_file:
+      - ./deployment/migration.env
+    command:
+      [
+        "sh",
+        "-c",
+        "node scripts/check-production-config.mjs --migration && exec node scripts/bootstrap-database-roles.mjs grant"
+      ]
 
   console:
     image: insideer-eye-console:0.63.3-r13.5-product-language-states
@@ -38,15 +68,19 @@ services:
       target: runtime
     restart: unless-stopped
     init: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    stop_grace_period: 30s
     depends_on:
-      migrate:
+      grant-roles:
         condition: service_completed_successfully
     env_file:
       - ./deployment/runtime.env
     environment:
       PLATFORM_INSTANCE_ID: dashboard-a
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${DASHBOARD_PUBLISHED_PORT:-3000}:3000"
     healthcheck:
       test:
         [
@@ -64,12 +98,22 @@ services:
     image: insideer-eye-console:0.63.3-r13.5-product-language-states
     restart: unless-stopped
     init: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    stop_grace_period: 30s
     depends_on:
+      grant-roles:
+        condition: service_completed_successfully
       console:
-        condition: service_healthy
+        condition: service_started
     env_file:
       - ./deployment/runtime.env
+    environment:
+      PLATFORM_INSTANCE_ID: scheduler-a
     command: ["node", "runtime/scheduled-hunt-runner.mjs"]
+    healthcheck:
+      disable: true
 
 volumes:
   insideer_eye_live_data:

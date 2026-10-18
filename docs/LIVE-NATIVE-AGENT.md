@@ -1,6 +1,6 @@
 # External Native Agent integration
 
-The active endpoint baseline is the **separate Agent product** `0.20.0-beta.3`. The Dashboard uses explicit capability negotiation rather than treating a version number as permission. No Rust/Cargo endpoint source or Agent Windows binary is bundled in the Dashboard after A1.
+The active endpoint baseline is the **separate Agent product** `0.20.0-beta.5`. The Dashboard uses explicit capability negotiation rather than treating a version number as permission. No Rust/Cargo endpoint source or Agent Windows binary is bundled in the Dashboard after A1.
 
 ## Live truth
 

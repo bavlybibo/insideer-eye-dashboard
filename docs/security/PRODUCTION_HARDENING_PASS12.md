@@ -10,8 +10,11 @@ This pass closes five pre-GA engineering decisions without inventing unsupported
 
 The pass improves the release boundary but does not claim that hosted attestation, Azure signing, Schannel hardware-bound TLS, or PPL/ELAM are proven until their respective external/native workflows actually run.
 
-## Current reproducibility blocker
+## Current reproducibility state
 
-The supplied Pass11/Pass12 source archive does **not** contain `package-lock.json`. Production CI intentionally keeps `npm ci` and `npm run lockfile:check`; it is therefore **blocked by design** rather than silently falling back to `npm install`. Generate the lock once with `npm run lockfile:bootstrap` from a trusted registry-connected environment running Node 22.16.0 + npm 10.9.2, review the dependency graph/integrities, and commit it before claiming reproducible Dashboard release provenance.
-
-`npm run production-release:readiness` reports this condition as a release blocker.
+The historical missing-lockfile blocker is closed. `package-lock.json` is
+tracked, `npm ci` is mandatory, and the Node 22.16.0/npm 10.9.2 toolchain is
+pinned in package metadata and the container build. Exact release artifact
+provenance, SBOM review, image digest recording, vulnerability review, and
+external signing remain candidate-specific A2D5 P1 work; the presence of the
+lockfile does not itself establish a production release.

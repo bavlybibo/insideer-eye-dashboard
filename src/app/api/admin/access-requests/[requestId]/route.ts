@@ -1,6 +1,7 @@
 import { authorizeApi } from "@/lib/api/auth";
 import { getCorrelationId, parseJsonBody, parseRouteParams } from "@/lib/api/request";
 import { apiError, apiOk } from "@/lib/api/response";
+import { logEvent } from "@/lib/observability";
 import {
   registrationRequestActionSchema,
   registrationRequestRouteParamsSchema,
@@ -44,7 +45,7 @@ export async function POST(
     if (!updated) return apiError("Access request was not found.", 404, undefined, "RESOURCE_NOT_FOUND", { scope: auth.scope, correlationId });
     return apiOk(updated, { scope: auth.scope, correlationId, source: "backend-core" });
   } catch (error) {
-    console.error("Access-request update failed", error instanceof Error ? error.message : "unknown");
+    logEvent("error", "auth.access_request_update_failed", { correlationId, error });
     return apiError("The access request could not be updated.", 500, undefined, "UNKNOWN_ERROR", { scope: auth.scope, correlationId });
   }
 }

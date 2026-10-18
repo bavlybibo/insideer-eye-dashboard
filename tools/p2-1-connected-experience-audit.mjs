@@ -73,14 +73,14 @@ check(
 check(
   "Current Agent baseline advertises RC15 connected semantics",
   compatibility.agents.some(
-    (a) => a.version === "0.20.0-beta.3" && a.connectedExperience?.support === "support-delta-v2",
+    (a) => a.version === "0.20.0-beta.5" && a.connectedExperience?.support === "support-delta-v2",
   ),
 );
 check(
-  "Previous Agents retain legacy support compatibility",
+  "Previous Agents retain an explicitly supported transport",
   compatibility.agents
     .filter((a) => a.status?.startsWith("supported-previous"))
-    .every((a) => a.connectedExperience?.support === "support-wait-v1"),
+    .every((a) => ["support-delta-v2", "support-wait-v1"].includes(a.connectedExperience?.support)),
 );
 
 check("Runtime constants pin Authority 1.4", config.includes('CONTRACT_AUTHORITY_VERSION = "1.4"'));

@@ -21,7 +21,7 @@ check("A1 release identity", ["0.63.3-r10-reproducible-builds", "0.63.3-r11-pers
 check("native-agent source tree is absent", !(await exists("native-agent")));
 for (const file of ["BUILD-NATIVE-AGENT.ps1","CONNECT-NATIVE-AGENT.ps1","SETUP-NATIVE-AGENT.ps1"]) check(`embedded Agent launcher removed: ${file}`, !(await exists(file)));
 check("Agent contract manifest declares external boundary", contract.boundary === "external-agent" && contract.embeddedAgentSource === false && contract.contract === "agent-control-v1");
-check("Agent contract manifest tracks current external baseline", contract.currentExternalAgentBaseline === "0.20.0-beta.3");
+check("Agent contract manifest tracks current external baseline", contract.currentExternalAgentBaseline === "0.20.0-beta.5");
 check("Agent authorization is capability-led", contract.authorizationModel === "capability-negotiated" && contract.versionGrantsCapabilities === false);
 check("contract manifest publishes only Dashboard API routes", Array.isArray(contract.agentApiRoutes) && contract.agentApiRoutes.length >= 20 && contract.agentApiRoutes.every((route) => route.startsWith("/api/agent/v1/")));
 for (const route of contract.agentApiRoutes) {
@@ -29,7 +29,7 @@ for (const route of contract.agentApiRoutes) {
   check(`contract route exists: ${route}`, await exists(path.join(rel, "route.ts")));
 }
 check("legacy compatibility is contract-only", compatibility.agents.some((agent) => agent.version === "0.9.1" && agent.status === "legacy-contract-regression-only"));
-check("current Agent compatibility is explicit", compatibility.agents.some((agent) => agent.version === "0.20.0-beta.3" && agent.status === "current-external-baseline"));
+check("current Agent compatibility is explicit", compatibility.agents.some((agent) => agent.version === "0.20.0-beta.5" && agent.status === "current-external-baseline"));
 check("previous Agent baseline remains explicitly supported", compatibility.agents.some((agent) => agent.version === "0.19.1-beta.1" && agent.status === "supported-previous-baseline"));
 check("active docs describe separate Agent product", docs.includes("separate Agent product") && liveDocs.includes("separate Agent product"));
 check("static validation rejects embedded Agent implementation", staticValidation.includes("must not bundle external Agent implementation"));

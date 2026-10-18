@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { getCorrelationId, parseJsonBody } from "@/lib/api/request";
 import { validateMutationRequest } from "@/lib/api/mutation-security";
 import { apiAccepted, apiError } from "@/lib/api/response";
+import { logEvent } from "@/lib/observability";
 import { checkRegistrationRateLimit, getRequestIp, recordRegistrationAttempt } from "@/lib/auth/rate-limit";
 import {
   resolveTenantAuthContext,
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
       );
       storedStatus = rows[0]?.status ?? "pending";
     } catch (error) {
-      console.error("Registration request persistence failed", error instanceof Error ? error.message : "unknown");
+      logEvent("error", "auth.registration_persistence_failed", { correlationId, error });
       return apiError("The access request could not be saved.", 500, undefined, "UNKNOWN_ERROR", {
         correlationId,
         scope: tenant,

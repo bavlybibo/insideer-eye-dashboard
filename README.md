@@ -7,7 +7,7 @@ INSIDEER EYE Dashboard is the governed web control plane for endpoint security, 
 **QUALIFIED DEVELOPMENT SAFETY SNAPSHOT**
 
 - **Current integrated Dashboard:** `0.63.3-r13.5-product-language-states`
-- **Current Agent baseline:** `0.20.0-beta.4`
+- **Current Agent baseline:** `0.20.0-beta.5`
 - **A2D3.2:** COMPLETE
 - **Snapshot tag:** `snapshot-a2d3.2-2026-10-13`
 

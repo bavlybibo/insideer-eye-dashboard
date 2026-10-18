@@ -2,7 +2,7 @@
 
 Date: 2026-10-18  
 Milestone phase: Phase 0 inventory  
-State: INITIAL TRUTH BASELINE; IMPLEMENTATION NOT STARTED
+State: P0 QUALIFIED; INITIAL PRE-IMPLEMENTATION TRUTH PRESERVED BELOW
 
 ## Authority
 
@@ -141,3 +141,28 @@ production-like backup/restore qualification.
 P0 must not add product features, new providers, IAM-C.1, new file provenance,
 HA claims, hardware-bound TLS claims, or production signing credentials. P1
 does not begin without an explicit user continuation after the P0 report.
+
+## P0 Closure Readback
+
+The initial inventory above was committed before implementation at
+`c67af6c343cff9530b70ebfbfb670e6db0ba9d66`. P0 then closed the minimum
+single-node operational guardrails without changing the accepted Agent source,
+product workflows, IAM-C.1, H13, `main`, or the A2D4 snapshot.
+
+| Gaps | P0 result | Evidence |
+| --- | --- | --- |
+| G01-G02 | `CLOSED` | Four-profile environment contract, classified configuration authority, and unknown dangerous-input rejection. |
+| G03-G04 | `CLOSED` | Current Agent baseline is `0.20.0-beta.5`; readiness and restore authority use migration 047. |
+| G05-G06 | `CLOSED` | Scheduler heartbeat, telemetry recovery backlog, auth authority, and distinct ready/degraded/unhealthy semantics. |
+| G07 | `CLOSED` | PostgreSQL advisory migration lock and schema-head count validation. |
+| G08-G09 | `CLOSED FOR P0` | Authenticated encrypted backup, independent restore, counts/relationships/RLS checks, and separate application plus scheduler startup against the restored database. No live Agent was repointed. |
+| G10-G11 | `CLOSED FOR P0` | Existing bounded retention classes and authoritative-record exceptions are documented; external scheduling, key custody, rotation, revocation, and recovery ownership are explicit. |
+| G12-G13 | `CLOSED WITH EXTERNAL CONFIG` | Staging/production require HTTPS and PostgreSQL `verify-full`; real DNS, CA, ingress, IdP, and mTLS integration remain deployment-owned. |
+| G14-G15 | `CLOSED` | Pinned images, non-root runtime, dropped capabilities, no-new-privileges, bounded process counts, health/signal contracts, and structured redacted logging. |
+| G16-G17 | `CLOSED` | Canonical P0 deployment/security/recovery/runbooks created and stale operational docs corrected. |
+| G18-G22 | `P1 NOT STARTED` | Signing, exact-candidate supply chain, rollback/mixed version, capacity/failure injection, and disaster recovery require explicit continuation. |
+| G23 | `CLOSED` | Fresh isolated qualification deployment completed role bootstrap, 47 migrations, grants, readiness, backup, restore, RLS verification, and restored-application startup. |
+
+P0 supports an honest production-candidate configuration boundary, not a
+production release or deployment. External production authorities and every P1
+gate remain unqualified.

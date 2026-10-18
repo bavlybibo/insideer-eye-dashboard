@@ -1,5 +1,6 @@
 import process from "node:process";
 
+import { environmentProfiles, validateEnvironmentBoundary } from "../deployment/environment-contract.mjs";
 import { loadEnvironmentFiles } from "./load-env-files.mjs";
 
 const migrationOnly = process.argv.includes("--migration");
@@ -7,6 +8,17 @@ const strict = process.argv.includes("--production") || migrationOnly || process
 const loadedEnvironmentFiles = loadEnvironmentFiles({ production: strict });
 const errors = [];
 const warnings = [];
+const environmentName = process.env.INSIDEER_ENVIRONMENT?.trim();
+const environmentProfile = environmentProfiles[environmentName];
+errors.push(...validateEnvironmentBoundary(process.env, { strict, migrationOnly }));
+
+const databaseSslMode = process.env.DATABASE_SSL?.trim() || "disable";
+if (!["disable", "require", "verify-full"].includes(databaseSslMode)) {
+  errors.push("DATABASE_SSL must be disable, require, or verify-full.");
+}
+if (environmentProfile?.tlsRequired && databaseSslMode !== "verify-full") {
+  errors.push(`${environmentName} requires DATABASE_SSL=verify-full for CA and hostname verification.`);
+}
 
 function isPlaceholder(value) {
   return /REPLACE_|CHANGE_ME|CHANGEME/iu.test(value);
@@ -112,14 +124,16 @@ if (migrationOnly) {
   process.exit(0);
 }
 
-validUrl("APP_ORIGIN", { https: strict, originOnly: true, allowLoopbackHttp: true });
-validUrl("INTERNAL_API_ORIGIN", { https: strict, originOnly: true, allowLoopbackHttp: true });
+const strictTls = strict && environmentProfile?.tlsRequired === true;
+const allowLoopbackHttp = environmentName === "development" || environmentName === "qualification";
+validUrl("APP_ORIGIN", { https: strictTls, originOnly: true, allowLoopbackHttp });
+validUrl("INTERNAL_API_ORIGIN", { https: strictTls, originOnly: true, allowLoopbackHttp });
 validUrl("NEXT_PUBLIC_API_BASE_URL", { https: strict });
 validUrl("INSIDEER_IDENTITY_API_URL", { https: strict });
 validUrl("INSIDEER_DEVICE_API_URL", { https: strict });
 validUrl("OIDC_ISSUER_URL", { https: strict, originOnly: false });
-validUrl("OIDC_REDIRECT_URI", { https: strict, originOnly: false, allowLoopbackHttp: true });
-validUrl("INSIDEER_EYE_PUBLIC_BASE_URL", { https: strict, originOnly: true, allowLoopbackHttp: true });
+validUrl("OIDC_REDIRECT_URI", { https: strictTls, originOnly: false, allowLoopbackHttp });
+validUrl("INSIDEER_EYE_PUBLIC_BASE_URL", { https: strictTls, originOnly: true, allowLoopbackHttp });
 validOriginList("INSIDEER_ALLOWED_ORIGINS", { https: strict });
 validProviderHosts();
 validExactHostList("OIDC_PROVIDER_ALLOWED_HOSTS");
@@ -227,6 +241,9 @@ if (process.env.HUNT_SCHEDULER_TOKEN?.trim()) {
 if (strict) {
   for (const name of ["APP_ORIGIN", "INTERNAL_API_ORIGIN", "AUTH_SECRET", "DATABASE_RUNTIME_URL", "DATABASE_SCHEDULER_URL", "PLATFORM_INSTANCE_ID"]) required(name);
   if (process.env.DATABASE_URL?.trim()) errors.push("DATABASE_URL is an owner/migration credential and must not be exposed to the production web runtime.");
+  if (process.env.ALLOW_DEVELOPMENT_COLLECTOR !== "false") errors.push("ALLOW_DEVELOPMENT_COLLECTOR must be false in strict configuration.");
+  if (process.env.DEVELOPMENT_COLLECTOR_TOKEN?.trim()) errors.push("DEVELOPMENT_COLLECTOR_TOKEN must be unset in strict configuration.");
+  if (process.env.DETECTION_EFFICACY_HARNESS_TOKEN?.trim() && environmentName !== "qualification") errors.push("DETECTION_EFFICACY_HARNESS_TOKEN is allowed only in qualification.");
   if (process.env.TRUST_PROXY === "true") {
     required("TRUST_PROXY_SHARED_SECRET");
     if ((process.env.TRUST_PROXY_SHARED_SECRET?.trim().length ?? 0) < 32) errors.push("TRUST_PROXY_SHARED_SECRET must contain at least 32 characters.");

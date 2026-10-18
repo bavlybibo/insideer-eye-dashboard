@@ -16,7 +16,7 @@ const shared = await read("src/services/agent-control-plane/shared.ts");
 const drawer = await read("src/features/agents/components/agent-enrollment-drawer.tsx");
 
 check("A4 Dashboard release identity", ["0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
-check("Agent 0.20.0-beta.3 is current external baseline", contract.currentExternalAgentBaseline === "0.20.0-beta.3");
+check("Agent 0.20.0-beta.5 is current external baseline", contract.currentExternalAgentBaseline === "0.20.0-beta.5");
 check("Windows deployment contract is signed MSI plus secure installed helper", contract.windowsDeployment === "signed-msi+installed-secure-enrollment-helper");
 check("Current Agent baseline remains external", contract.boundary === "external-agent" && contract.embeddedAgentSource === false);
 check("Compatibility keeps beta.2 as supported previous baseline", compatibility.agents.some((a) => a.version === "0.20.0-beta.2" && a.status === "supported-previous-baseline"));

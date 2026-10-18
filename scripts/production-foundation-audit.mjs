@@ -62,7 +62,7 @@ requireText(
 requireText(
   "Docker live topology",
   await read("docker-compose.yml"),
-  ["postgres:16-alpine", "127.0.0.1:3000:3000", "service_healthy"],
+  ["postgres:16-alpine@sha256:", "127.0.0.1:${DASHBOARD_PUBLISHED_PORT:-3000}:3000", "service_healthy"],
   "docker-compose.yml",
 );
 requireText(

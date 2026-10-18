@@ -7,6 +7,7 @@ import { completeOidcLogin } from "@/lib/auth/oidc";
 import { createSessionToken, getCurrentSessionToken, revokeSessionToken, SESSION_COOKIE_NAME, shouldUseSecureSessionCookie } from "@/lib/auth/session";
 import { resolveTenantAuthContext } from "@/lib/auth/tenant-context";
 import { constantTimeEqualText } from "@/lib/security/constant-time";
+import { logEvent } from "@/lib/observability";
 import { recordSecurityAuditEvent } from "@/services/insider-risk/audit.service";
 
 function loginError(request: Request, code: string) {
@@ -92,7 +93,7 @@ export async function GET(request: Request) {
     });
     return response;
   } catch (error) {
-    console.error("OIDC callback failed", error instanceof Error ? error.message : error);
+    logEvent("error", "auth.oidc_callback_failed", { correlationId, error });
     return loginError(request, "sso_failed");
   }
 }

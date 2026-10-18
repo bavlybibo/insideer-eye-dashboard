@@ -20,8 +20,8 @@ const expectedVersions = new Set([
   "0.63.3-r13.1-shell-navigation",
   "0.63.3-r13.5-product-language-states",
 ]);
-const expectedAgent = "0.20.0-beta.3";
-const expectedDocumentedAgent = "0.20.0-beta.4";
+const expectedAgent = "0.20.0-beta.5";
+const expectedDocumentedAgent = "0.20.0-beta.5";
 
 async function read(rel) {
   return readFile(path.join(root, rel), "utf8");
@@ -89,16 +89,16 @@ check(
   envProd.includes(`NEXT_PUBLIC_APP_VERSION="${packageJson.version}"`),
 );
 check(
-  "Docker latest Agent generation is 0.20.0-beta.3",
+  "Docker latest Agent generation is 0.20.0-beta.5",
   dockerfile.includes(`AGENT_LATEST_VERSION="${expectedAgent}"`),
 );
-check("setup emits Agent 0.20.0-beta.3", setup.includes(`AGENT_LATEST_VERSION=${expectedAgent}`));
+check("setup emits Agent 0.20.0-beta.5", setup.includes(`AGENT_LATEST_VERSION=${expectedAgent}`));
 check(
-  "development environment defaults to Agent 0.20.0-beta.3",
+  "development environment defaults to Agent 0.20.0-beta.5",
   envExample.includes(`AGENT_LATEST_VERSION=${expectedAgent}`),
 );
 check(
-  "production environment defaults to Agent 0.20.0-beta.3",
+  "production environment defaults to Agent 0.20.0-beta.5",
   envProd.includes(`AGENT_LATEST_VERSION="${expectedAgent}"`),
 );
 check(

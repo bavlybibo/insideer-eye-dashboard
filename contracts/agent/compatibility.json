@@ -3,7 +3,7 @@
   "dashboardVersion": "0.63.3-r13.5-product-language-states",
   "agents": [
     {
-      "version": "0.20.0-beta.3",
+      "version": "0.20.0-beta.5",
       "status": "current-external-baseline",
       "authorization": "capabilities-only",
       "supportContract": "employee-support-r7-v2",
@@ -11,7 +11,23 @@
         "A4 signed Windows MSI + installed secure one-time enrollment helper.",
         "R7 Service Desk employee projection supported.",
         "Agent remains a separate product.",
-        "RC15-aware builds negotiate support-delta-v2 and verify authority-bound heartbeat receipts; older 0.20.0-beta.3 builds remain compatible through support-wait-v1 and additive response fields."
+        "The accepted A2D4 baseline retains support-delta-v2 and authority-bound heartbeat receipts; older compatible builds remain capability-negotiated."
+      ],
+      "connectedExperience": {
+        "support": "support-delta-v2",
+        "heartbeatReceipt": "authority-bound-v2",
+        "heartbeatCompatibility": ["1.0", "1.1"],
+        "policyAuthorityReceipt": "policy-authority-bound-v1",
+        "correlation": "stable-operation-id-v1"
+      }
+    },
+    {
+      "version": "0.20.0-beta.3",
+      "status": "supported-previous-baseline",
+      "authorization": "capabilities-only",
+      "supportContract": "employee-support-r7-v2",
+      "notes": [
+        "RC15 baseline retained for controlled mixed-version compatibility."
       ],
       "connectedExperience": {
         "support": "support-delta-v2",

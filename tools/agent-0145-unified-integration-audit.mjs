@@ -114,10 +114,10 @@ check(
 );
 check("command signing key generator exists", existsSync(join(root, "tools/generate-agent-command-signing-key.mjs")));
 check(
-  "control-plane default latest Agent generation is 0.20.0-beta.3",
+  "control-plane default latest Agent generation is 0.20.0-beta.5",
   has(
     "src/lib/agents/config.ts",
-    'DEFAULT_TESTED_AGENT_VERSION = "0.20.0-beta.3"',
+    'DEFAULT_TESTED_AGENT_VERSION = "0.20.0-beta.5"',
     "latestAgentVersion",
     "default(DEFAULT_TESTED_AGENT_VERSION)",
   ),

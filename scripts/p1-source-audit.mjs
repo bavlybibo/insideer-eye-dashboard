@@ -278,7 +278,7 @@ if (p2Mode) {
   );
   check(
     "Scheduled-hunt runner stays idle when token is absent",
-    schedulerRunner.includes("PLATFORM_SCHEDULER_TOKEN") && schedulerRunner.includes("disabled:"),
+    schedulerRunner.includes("PLATFORM_SCHEDULER_TOKEN") && schedulerRunner.includes("scheduler.disabled"),
   );
   check(
     "Maintained deployment preserves the PostgreSQL volume while applying the migration chain through the one-shot migrator",

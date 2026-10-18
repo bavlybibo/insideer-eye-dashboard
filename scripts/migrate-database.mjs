@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const schemaHead = JSON.parse(await readFile(join(root, "database", "schema-head.json"), "utf8"));
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
   console.error("DATABASE_URL is required.");
@@ -13,14 +14,21 @@ if (!databaseUrl) {
 
 const sql = postgres(databaseUrl, {
   max: 1,
-  ssl: process.env.DATABASE_SSL === "require" ? "require" : false,
+  ssl: process.env.DATABASE_SSL === "verify-full" ? "verify-full" : process.env.DATABASE_SSL === "require" ? "require" : false,
 });
 
+let migrationLockAcquired = false;
 try {
   const directory = join(root, "database", "migrations");
   const files = (await readdir(directory))
     .filter((name) => name.endsWith(".sql"))
     .sort();
+  if (files.length !== schemaHead.migrationCount || files.at(-1) !== schemaHead.latestMigration) {
+    throw new Error(`Migration authority mismatch: expected ${schemaHead.migrationCount} files ending at ${schemaHead.latestMigration}.`);
+  }
+
+  await sql`select pg_advisory_lock(hashtext('insideer-eye-schema-migrations-v1'))`;
+  migrationLockAcquired = true;
 
   await sql`
     create table if not exists schema_migrations (
@@ -48,5 +56,8 @@ try {
     console.log(`applied ${filename}`);
   }
 } finally {
+  if (migrationLockAcquired) {
+    await sql`select pg_advisory_unlock(hashtext('insideer-eye-schema-migrations-v1'))`;
+  }
   await sql.end();
 }

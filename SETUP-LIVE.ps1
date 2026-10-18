@@ -112,9 +112,9 @@ END
     if ($flags -ne '0:0') { throw "insideer_runtime is not least-privilege (flags=$flags)." }
     $schedulerFlags = (& docker compose exec -T postgres psql -U insideer -d postgres -Atc "select rolsuper::int||':'||rolbypassrls::int from pg_roles where rolname='insideer_scheduler';" | Select-Object -First 1).Trim()
     if ($schedulerFlags -ne '0:1') { throw "insideer_scheduler must be NOSUPERUSER / BYPASSRLS routing-only (flags=$schedulerFlags)." }
-    $schedulerUnexpected = (& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc "select count(*) from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name not in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index');" | Select-Object -First 1).Trim()
+    $schedulerUnexpected = (& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc "select count(*) from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name not in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index','remediation_provider_identities','remediation_provider_identity_events');" | Select-Object -First 1).Trim()
     if ($schedulerUnexpected -ne '0') { throw "insideer_scheduler has unexpected table privileges ($schedulerUnexpected)." }
-    $schedulerOverprivileged = (& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc "select count(*) from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index') and privilege_type not in ('SELECT','UPDATE');" | Select-Object -First 1).Trim()
+    $schedulerOverprivileged = (& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc "select count(*) from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index') and privilege_type not in ('SELECT','UPDATE');" | Select-Object -First 1).Trim()
     if ($schedulerOverprivileged -ne '0') { throw "insideer_scheduler has routing privileges beyond SELECT/UPDATE ($schedulerOverprivileged)." }
     Write-Host 'Database roles are ready: runtime=NOBYPASSRLS; scheduler=BYPASSRLS routing-only.' -ForegroundColor Green
 }
@@ -374,6 +374,7 @@ if (-not $hasRootEnvironment -and -not $hasRuntimeEnvironment -and -not $hasMigr
     $RootContents = "POSTGRES_PASSWORD=$DbPassword`n"
     $MigrationContents = @(
         'NODE_ENV=production'
+        'INSIDEER_ENVIRONMENT=qualification'
         "DATABASE_URL=postgres://insideer:$DbPassword@postgres:5432/insideer_eye"
         'DATABASE_SSL=disable'
         "DATABASE_RUNTIME_PASSWORD=$RuntimeDbPassword"
@@ -381,8 +382,9 @@ if (-not $hasRootEnvironment -and -not $hasRuntimeEnvironment -and -not $hasMigr
     ) -join "`n"
     $RuntimeContents = @(
         'NODE_ENV=production'
+        'INSIDEER_ENVIRONMENT=qualification'
         'NEXT_PUBLIC_APP_NAME=Insideer Eye'
-        'NEXT_PUBLIC_APP_ENV=production'
+        'NEXT_PUBLIC_APP_ENV=qualification'
         "NEXT_PUBLIC_APP_VERSION=$ReleaseVersion"
         'APP_ORIGIN=http://127.0.0.1:3000'
         'INTERNAL_API_ORIGIN=http://127.0.0.1:3000'
@@ -427,6 +429,8 @@ if (-not $hasRootEnvironment -and -not $hasRuntimeEnvironment -and -not $hasMigr
         'PLATFORM_INSTANCE_COUNT=1'
         'PLATFORM_INSTANCE_ID=dashboard-a'
         'PLATFORM_INSTANCE_HEARTBEAT_TTL_SECONDS=90'
+        'PLATFORM_SCHEDULER_HEARTBEAT_URL=http://console:3000/api/internal/platform/runtime-heartbeat'
+        'TELEMETRY_RECOVERY_BACKLOG_DEGRADED=1000'
         'PLATFORM_HA_REFERENCE='
         'DATABASE_READ_URL='
         'DATABASE_HA_EXPECT_REPLICA=false'
@@ -464,7 +468,7 @@ if (-not $hasRootEnvironment -and -not $hasRuntimeEnvironment -and -not $hasMigr
         'AGENT_COMMAND_POLL_INTERVAL_SECONDS=10'
         'AGENT_COMMAND_DELIVERY_LEASE_SECONDS=60'
         'AGENT_POLICY_VERSION=1'
-        'AGENT_LATEST_VERSION=0.20.0-beta.3'
+        'AGENT_LATEST_VERSION=0.20.0-beta.5'
         'EXPOSURE_PROVIDER_MODE=disabled'
         'NVD_API_BASE_URL=https://services.nvd.nist.gov/rest/json/cves/2.0'
         'CISA_KEV_JSON_URL=https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
@@ -491,6 +495,18 @@ if (-not $hasRootEnvironment -and -not $hasRuntimeEnvironment -and -not $hasMigr
     Set-EnvironmentValue $RuntimeEnvironment 'NEXT_PUBLIC_APP_VERSION' $ReleaseVersion
     Write-Host 'Existing split deployment settings found and upgraded without replacing credentials or data.' -ForegroundColor Yellow
 }
+
+# The bundled loopback stack is an isolated qualification runtime, never a production identity.
+Set-EnvironmentValue $MigrationEnvironment 'NODE_ENV' 'production'
+Set-EnvironmentValue $MigrationEnvironment 'INSIDEER_ENVIRONMENT' 'qualification'
+Set-EnvironmentValue $MigrationEnvironment 'DATABASE_SSL' 'disable'
+Set-EnvironmentValue $RuntimeEnvironment 'NODE_ENV' 'production'
+Set-EnvironmentValue $RuntimeEnvironment 'INSIDEER_ENVIRONMENT' 'qualification'
+Set-EnvironmentValue $RuntimeEnvironment 'NEXT_PUBLIC_APP_ENV' 'qualification'
+Set-EnvironmentValue $RuntimeEnvironment 'DATABASE_SSL' 'disable'
+Set-EnvironmentValue $RuntimeEnvironment 'PLATFORM_SCHEDULER_HEARTBEAT_URL' 'http://console:3000/api/internal/platform/runtime-heartbeat'
+Set-EnvironmentValue $RuntimeEnvironment 'TELEMETRY_RECOVERY_BACKLOG_DEGRADED' '1000'
+Set-EnvironmentValue $RuntimeEnvironment 'AGENT_LATEST_VERSION' '0.20.0-beta.5'
 
 # R12 keeps the owner/migration connection in a one-shot env boundary separate from the non-superuser application runtime role.
 if ([string]::IsNullOrWhiteSpace((Get-EnvironmentValue $MigrationEnvironment 'DATABASE_RUNTIME_PASSWORD'))) {
@@ -631,5 +647,5 @@ Write-Host ''
 Write-Host 'Setup and all release gates completed successfully.' -ForegroundColor Green
 Write-Host 'Dashboard: http://127.0.0.1:3000' -ForegroundColor Green
 Write-Host "Administrator: $AdminEmail" -ForegroundColor Green
-Write-Host 'Open Agent Fleet, create a one-time enrollment, then run the generated Connected-mode command from the external Agent 0.20.0-beta.3 folder.' -ForegroundColor Green
+Write-Host 'Open Agent Fleet, create a one-time enrollment, then run the generated Connected-mode command from the external Agent 0.20.0-beta.5 folder.' -ForegroundColor Green
 if (-not $NoOpen) { Start-Process 'http://127.0.0.1:3000' }

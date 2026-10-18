@@ -18,7 +18,7 @@ export async function GET() {
     });
   } catch {
     return NextResponse.json({
-      status: "blocked",
+      status: "unhealthy",
       message: "Production readiness evidence could not be collected.",
       checkedAt: new Date().toISOString(),
     }, { status: 503, headers: { "cache-control": "no-store" } });

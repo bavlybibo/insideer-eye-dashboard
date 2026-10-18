@@ -30,7 +30,7 @@ function createClient(databaseUrl: string, poolName: "DATABASE_POOL_MAX" | "DATA
     idle_timeout: integerEnvironment("DATABASE_IDLE_CONNECTION_TIMEOUT_SECONDS", 20, 1, 600),
     connect_timeout: integerEnvironment("DATABASE_CONNECT_TIMEOUT_SECONDS", 10, 1, 120),
     max_lifetime: maxLifetimeSeconds,
-    ssl: process.env.DATABASE_SSL === "require" ? "require" : false,
+    ssl: process.env.DATABASE_SSL === "verify-full" ? "verify-full" : process.env.DATABASE_SSL === "require" ? "require" : false,
     connection: {
       statement_timeout: statementTimeoutMs,
       lock_timeout: lockTimeoutMs,

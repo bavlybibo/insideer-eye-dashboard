@@ -375,7 +375,7 @@ check(
   "internal scheduler runs hunts and detection rules together",
   scheduler.includes("runDueHuntingSchedules") && scheduler.includes("runDueDetectionRules"),
 );
-check("scheduler process reports combined work", runnerProcess.includes("due hunts/rules"));
+check("scheduler process reports combined work", runnerProcess.includes("scheduler.cycle_completed") && runnerProcess.includes("huntsAndRules"));
 check(
   "detection list/create API separates view and manage",
   listRoute.includes('authorizeApi("detections.view"') && listRoute.includes('authorizeApi("detections.manage"'),

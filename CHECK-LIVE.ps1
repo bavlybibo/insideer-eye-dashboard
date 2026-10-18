@@ -77,11 +77,11 @@ if (Test-Path -LiteralPath $appEnvironment -PathType Leaf) {
     $agentVersionLine = Get-Content -LiteralPath $appEnvironment | Where-Object { $_ -match '^AGENT_LATEST_VERSION=' } | Select-Object -First 1
     if ($agentVersionLine) { $configuredAgentVersion = ($agentVersionLine -split '=', 2)[1].Trim().Trim('\"') }
 }
-$agentStatus = if ($configuredAgentVersion -eq '0.20.0-beta.3') { 'OK' } else { 'PENDING' }
+$agentStatus = if ($configuredAgentVersion -eq '0.20.0-beta.5') { 'OK' } else { 'PENDING' }
 $agentDetail = if ($configuredAgentVersion) {
     "configured=$configuredAgentVersion; external Windows package"
 } else {
-    'Agent 0.20.0-beta.3 is a separate Windows product enrolled from Agent Fleet.'
+    'Agent 0.20.0-beta.5 is a separate Windows product enrolled from Agent Fleet.'
 }
 Add-Check 'Current Agent generation' $agentStatus $agentDetail
 $embeddedAgent = Test-Path -LiteralPath (Join-Path $Root 'native-agent')

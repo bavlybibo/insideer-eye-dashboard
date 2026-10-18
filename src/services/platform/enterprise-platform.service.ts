@@ -57,7 +57,8 @@ export async function getEnterprisePlatformStatus(scope:EntityScope){
         has_table_privilege('insideer_scheduler','detection_rule_schedule_index','select,update')
           and has_table_privilege('insideer_scheduler','remediation_provider_queue_index','select,update')
           and has_table_privilege('insideer_scheduler','integration_schedule_index','select,update')
-          and has_table_privilege('insideer_scheduler','hunting_schedule_index','select,update') routing
+          and has_table_privilege('insideer_scheduler','hunting_schedule_index','select,update')
+          and has_table_privilege('insideer_scheduler','telemetry_processing_recovery_index','select,update') routing
     `;
     schedulerUnexpectedPrivileges=Boolean(schedulerAccess?.unexpected);
     schedulerRoutingPrivileges=Boolean(schedulerAccess?.routing);

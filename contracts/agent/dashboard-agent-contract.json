@@ -5,7 +5,7 @@
   "embeddedAgentSource": false,
   "contract": "agent-control-v1",
   "apiPrefix": "/api/agent/v1",
-  "currentExternalAgentBaseline": "0.20.0-beta.3",
+  "currentExternalAgentBaseline": "0.20.0-beta.5",
   "authorizationModel": "capability-negotiated",
   "versionGrantsCapabilities": false,
   "agentApiRoutes": [

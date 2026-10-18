@@ -26,6 +26,7 @@ check(
 
 for (const file of [
   "database/migrations/032_production_runtime_evidence.sql",
+  "database/schema-head.json",
   "src/platform/runtime/readiness.ts",
   "src/app/api/health/live/route.ts",
   "src/app/api/health/ready/route.ts",
@@ -56,7 +57,7 @@ for (const needle of [
   "rolsuper",
   "rolbypassrls",
   "pg_is_in_recovery()",
-  "032_production_runtime_evidence.sql",
+  "schemaHead.latestMigration",
   "relforcerowsecurity",
   "platform_runtime_instances",
   "DATABASE_READ_URL",

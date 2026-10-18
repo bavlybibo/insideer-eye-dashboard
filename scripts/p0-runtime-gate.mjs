@@ -11,7 +11,7 @@ const requestedAgentId = process.env.P0_AGENT_ID?.trim();
 const offlineSeconds = Number.parseInt(process.env.AGENT_HEARTBEAT_OFFLINE_SECONDS ?? "45", 10);
 const sql = postgres(databaseUrl, {
   max: 1,
-  ssl: process.env.DATABASE_SSL === "require" ? "require" : false,
+  ssl: process.env.DATABASE_SSL === "verify-full" ? "verify-full" : process.env.DATABASE_SSL === "require" ? "require" : false,
 });
 
 const checks = [];

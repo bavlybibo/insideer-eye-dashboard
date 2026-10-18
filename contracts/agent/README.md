@@ -3,7 +3,7 @@
 This directory is the only Agent release boundary shipped with the Dashboard after A1.
 
 - Dashboard release: `0.63.3-r13.5-product-language-states`
-- Current external Windows Agent baseline: `0.20.0-beta.3`
+- Current external Windows Agent baseline: `0.20.0-beta.5`
 - API contract: `agent-control-v1` under `/api/agent/v1`
 - Authorization is capability-negotiated; a version string never grants a capability.
 - Rust source, Cargo projects, Windows binaries, MSI packaging, service installers and Agent updater code are owned by the separate Agent product and MUST NOT be added to this repository.

@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-export const DEFAULT_TESTED_AGENT_VERSION = "0.20.0-beta.3";
+export const DEFAULT_TESTED_AGENT_VERSION = "0.20.0-beta.5";
 
 const configSchema = z.object({
   mode: z.literal("postgres").default("postgres"),

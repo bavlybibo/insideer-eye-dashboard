@@ -9,8 +9,8 @@ $Root=[IO.Path]::GetFullPath($ProjectRoot); if(-not $BackupDirectory){$BackupDir
 $AppEnv=Join-Path $Root 'deployment\runtime.env'; if(-not (Test-Path $AppEnv)){throw 'deployment/runtime.env is required for encrypted backup key material.'}
 New-Item -ItemType Directory -Path $BackupDirectory -Force|Out-Null
 function Get-EnvValue([string]$Name){$line=Get-Content $AppEnv|Where-Object{$_ -like "$Name=*"}|Select-Object -First 1;if(-not $line){return''};return $line.Substring($Name.Length+1)}
-function Invoke-BackupCrypto([string]$Mode,[string]$Input,[string]$Output){
-  $mountRoot="type=bind,source=$Root,target=/workspace";$mountBackup="type=bind,source=$BackupDirectory,target=/backup";$inName=Split-Path $Input -Leaf;$outName=Split-Path $Output -Leaf
+function Invoke-BackupCrypto([string]$Mode,[string]$SourcePath,[string]$DestinationPath){
+  $mountRoot="type=bind,source=$Root,target=/workspace";$mountBackup="type=bind,source=$BackupDirectory,target=/backup";$inName=Split-Path $SourcePath -Leaf;$outName=Split-Path $DestinationPath -Leaf
   $result=& docker run --rm --mount $mountRoot --mount $mountBackup --env-file $AppEnv -w /workspace node:22.16.0-alpine@sha256:41e4389f3d988d2ed55392df4db1420ad048ae53324a8e2b7c6d19508288107e node tools/backup-crypto.mjs $Mode --input "/backup/$inName" --output "/backup/$outName"
   if($LASTEXITCODE-ne 0){throw "Backup $Mode failed."}; return(($result-join"`n")|ConvertFrom-Json)
 }
@@ -20,9 +20,10 @@ try{
   $container=(& docker compose ps -q postgres|Select-Object -First 1).Trim();if(-not $container){throw'PostgreSQL container is not running.'}
   if((Get-EnvValue 'BACKUP_ENCRYPTION_REQUIRED')-ne 'true'){throw'0.63 Enterprise backup requires BACKUP_ENCRYPTION_REQUIRED=true.'}
   if([string]::IsNullOrWhiteSpace((Get-EnvValue 'BACKUP_KMS_KEY_ID'))){throw'BACKUP_KMS_KEY_ID is required.'}
-  $stamp=Get-Date -Format'yyyyMMdd-HHmmss';$base="insideer-eye-$stamp";$remote="/tmp/$base.dump";$plain=Join-Path $BackupDirectory "$base.dump";$encrypted=Join-Path $BackupDirectory "$base.dump.enc"
+  $stamp=Get-Date -Format 'yyyyMMdd-HHmmss';$base="insideer-eye-$stamp";$remote="/tmp/$base.dump";$plain=Join-Path $BackupDirectory "$base.dump";$encrypted=Join-Path $BackupDirectory "$base.dump.enc"
   Write-Host '[0.63 BACKUP] Creating PostgreSQL custom-format archive...' -ForegroundColor Cyan
   & docker compose exec -T postgres pg_dump -U insideer -d insideer_eye -Fc --no-owner --no-privileges --exclude-table-data=remote_support_live_frames -f $remote;if($LASTEXITCODE-ne 0){throw'pg_dump failed.'}
+  & docker compose exec -T postgres pg_restore --list $remote *> $null;if($LASTEXITCODE-ne 0){throw'pg_dump produced an unreadable custom-format archive.'}
   & docker cp "${container}:$remote" $plain;if($LASTEXITCODE-ne 0){throw'docker cp failed.'};& docker compose exec -T postgres rm -f $remote|Out-Null
   try{$crypto=Invoke-BackupCrypto 'encrypt' $plain $encrypted}finally{Remove-Item -LiteralPath $plain -Force -ErrorAction SilentlyContinue}
   $cipherHash=(Get-FileHash $encrypted -Algorithm SHA256).Hash.ToLowerInvariant();$size=(Get-Item $encrypted).Length;$created=(Get-Date).ToUniversalTime().ToString('o');$keyId=[string]$crypto.keyId;$plainHash=[string]$crypto.plaintextSha256

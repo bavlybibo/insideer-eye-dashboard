@@ -1,25 +1,17 @@
-# PostgreSQL Qualification — Closure Pass 5
+# PostgreSQL Qualification
 
-## Current result
+Docker-backed PostgreSQL qualification is available on the A2D5 development
+host. The current schema authority is `database/schema-head.json`; migration
+application is transactional per file and globally serialized with a
+PostgreSQL advisory lock.
 
-**BLOCKED — no PostgreSQL/Docker/Podman/psql runtime is available in the current environment.**
+The A2D5 P0 database gate uses a disposable single-node PostgreSQL deployment
+to prove clean migration, split owner/runtime/scheduler credentials, runtime
+`NOSUPERUSER` and `NOBYPASSRLS`, scheduler routing-only access, FORCE RLS,
+current migration readiness, encrypted backup, authenticated independent
+restore, critical row-count parity, relationship integrity, and application
+readiness after restore.
 
-No SQLite or fake SQL substitute is accepted as proof of PostgreSQL lease semantics.
-
-## One-command qualification
-
-Use the repository qualification scripts to start/connect an isolated PostgreSQL environment, apply the actual migrations and roles, set the test runtime URL, execute the failure-injection suite, and tear down safely.
-
-The suite must prove invariants for:
-
-- competing claims / exclusive ownership;
-- owner-and-token-bound renewal;
-- worker crash → database-time expiry → reclaim;
-- stale-owner completion rejection;
-- duplicate completion idempotency;
-- poison-work isolation;
-- tenant isolation;
-- database disconnect/reconnect recovery;
-- application wall-clock skew of +15 minutes and -15 minutes without changing distributed ownership truth.
-
-A scenario does not pass merely because a method returns without throwing. The assertion must prove the invariant in persisted PostgreSQL state.
+This does not establish high availability, point-in-time recovery, managed
+database compatibility, or disaster-recovery timing. Those are deployment-
+specific or A2D5 P1 qualification gates.

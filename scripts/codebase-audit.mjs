@@ -129,16 +129,16 @@ const docsDirectory = path.join(root, "docs");
 let docs = [];
 if (await exists("docs")) {
   docs = (await readdir(docsDirectory, { withFileTypes: true })).filter((entry) => entry.isFile());
-  if (docs.length > 40)
-    failures.push(`Documentation set has ${docs.length} files; expected at most 40 current references.`);
+  if (docs.length > 45)
+    failures.push(`Documentation set has ${docs.length} files; expected at most 45 current references.`);
 } else {
   failures.push("Missing required directory: docs");
 }
 notes.push(`${docs.length} current documentation files`);
 
 const scripts = (await readdir(path.join(root, "scripts"), { withFileTypes: true })).filter((entry) => entry.isFile());
-if (scripts.length > 18)
-  failures.push(`scripts/ has ${scripts.length} files; expected at most 18 maintained utilities.`);
+if (scripts.length > 19)
+  failures.push(`scripts/ has ${scripts.length} files; expected at most 19 maintained utilities.`);
 notes.push(`${scripts.length} maintained scripts`);
 
 const repositoryFiles = await walk(root);
@@ -211,7 +211,7 @@ for (const file of sourceFiles) {
   for (const match of source.matchAll(importPattern)) {
     const resolved = resolveLocalModule(file, match[1], sourceByStem);
     if (resolved) referenced.add(resolved);
-    else if ((match[1].startsWith("@/") || match[1].startsWith(".")) && !/\.(?:css|svg|png|jpe?g|webp)$/.test(match[1]))
+    else if ((match[1].startsWith("@/") || match[1].startsWith(".")) && !/\.(?:css|json|svg|png|jpe?g|webp)$/.test(match[1]))
       failures.push(`${display} imports an unresolved local module: ${match[1]}`);
   }
 }

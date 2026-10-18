@@ -4,6 +4,7 @@ import { getInsiderRiskRepository } from "@/repositories/insider-risk.repository
 import { loadDetectionRule, withDetectionRuleTransaction } from "@/repositories/soc/detection-rule.repository";
 import { getPostgresClient, getPostgresSchedulerClient } from "@/repositories/postgres-insider-risk.repository";
 import { withRlsScope } from "@/repositories/postgres-insider-risk/rls";
+import { logEvent } from "@/lib/observability";
 import { auditAgentControlPlaneEvent } from "@/services/agent-control-plane/audit";
 import { createAgentControlPlaneId } from "@/services/agent-control-plane/shared";
 import { runHuntingQuery } from "@/services/agent-hunting.service";
@@ -300,7 +301,7 @@ export async function runDueDetectionRules(limit = 20) {
       try {
         await releaseScheduleLease(claim.rule, claim.rule.id, claim.leaseId);
       } catch (error) {
-        console.error("[detection-engine] failed to release execution lease", claim.rule.id, error);
+        logEvent("error", "detection.execution_lease_release_failed", { ruleId: claim.rule.id, error });
       }
     }
   }

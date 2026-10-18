@@ -18,19 +18,21 @@ RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --no-audit --no-fund
 
 FROM base AS builder
-ENV NEXT_PUBLIC_APP_NAME="Insideer Eye" \
+ENV NODE_ENV="production" \
+    INSIDEER_ENVIRONMENT="production" \
+    NEXT_PUBLIC_APP_NAME="Insideer Eye" \
     NEXT_PUBLIC_APP_ENV="production" \
-    APP_ORIGIN="http://127.0.0.1:3000" \
-    INTERNAL_API_ORIGIN="http://127.0.0.1:3000" \
+    APP_ORIGIN="https://build.invalid" \
+    INTERNAL_API_ORIGIN="https://build.invalid" \
     PERSISTENCE_MODE="postgres" \
     DATABASE_RUNTIME_URL="postgres://insideer_runtime:build-only@postgres:5432/insideer_eye" \
     DATABASE_SCHEDULER_URL="postgres://insideer_scheduler:build-only@postgres:5432/insideer_eye" \
     PLATFORM_INSTANCE_ID="build-only" \
-    DATABASE_SSL="disable" \
-    SESSION_COOKIE_SECURE="false" \
+    DATABASE_SSL="verify-full" \
+    SESSION_COOKIE_SECURE="true" \
     INSIDEER_AGENT_PROVIDER="postgres" \
     AGENT_CONTROL_PLANE_MODE="postgres" \
-    AGENT_LATEST_VERSION="0.20.0-beta.3" \
+    AGENT_LATEST_VERSION="0.20.0-beta.5" \
     NEXT_PUBLIC_APP_VERSION="0.63.3-r13.5-product-language-states"
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
@@ -48,9 +50,11 @@ ENV NODE_ENV=production
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY package.json ./package.json
 COPY database ./database
+COPY scripts/bootstrap-database-roles.mjs ./scripts/bootstrap-database-roles.mjs
 COPY scripts/migrate-database.mjs ./scripts/migrate-database.mjs
 COPY scripts/check-production-config.mjs ./scripts/check-production-config.mjs
 COPY scripts/load-env-files.mjs ./scripts/load-env-files.mjs
+COPY deployment/environment-contract.mjs ./deployment/environment-contract.mjs
 CMD ["sh", "-c", "node scripts/check-production-config.mjs --migration && exec node scripts/migrate-database.mjs"]
 
 FROM base AS runtime
@@ -68,7 +72,11 @@ COPY --from=builder --chown=insideer:insideer /app/public ./public
 COPY --from=builder --chown=insideer:insideer /app/scripts/check-production-config.mjs ./scripts/check-production-config.mjs
 COPY --from=builder --chown=insideer:insideer /app/scripts/load-env-files.mjs ./scripts/load-env-files.mjs
 COPY --from=builder --chown=insideer:insideer /app/scripts/p0-runtime-gate.mjs ./scripts/p0-runtime-gate.mjs
+COPY --from=builder --chown=insideer:insideer /app/deployment/environment-contract.mjs ./deployment/environment-contract.mjs
 COPY --from=builder --chown=insideer:insideer /app/runtime/scheduled-hunt-runner.mjs ./runtime/scheduled-hunt-runner.mjs
 USER insideer
 EXPOSE 3000
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 CMD ["sh", "-c", "node scripts/check-production-config.mjs --production && exec ./node_modules/.bin/next start -H 0.0.0.0 -p 3000"]

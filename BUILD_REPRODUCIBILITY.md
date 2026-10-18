@@ -1,28 +1,29 @@
-# Dashboard Build Reproducibility — Closure Pass 5
+# Dashboard Build Reproducibility
 
-## Result
+## Current state
 
-**FAIL — `package-lock.json` is absent.**
+`package-lock.json` is present and is the authoritative npm dependency graph.
+The supported toolchain is Node `22.16.0` and npm `10.9.2`; both package
+metadata and the pinned container build enforce those versions. Production
+builds use `npm ci`, `npm run lockfile:check`, source qualification, typecheck,
+unit tests, and the Next.js production build.
 
-Node expectation: **22.16.0**  
-npm expectation: **10.9.2**
+This is source-level reproducibility, not a claim that independently built
+images are bit-for-bit identical. Exact release artifact provenance, SBOM,
+vulnerability review, image digest recording, and signing are A2D5 P1 gates.
 
-The environment preflight confirmed that npm registry/cache conditions have not improved. Earlier legitimate offline generation failed `ENOTCACHED`. Pass 5 therefore did not repeat busywork and did not hand-author dependency resolution or integrity hashes.
-
-## Required next-host procedure
-
-On a trusted registry-enabled host using npm 10.9.2:
+## Clean build
 
 ```text
-npm install --package-lock-only
-# verify package.json/package-lock consistency and record SHA-256
-# from a clean source copy with no populated node_modules:
-npm ci
-npm run lint
+npm ci --no-audit --no-fund
+npm run lockfile:check
 npm run typecheck
 npm run test:unit
-npm run quality
+npm run verify:quality
 npm run build
+docker compose build --pull=false migrate console
 ```
 
-Capture Node/npm/Next.js versions, package manifest/lock hashes, command outputs and final candidate source identity. A populated pre-existing `node_modules` tree is not clean-install evidence.
+Record Node/npm versions, source commit, package and lockfile hashes, and final
+image digests. A pre-existing `node_modules` directory is not clean-install
+evidence.

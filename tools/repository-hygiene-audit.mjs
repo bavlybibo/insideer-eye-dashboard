@@ -42,7 +42,15 @@ const staleRootPatterns = [
 const stale = rootFiles.filter((name) => staleRootPatterns.some((pattern) => pattern.test(name)));
 check("root release clutter is removed", stale.length === 0, stale.join(", "));
 check("root file surface is bounded", productRootFiles.length <= 50, `found ${productRootFiles.length}`);
-check("documentation surface remains bounded", docs.length <= 40, `found ${docs.length}`);
+const a2d5ProductionDocs = [
+  "BACKUP_RESTORE.md",
+  "OPERATIONS_RUNBOOK.md",
+  "PRODUCTION_DEPLOYMENT.md",
+  "RELEASE_PROCESS.md",
+  "SECURITY_CONFIGURATION.md",
+];
+check("documentation surface remains bounded", docs.length <= 45, `found ${docs.length}`);
+check("A2D5 production documentation is canonical", a2d5ProductionDocs.every((name) => docs.includes(name)));
 check("generic release verifier is retained", rootFiles.includes("VERIFY-INSIDEER-EYE.ps1"));
 check("single canonical changelog retains history", rootFiles.includes("CHANGELOG.md") && changelog.includes("0.60.0"));
 check(

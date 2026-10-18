@@ -1,6 +1,6 @@
 # Agent security boundaries
 
-The active endpoint contract targets Native Agent `0.20.0-beta.3` through explicit capability negotiation. Version strings are descriptive metadata, not authorization.
+The active endpoint contract targets Native Agent `0.20.0-beta.5` through explicit capability negotiation. Version strings are descriptive metadata, not authorization.
 
 The Dashboard accepts only typed, bounded endpoint actions. Agent 0.19.1 native self-healing is limited to `flush_dns`, `restart_spooler`, `restart_windows_audio`, `restart_explorer` and `refresh_policy`. Patch/software actions remain provider-bound and a `verified`/`completed` result requires `providerAttested=true`. No generic shell or arbitrary executable payload is introduced.
 
