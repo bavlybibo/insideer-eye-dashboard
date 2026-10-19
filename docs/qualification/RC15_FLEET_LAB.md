@@ -7,7 +7,7 @@ This lab qualifies the RC15 Agent ↔ Dashboard control plane under controlled f
 ### Required phases
 
 1. **Behavioral correctness cohort — 50 to 100 clients**
-   - heartbeat receipt binding to Contract Authority 1.3;
+   - heartbeat receipt binding to Contract Authority 1.4;
    - support-delta-v2 correlation;
    - disconnect/reconnect with bounded jitter;
    - safe `run_connection_test` command storm;

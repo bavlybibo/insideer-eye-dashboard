@@ -1,6 +1,6 @@
 {
   "schemaVersion": "insideer-eye-fleet-lab-source-audit-v1",
-  "generatedAt": "2026-09-18T18:45:34.816Z",
+  "generatedAt": "2026-10-19T10:14:55.810Z",
   "checks": [
     {
       "id": "non-production-db-confirmation",
@@ -11,6 +11,16 @@
       "id": "scoped-fixture-prefix",
       "status": "PASS",
       "evidence": "Tenant/org/environment fixture scope is restricted to fleet_lab_* identifiers."
+    },
+    {
+      "id": "credential-record-parity",
+      "status": "PASS",
+      "evidence": "Synthetic credentials keep normalized columns and the canonical repository record in parity."
+    },
+    {
+      "id": "support-long-poll-headroom",
+      "status": "PASS",
+      "evidence": "The client deadline retains bounded scheduling headroom beyond the server long-poll window."
     },
     {
       "id": "secrets-not-evidence-manifest",
@@ -90,7 +100,7 @@
     {
       "id": "exact-cleanup",
       "status": "PASS",
-      "evidence": "Cleanup targets exact Run-ID-derived enrollments; no wildcard deletion across other runs."
+      "evidence": "Cleanup removes receipt children and targets exact Run-ID-derived enrollments without cross-run wildcards."
     },
     {
       "id": "optional-real-agent-observation",
@@ -103,9 +113,9 @@
       "evidence": "Finalizer requires both correctness cohort and 1k virtual scale phase."
     },
     {
-      "id": "authority-1.3-binding",
+      "id": "authority-1.4-binding",
       "status": "PASS",
-      "evidence": "Heartbeat receipt checks exact Contract Authority 1.3 and bundle hash."
+      "evidence": "Heartbeat receipt checks exact Contract Authority 1.4 and bundle hash."
     },
     {
       "id": "no-production-lab-api",
@@ -119,9 +129,9 @@
     }
   ],
   "totals": {
-    "pass": 23,
+    "pass": 25,
     "fail": 0,
-    "total": 23
+    "total": 25
   },
   "verdict": "PASS"
 }

@@ -9,8 +9,8 @@ import postgres from 'postgres';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
 const EVIDENCE_ROOT = join(repo, 'qualification', 'evidence', 'fleet-lab');
-const AUTHORITY_VERSION = '1.3';
-const AUTHORITY_SHA256 = '17072c1b2953c3dc2bf72e234364e7dbc746a85c41d37a232ec90b8f2254c30c';
+const AUTHORITY_VERSION = '1.4';
+const AUTHORITY_SHA256 = '5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c';
 
 function args(argv = process.argv.slice(2)) {
   const result = { _: [] };
@@ -120,6 +120,8 @@ async function seed(a) {
         const ids = agentIds(id, i);
         const secret = randomBytes(32).toString('base64url');
         const credential = `ie_agent_${ids.keyId}.${secret}`;
+        const secretHash = opaqueSecret(secret);
+        const secretPrefix = `ie_agent_${ids.keyId}.${secret.slice(0, 6)}`;
         const timestamp = nowIso();
         const ring = updateRingFor(i, count);
         const agentRecord = {
@@ -142,7 +144,7 @@ async function seed(a) {
           on conflict (tenant_id,id) do update set record=excluded.record,updated_at=now()`;
         await tx`
           insert into agent_credentials (id,agent_id,tenant_id,organization_id,environment_id,key_id,secret_hash,secret_prefix,issued_at,expires_at,last_used_at,revoked_at,rotation_number,record)
-          values (${ids.credentialId},${ids.agentId},${scope.tenantId},${scope.organizationId},${scope.environmentId},${ids.keyId},${opaqueSecret(secret)},${`ie_agent_${ids.keyId}.${secret.slice(0, 6)}`},now(),now()+interval '7 days',null,null,0,${tx.json({ ...scope, id: ids.credentialId, agentId: ids.agentId, keyId: ids.keyId, issuedAt: timestamp, expiresAt: new Date(Date.now()+7*86400_000).toISOString(), revokedAt: null, rotationNumber: 0 })})
+          values (${ids.credentialId},${ids.agentId},${scope.tenantId},${scope.organizationId},${scope.environmentId},${ids.keyId},${secretHash},${secretPrefix},now(),now()+interval '7 days',null,null,0,${tx.json({ ...scope, id: ids.credentialId, agentId: ids.agentId, keyId: ids.keyId, secretHash, secretPrefix, issuedAt: timestamp, expiresAt: new Date(Date.now()+7*86400_000).toISOString(), lastUsedAt: null, revokedAt: null, rotationNumber: 0 })})
           on conflict (id) do nothing`;
         await tx`
           insert into agent_update_ring_assignments (tenant_id,organization_id,environment_id,agent_id,device_id,desired_ring,target_version,state,assigned_by,assigned_at,updated_at,record)
@@ -347,6 +349,8 @@ async function runLoad(a) {
   if (existsSync(outputPath)) throw new Error(`Phase evidence already exists: ${outputPath}. Use a new Run ID; Fleet Lab phase evidence is immutable.`);
   const durationSeconds = int(a.duration_seconds, requestedClients >= 1000 ? 300 : 180, 30, 3600);
   const heartbeatSeconds = num(a.heartbeat_seconds, 5, 4, 300);
+  const supportTimeoutSeconds = 5;
+  const supportClientTimeoutMs = 15_000;
   const baseUrl = text(a.base_url, process.env.FLEET_LAB_BASE_URL ?? 'http://127.0.0.1:3000');
   const authMode = text(a.auth_mode, process.env.FLEET_LAB_AUTH_MODE ?? 'legacy-bearer');
   if (!['legacy-bearer','mtls-proxy'].includes(authMode)) throw new Error('auth-mode must be legacy-bearer or mtls-proxy');
@@ -434,7 +438,7 @@ async function runLoad(a) {
           const scorr = `corr_${randomUUID().replaceAll('-','')}`;
           const sreq = `req_${randomUUID().replaceAll('-','')}`;
           const sh = { ...headersFor(agent, scorr, sreq, authMode, proxySecret), 'x-realtime-transport':'support-delta-v2' };
-          const sr = await requestJson({ baseUrl, path:`/api/agent/v1/support/wait?cursor=${encodeURIComponent(agent.cursor)}&timeoutSeconds=5`, headers:sh, timeoutMs:8000, retries:1 });
+          const sr = await requestJson({ baseUrl, path:`/api/agent/v1/support/wait?cursor=${encodeURIComponent(agent.cursor)}&timeoutSeconds=${supportTimeoutSeconds}`, headers:sh, timeoutMs:supportClientTimeoutMs, retries:1 });
           addMetric(metrics.support, sr);
           if (sr.ok && sr.data) {
             if (sr.data.correlationId && sr.data.correlationId !== scorr) {
@@ -443,7 +447,7 @@ async function runLoad(a) {
               events.push({ type:'support_correlation_mismatch',agentId:agent.agentId,at:nowIso() });
             }
             if (sr.data.continuity === 'snapshot_required') {
-              const snap = await requestJson({ baseUrl, path:'/api/agent/v1/support/wait?snapshot=1&timeoutSeconds=5', headers:sh, timeoutMs:8000, retries:1 });
+              const snap = await requestJson({ baseUrl, path:`/api/agent/v1/support/wait?snapshot=1&timeoutSeconds=${supportTimeoutSeconds}`, headers:sh, timeoutMs:supportClientTimeoutMs, retries:1 });
               addMetric(metrics.support, snap);
               if (snap.ok) {
                 agent.cursor = String(sr.data.cursor);
@@ -690,6 +694,7 @@ async function cleanup(a) {
       await tx`delete from support_tickets where tenant_id=${scope.tenantId} and agent_id=any(${agents}::text[])`;
       await tx`delete from agent_device_credentials where tenant_id=${scope.tenantId} and agent_id=any(${agents}::text[])`;
       await tx`delete from agent_update_ring_assignments where tenant_id=${scope.tenantId} and agent_id=any(${agents}::text[])`;
+      await tx`delete from agent_authority_receipts where tenant_id=${scope.tenantId} and agent_id=any(${agents}::text[])`;
       await tx`delete from agent_heartbeats where tenant_id=${scope.tenantId} and agent_id=any(${agents}::text[])`;
       await tx`delete from agent_credentials where tenant_id=${scope.tenantId} and agent_id=any(${agents}::text[])`;
       await tx`delete from managed_agents where tenant_id=${scope.tenantId} and id=any(${agents}::text[])`;
