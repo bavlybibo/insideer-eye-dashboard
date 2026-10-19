@@ -12,6 +12,7 @@ const requiredDocuments = [
   "A2D5_MIXED_VERSION.md",
   "A2D5_FAILURE_INJECTION.md",
   "A2D5_P1_IMPLEMENTATION.md",
+  "A2D5_P1_2_CLOSURE.md",
   "A2D5_PRODUCTION_CANDIDATE.md",
 ];
 
@@ -32,7 +33,7 @@ assert.doesNotMatch(workflow, /0\.20\.0-beta\.3/u);
 const supplyChain = read("qualification/a2d5/A2D5_SUPPLY_CHAIN.md");
 assert.match(supplyChain, /BLOCKED_EXTERNAL_AUTHORITY/u);
 assert.match(supplyChain, /snapshot-a2d5-p0-2026-10-18/u);
-assert.match(supplyChain, /d910af2494f95ae70186ee3926bdf9c73a32ed53/u);
+assert.match(supplyChain, /f5ded3743f7fc077df9254288d4dbf845cdb2467/u);
 
 const candidate = read("qualification/a2d5/A2D5_PRODUCTION_CANDIDATE.md");
 assert.match(candidate, /PRODUCTION_DEPLOYMENT_AUTHORIZED:\s*NO/u);

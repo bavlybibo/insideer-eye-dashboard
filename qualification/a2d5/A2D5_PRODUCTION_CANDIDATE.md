@@ -21,15 +21,17 @@ infrastructure, not production orchestration.
 ## Unclosed acceptance gates
 
 - Trusted signing credential unavailable; artifact unsigned and unverified.
-- Docker CVE scan blocked by external Docker-ID authentication; Rust audit tool
-  unavailable.
 - LGPL/MPL/CC-BY and proprietary metadata require distribution/legal review.
 - Native Agent installer/update/reboot/rollback lifecycle blocked without a
   disposable Windows host.
 - Live beta.3 mixed-version and controlled Agent reconnect blocked without a
   disposable Agent runtime.
-- Capacity evidence is only a 60-second read-only smoke plus a bounded 1,001-row
-  backlog drill; no meaningful sustained ingestion or long soak was executed.
+- Track B native/elevated 168/168 qualification is blocked without a safe
+  disposable Windows host; prior d910af native evidence is not inherited.
+- Qualified capacity is limited to 100 synthetic clients on the tested
+  single-node topology. The first unstable stage is 250; 500 and 1,000 were not
+  attempted by design. The accepted 1,800-second soak completed 42,948 requests
+  with zero failures, zero retries, and zero backlog.
 - Real external IdP outage and rotation could not be exercised.
 
 `A2D5_P1: PARTIAL`

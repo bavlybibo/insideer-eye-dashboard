@@ -19,14 +19,19 @@ State: technically bounded implementation complete; acceptance partial
 ## Qualification summary
 
 Dashboard exact-toolchain tests passed: 253/253 unit tests, typecheck, full
-quality audit, production build, and Docker build. The inherited global format
-check remains red with 724 pre-existing findings from accepted P0; new P1 files
-were formatted and no mass-format churn was introduced.
+quality audit, production build, and Docker build. Exact-tag reconciliation
+found 722 inherited P0 findings across 1,105 files and 722 P1 findings across
+1,107 files. The two added formatter-scope files are clean, so the P1 format
+delta is zero. The earlier 724 count is not reproducible against the exact P0
+tag with the pinned Biome binary and is superseded by this readback.
 
-Agent remains exactly at commit
-`d910af2494f95ae70186ee3926bdf9c73a32ed53`. Fresh fmt, check, strict Clippy,
-1,036/1,036 source/contracts, 40/40 regression, and 20/20 provider audit gates
-passed. No fresh elevated 168/168 claim is made.
+Agent Track B is selected at commit
+`f5ded3743f7fc077df9254288d4dbf845cdb2467` because `Cargo.lock` changes four
+resolved package identities, including production-reachable Rustls packages.
+Fresh fmt, check, strict Clippy, 1,036/1,036 source/contracts, 40/40 regression,
+20/20 provider audit, locked release build, unsigned development package,
+manifest verification, and same-candidate RustSec gates passed. No fresh
+elevated 168/168 claim is made because no safe disposable Windows host exists.
 
 ## Explicit non-changes
 

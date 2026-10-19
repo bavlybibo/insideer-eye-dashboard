@@ -15,8 +15,15 @@ const evidenceRoot = path.resolve(
   valueAfter("--output", path.join(dashboardRoot, "qualification", "evidence", "a2d5-p1")),
 );
 const imageDigest = valueAfter("--image-digest", null);
+const imageRevision = valueAfter("--image-revision", null);
 const containerSbom = valueAfter("--container-sbom", null);
 const containerVulnerabilities = valueAfter("--container-vulnerabilities", null);
+const rustsecResult = valueAfter("--rustsec-result", null);
+const agentPackage = valueAfter("--agent-package", null);
+const agentBinary = valueAfter("--agent-binary", null);
+const agentReleaseManifest = valueAfter("--agent-release-manifest", null);
+const agentProvenance = valueAfter("--agent-provenance", null);
+const agentPackageSbom = valueAfter("--agent-package-sbom", null);
 
 const childProcessOptions = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true };
 const run = (command, args, cwd) => execFileSync(command, args, { ...childProcessOptions, cwd }).trim();
@@ -39,17 +46,31 @@ const fileIdentity = (root, relativePath) => {
   const file = path.join(root, relativePath);
   return { path: relativePath.replaceAll("\\", "/"), sha256: sha256File(file), bytes: fs.statSync(file).size };
 };
-const repositoryIdentity = (root) => {
-  const manifest = git(root, "ls-tree", "-r", "--name-only", "HEAD").split(/\r?\n/u).filter(Boolean).sort();
+const externalFileIdentity = (file) => {
+  if (!file) return null;
+  const resolved = path.resolve(file);
+  return { file: path.basename(resolved), sha256: sha256File(resolved), bytes: fs.statSync(resolved).size };
+};
+const repositorySnapshot = (root) => {
+  const manifest = git(root, "ls-tree", "-r", "--full-tree", "HEAD").split(/\r?\n/u).filter(Boolean).sort();
+  const canonicalManifest = `${manifest.join("\n")}\n`;
   return {
-    commit: git(root, "rev-parse", "HEAD"),
-    tree: git(root, "rev-parse", "HEAD^{tree}"),
-    trackedSourceFiles: manifest.length,
-    trackedSourceManifestSha256: sha256Buffer(Buffer.from(`${manifest.join("\n")}\n`)),
+    manifest: canonicalManifest,
+    identity: {
+      commit: git(root, "rev-parse", "HEAD"),
+      tree: git(root, "rev-parse", "HEAD^{tree}"),
+      trackedSourceFiles: manifest.length,
+      trackedSourceManifestSha256: sha256Buffer(Buffer.from(canonicalManifest)),
+      trackedSourceManifestDefinition: "SHA-256 of sorted git ls-tree -r --full-tree HEAD rows",
+    },
   };
 };
 
 fs.mkdirSync(evidenceRoot, { recursive: true });
+const dashboardRepository = repositorySnapshot(dashboardRoot);
+const agentRepository = repositorySnapshot(agentRoot);
+fs.writeFileSync(path.join(evidenceRoot, "dashboard-tracked-source-manifest.txt"), dashboardRepository.manifest);
+fs.writeFileSync(path.join(evidenceRoot, "agent-tracked-source-manifest.txt"), agentRepository.manifest);
 const dashboardSbomPath = path.join(evidenceRoot, "dashboard-sbom.spdx.json");
 fs.writeFileSync(
   dashboardSbomPath,
@@ -70,7 +91,7 @@ const agentSbom = {
   dataLicense: "CC0-1.0",
   SPDXID: "SPDXRef-DOCUMENT",
   name: "insideer-eye-agent-a2d5-p1",
-  documentNamespace: `https://insideer.invalid/spdx/agent/${repositoryIdentity(agentRoot).commit}`,
+  documentNamespace: `https://insideer.invalid/spdx/agent/${agentRepository.identity.commit}`,
   creationInfo: {
     created: git(agentRoot, "show", "-s", "--format=%cI", "HEAD"),
     creators: ["Tool: cargo-metadata-locked", "Organization: Insideer Eye"],
@@ -111,8 +132,8 @@ const identity = {
   schemaVersion: "1.0",
   candidate: "A2D5-P1",
   startingSnapshot: "snapshot-a2d5-p0-2026-10-18",
-  dashboard: repositoryIdentity(dashboardRoot),
-  agent: repositoryIdentity(agentRoot),
+  dashboard: { ...dashboardRepository.identity, runtimeImageSourceRevision: imageRevision },
+  agent: agentRepository.identity,
   toolchain: {
     dashboardBuild: {
       node: dashboardPackage.engines.node,
@@ -135,7 +156,11 @@ const identity = {
   },
   artifact: {
     dashboardImageDigest: imageDigest,
-    agentPackageIdentity: "UNCHANGED_FROM_AGENT_COMMIT",
+    agentPackage: externalFileIdentity(agentPackage),
+    agentBinary: externalFileIdentity(agentBinary),
+    agentReleaseManifest: externalFileIdentity(agentReleaseManifest),
+    agentProvenance: externalFileIdentity(agentProvenance),
+    agentPackageSbom: externalFileIdentity(agentPackageSbom),
   },
 };
 writeJson(path.join(evidenceRoot, "candidate-identity.json"), identity);
@@ -144,6 +169,10 @@ const imported = [];
 for (const [source, target] of [
   [containerSbom, "container-sbom.spdx.json"],
   [containerVulnerabilities, "container-vulnerabilities.json"],
+  [rustsecResult, "agent-rustsec.json"],
+  [agentPackageSbom, "agent-package-sbom.spdx.json"],
+  [agentReleaseManifest, "agent-release-manifest.json"],
+  [agentProvenance, "agent-release-provenance.json"],
 ]) {
   if (source) {
     const resolvedSource = path.resolve(source);

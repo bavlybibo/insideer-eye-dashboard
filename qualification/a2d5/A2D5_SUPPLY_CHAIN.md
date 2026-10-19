@@ -7,10 +7,11 @@ Starting snapshot: `snapshot-a2d5-p0-2026-10-18`
 
 The candidate record binds Dashboard and Agent commits and trees, sorted
 tracked-source manifests, lockfiles, pinned toolchains and base images,
-migration head, image identity, SBOMs, and evidence hashes. Agent remains at
-commit `d910af2494f95ae70186ee3926bdf9c73a32ed53`, tree
-`821b69bf7ef95e36d38024ac83ca480e8412608c`. Version strings are not artifact
-authority.
+migration head, image identity, SBOMs, and evidence hashes. Agent Track B is
+bound to commit `f5ded3743f7fc077df9254288d4dbf845cdb2467`, tree
+`2bd866f75268f2c0091a3b806e04b5ca449ccae6`. Its fresh ZIP, executable,
+release manifest, provenance, package SBOM, Cargo.lock, and RustSec result are
+part of the same candidate identity. Version strings are not artifact authority.
 
 `tools/qualification/a2d5-p1-supply-chain.mjs` generates ignored deterministic
 candidate identity, Dashboard and Agent SPDX, license inventories, and a
@@ -23,15 +24,14 @@ credentials remain untracked.
   22.16.0/npm 10.9.2 Linux-musl install passed. The lock includes matching Biome
   2.5.10 Windows and Linux-musl packages.
 - Agent resolution is locked by `Cargo.lock`; `cargo metadata --locked` emitted
-  289 packages. No Agent source or package bytes changed.
-- Dashboard SPDX contains 174 packages, Agent SPDX 289, and the Docker Scout
-  container SPDX 450.
+  289 packages. Track B updates `chacha20`, `quinn-proto`, `rustls`, and
+  `rustls-webpki`; Rustls and rustls-webpki are in the Windows production graph.
+- Dashboard SPDX, Agent SPDX, the package-bound Agent SPDX, and the exact-image
+  container SPDX are retained with SHA-256 receipts.
 - `npm audit` reported 0 informational, low, moderate, high, critical, or total
   vulnerabilities.
-- Rust vulnerability audit is `TOOLING_UNAVAILABLE` because `cargo-audit` is not
-  installed. Container CVE scanning is `BLOCKED_EXTERNAL_AUTHORITY` because
-  Docker Scout required Docker-ID authentication. Neither is represented as a
-  clean scan.
+- Same-candidate `cargo audit` reported zero vulnerabilities and zero warnings.
+  Trivy reported zero container vulnerabilities for the exact final image.
 
 ## License inventory
 
