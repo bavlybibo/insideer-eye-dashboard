@@ -53,8 +53,10 @@ export function SupportWorkspaceOverview({ summary, observedAt, filter, onFilter
       </header>
 
       <div className="support-observation-line">
-        <span>Observed {new Date(observedAt).toLocaleTimeString()}</span>
-        <span>{lastRealtimeAt ? `Last realtime update ${new Date(lastRealtimeAt).toLocaleTimeString()}` : "Awaiting realtime update"}</span>
+        <span suppressHydrationWarning>Observed {new Date(observedAt).toLocaleTimeString()}</span>
+        <span suppressHydrationWarning>
+          {lastRealtimeAt ? `Last realtime update ${new Date(lastRealtimeAt).toLocaleTimeString()}` : "Awaiting realtime update"}
+        </span>
         <span>{summary.unassignedTickets} unassigned</span>
       </div>
 

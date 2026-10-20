@@ -39,7 +39,7 @@ const filters: Array<{ id: SupportQueueFilter; label: string }> = [
 
 export function SupportTicketQueue(props: Props) {
   return (
-    <aside className="border-b border-border/60 bg-background/35 xl:border-b-0 xl:border-r">
+    <aside className="support-queue-pane border-b border-border/60 bg-background/35 xl:border-b-0 xl:border-r">
       <div className="border-b border-border/60 p-3.5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -57,6 +57,7 @@ export function SupportTicketQueue(props: Props) {
         <div className="support-queue-filters mt-2 grid grid-cols-2 gap-1">
           {filters.map((item) => (
             <button
+              aria-pressed={props.filter === item.id}
               className={`min-w-0 rounded-md border px-2 py-1 text-xs font-medium transition ${props.filter === item.id ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:bg-accent/40"}`}
               key={item.id}
               onClick={() => props.onFilter(item.id)}
@@ -72,6 +73,8 @@ export function SupportTicketQueue(props: Props) {
           const sla = supportSlaSnapshot(ticket);
           return (
             <button
+              aria-label={`${identity?.name ?? ticket.endpointUserKey ?? "Unlinked endpoint user"}: ${ticket.title}`}
+              aria-pressed={ticket.id === props.selectedId}
               className={`mb-1 w-full rounded-xl border p-3 text-left transition ${ticket.id === props.selectedId ? "border-primary/35 bg-primary/[0.08] shadow-[0_10px_28px_-24px_rgba(0,0,0,.7)]" : "border-transparent hover:border-border hover:bg-accent/45"}`}
               key={ticket.id}
               onClick={() => props.onSelect(ticket.id)}
@@ -86,7 +89,9 @@ export function SupportTicketQueue(props: Props) {
                     {identity?.email || ticket.deviceId}
                   </small>
                 </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{relativeTime(ticket.updatedAt)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground" suppressHydrationWarning>
+                  {relativeTime(ticket.updatedAt)}
+                </span>
               </div>
               <p className="mt-2 line-clamp-2 text-sm font-medium leading-5">{ticket.title}</p>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
