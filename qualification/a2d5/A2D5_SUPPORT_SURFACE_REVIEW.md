@@ -1,6 +1,6 @@
 # A2D5 P1.25 Support Surface Review
 
-Status: Implemented; qualification pending
+Status: QUALIFIED
 Baseline: Dashboard `c1b7eb54301fcfb66a4ab15b6b8824b9dc362c36`; Agent `f5ded3743f7fc077df9254288d4dbf845cdb2467`
 Change class: D2 frontend interaction and presentation refinement
 Owners: Dashboard Support workspace and Employee companion presentation
@@ -141,6 +141,25 @@ ON read or mutation failure, the existing notice path remains authoritative and 
 
 - Dashboard tests, typecheck, audits, production build, Docker build, browser review, SBOM, Trivy, and exact image rollback must bind to the final commit.
 - Accepted capacity evidence is inherited because no backend, polling, query, or runtime capacity behavior changed.
+
+## Final Qualification Evidence
+
+- Qualified runtime source: Dashboard commit `048fec9658336d2e31a3e67379f441e88edbf934`.
+- Qualified runtime tree: `11cf76ea2c71410375f73f23796d0050b480ae73`.
+- Tracked-source manifest SHA-256: `b0d4a550943181847e9403901922e416226810eae0e88643e0a08628cf2d0116`.
+- Dashboard tests: 253/253 PASS.
+- Support audit: 13/13 PASS.
+- Browser widths: 1920 / 1728 / 1600 / 1440 / 1280 / 1024 / 768 / 390 PASS.
+- Browser console errors: 0.
+- Horizontal document overflow: 0.
+- Qualified Dashboard image: `sha256:0163c58dc31b9adf5823015ac4053d0b06b2da3a818df676b2510885767b1a07`.
+- Dashboard SBOM SHA-256: `9500e6866b78df8477a8abfb19ae7d33edfb896bcc8f4db83f1e9f5eac7d79b5`.
+- Container SBOM SHA-256: `b6f6f9848cd94b211b3b95f3c5af746503b70f864a0de4dab8cac6dbeb20b06c`.
+- Trivy: 0 vulnerabilities.
+- Exact Dashboard rollback: PASS.
+- `SUPPORT_FUNCTIONAL_AUTHORITY_CHANGE = NONE`.
+
+This record is post-qualification documentation. It does not create a new runtime or product qualification identity.
 
 ## Rollback
 
