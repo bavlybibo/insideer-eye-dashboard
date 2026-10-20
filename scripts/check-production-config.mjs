@@ -143,6 +143,21 @@ function oidcPrefix(connectionKey) {
   return key && key !== "DEFAULT" ? `OIDC_${key}_` : "OIDC_";
 }
 
+function tenantHasBreakGlassAccount(scope) {
+  if (process.env.LOCAL_AUTH_BREAK_GLASS_ENABLED !== "true") return false;
+  try {
+    const accounts = JSON.parse(process.env.LOCAL_AUTH_ACCOUNTS_JSON || "[]");
+    return Array.isArray(accounts) && accounts.some((account) =>
+      account?.disabled === false
+      && account?.user?.tenantId === scope.tenantId
+      && account?.user?.organizationId === scope.organizationId
+      && account?.user?.environmentId === scope.environmentId
+    );
+  } catch {
+    return false;
+  }
+}
+
 function validateTenantAuthRegistry() {
   const raw = process.env.AUTH_TENANT_REGISTRY_JSON?.trim();
   if (!raw) return [];
@@ -185,6 +200,7 @@ function validateTenantAuthRegistry() {
       if (entry.registrationAllowedEmailDomains !== undefined && !Array.isArray(entry.registrationAllowedEmailDomains)) errors.push(`Tenant ${key} registrationAllowedEmailDomains must be an array.`);
 
       const prefix = oidcPrefix(entry.oidcConnectionKey || key);
+      const localAuthority = tenantHasBreakGlassAccount(entry);
       const explicitRedirect = process.env[`${prefix}REDIRECT_URI`]?.trim();
       if (strict && !entry.publicOrigin && !explicitRedirect) errors.push(`Tenant ${key} requires publicOrigin or ${prefix}REDIRECT_URI in production.`);
       if (explicitRedirect) {
@@ -196,10 +212,10 @@ function validateTenantAuthRegistry() {
       }
       const issuer = process.env[`${prefix}ISSUER_URL`]?.trim();
       const clientId = process.env[`${prefix}CLIENT_ID`]?.trim();
-      if (strict && (!issuer || !clientId)) errors.push(`Tenant ${key} requires ${prefix}ISSUER_URL and ${prefix}CLIENT_ID in production.`);
+      if (strict && !localAuthority && (!issuer || !clientId)) errors.push(`Tenant ${key} requires ${prefix}ISSUER_URL and ${prefix}CLIENT_ID, or an active scope-matched break-glass account, in production.`);
       const providerHostsName = `${prefix}PROVIDER_ALLOWED_HOSTS`;
       const providerHosts = process.env[providerHostsName]?.trim() || process.env.OIDC_PROVIDER_ALLOWED_HOSTS?.trim();
-      if (strict && !providerHosts) errors.push(`Tenant ${key} requires ${providerHostsName} or OIDC_PROVIDER_ALLOWED_HOSTS in production.`);
+      if (strict && !localAuthority && !providerHosts) errors.push(`Tenant ${key} requires ${providerHostsName} or OIDC_PROVIDER_ALLOWED_HOSTS when OIDC is its authentication authority.`);
       if (process.env[providerHostsName]?.trim()) validExactHostList(providerHostsName);
       const signingAlgorithms = (process.env[`${prefix}SIGNING_ALGORITHMS`] || "RS256,PS256,ES256").split(",").map((value) => value.trim()).filter(Boolean);
       if (!signingAlgorithms.length || signingAlgorithms.some((value) => !["RS256","PS256","ES256"].includes(value))) errors.push(`${prefix}SIGNING_ALGORITHMS must contain only RS256, PS256, or ES256.`);
@@ -293,6 +309,11 @@ if (strict) {
       } else {
         if (accounts.length > 2) errors.push("Break-glass local accounts are limited to at most two principals.");
         const validRoles = new Set(["super_admin", "it_admin", "soc_analyst", "it_operator", "employee"]);
+        const configuredScopes = new Set(
+          tenantAuthRegistry.length
+            ? tenantAuthRegistry.map((entry) => `${entry.tenantId}|${entry.organizationId}|${entry.environmentId}`)
+            : ["tenant_insideer_demo|org_finco_demo|env_production"],
+        );
         for (const [index, account] of accounts.entries()) {
           const user = account?.user;
           if (!user || typeof user !== "object") errors.push(`LOCAL_AUTH_ACCOUNTS_JSON[${index}].user is required.`);
@@ -302,6 +323,10 @@ if (strict) {
             }
             if (typeof user.email === "string" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(user.email)) errors.push(`LOCAL_AUTH_ACCOUNTS_JSON[${index}].user.email is invalid.`);
             if (typeof user.role === "string" && !validRoles.has(user.role)) errors.push(`LOCAL_AUTH_ACCOUNTS_JSON[${index}].user.role is invalid.`);
+            const scope = `${user.tenantId}|${user.organizationId}|${user.environmentId}`;
+            if (account?.disabled === false && !configuredScopes.has(scope)) {
+              errors.push(`LOCAL_AUTH_ACCOUNTS_JSON[${index}] does not match any configured authentication tenant scope.`);
+            }
           }
           if (typeof account?.passwordHash !== "string" || !/^scrypt(?:\$|:)[0-9a-f]+(?:\$|:)[0-9a-f]+$/iu.test(account.passwordHash)) {
             errors.push(`LOCAL_AUTH_ACCOUNTS_JSON[${index}].passwordHash is invalid.`);

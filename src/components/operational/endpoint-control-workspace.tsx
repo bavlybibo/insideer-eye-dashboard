@@ -14,6 +14,7 @@ import type { EndpointSelection, WorkspaceTab } from "@/components/operational/e
 import { relativeObserved } from "@/components/operational/endpoint-control-model";
 import { StatusLabel } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { formatUtcDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ManagedAgentRecord } from "@/types/agent-control-plane";
 import type { DirectoryUser, EndpointActivitySummary } from "@/types/user-management";
@@ -22,7 +23,7 @@ function formatObserved(value?: string) {
   if (!value) return "Not observed";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString();
+  return formatUtcDateTime(date);
 }
 function agentTone(agent: ManagedAgentRecord) {
   if (agent.status === "healthy") return "success" as const;

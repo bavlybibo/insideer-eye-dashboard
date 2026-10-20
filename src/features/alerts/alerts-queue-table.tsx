@@ -10,6 +10,7 @@ import {
   integrityPresentation,
   providerTruthPresentation,
 } from "@/features/alerts/detection-evidence-view-model";
+import { formatUtcDateTime } from "@/lib/format";
 import type { OperationalAlert, OperationalAlertStatus } from "@/types/operational-alert";
 
 export function severityTone(severity: OperationalAlert["severity"]) {
@@ -25,8 +26,8 @@ export function statusTone(status: OperationalAlertStatus) {
   return "warning" as const;
 }
 
-function compactAge(value: string) {
-  const elapsed = Math.max(0, Date.now() - new Date(value).getTime());
+function compactAge(value: string, referenceTime: string) {
+  const elapsed = Math.max(0, new Date(referenceTime).getTime() - new Date(value).getTime());
   const minutes = Math.floor(elapsed / 60_000);
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
@@ -64,12 +65,14 @@ export function AlertsQueueTable({
   current,
   onSelect,
   density,
+  referenceTime,
 }: {
   alerts: OperationalAlert[];
   visible: OperationalAlert[];
   current?: OperationalAlert;
   onSelect: (fingerprint: string) => void;
   density: "comfortable" | "dense";
+  referenceTime: string;
 }) {
   function moveSelection(event: KeyboardEvent<HTMLElement>) {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || !visible.length) return;
@@ -180,8 +183,8 @@ export function AlertsQueueTable({
             key: "lastSeen",
             header: "Age",
             cell: (alert) => (
-              <time dateTime={alert.lastObservedAt} title={new Date(alert.lastObservedAt).toLocaleString()}>
-                {compactAge(alert.lastObservedAt)}
+              <time dateTime={alert.lastObservedAt} title={formatUtcDateTime(alert.lastObservedAt)}>
+                {compactAge(alert.lastObservedAt, referenceTime)}
               </time>
             ),
           },

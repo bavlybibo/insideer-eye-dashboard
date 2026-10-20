@@ -7,6 +7,7 @@ import { ContextRail, ResponseReadiness, type ReadinessStatus } from "@/componen
 import { StatusLabel } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EvidenceTruth, severityTone, statusTone } from "@/features/alerts/alerts-queue-table";
+import { formatUtcDateTime } from "@/lib/format";
 import type { OperationalAlert, OperationalAlertStatus } from "@/types/operational-alert";
 
 export function AlertsContextRail({
@@ -94,11 +95,11 @@ export function AlertsContextRail({
             </div>
             <div>
               <dt>First seen</dt>
-              <dd>{new Date(current.firstObservedAt).toLocaleString()}</dd>
+              <dd>{formatUtcDateTime(current.firstObservedAt)}</dd>
             </div>
             <div>
               <dt>Last seen</dt>
-              <dd>{new Date(current.lastObservedAt).toLocaleString()}</dd>
+              <dd>{formatUtcDateTime(current.lastObservedAt)}</dd>
             </div>
           </dl>
 

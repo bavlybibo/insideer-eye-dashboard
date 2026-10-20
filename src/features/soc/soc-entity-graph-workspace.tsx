@@ -16,6 +16,7 @@ import { criticalityLabel, mapEntityGraph } from "@/features/soc/entity-graph-ma
 import { EntityGraphContextRail } from "@/features/soc/entity-graph-context-rail";
 import { focusEntityGraph, type EntityGraphScope } from "@/features/soc/entity-graph-focus";
 import { SocEntityCriticalityEditor } from "@/features/soc/soc-entity-criticality-editor";
+import { formatUtcDateTime } from "@/lib/format";
 import type { SocAttackPath, SocEntityGraph, SocEntityGraphNode } from "@/types/soc";
 
 function pathTone(path: SocAttackPath) {
@@ -108,7 +109,7 @@ export function SocEntityGraphWorkspace({
             value: `${graph.summary.explicitCriticalAssets} explicit`,
             state: graph.summary.explicitCriticalAssets ? "info" : "unavailable",
           },
-          { label: "Generated", value: new Date(graph.generatedAt).toLocaleString(), state: "info" },
+          { label: "Generated", value: formatUtcDateTime(graph.generatedAt), state: "info" },
         ]}
       />
 

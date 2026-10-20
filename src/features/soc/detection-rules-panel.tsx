@@ -9,21 +9,9 @@ import { DataTable } from "@/components/ui/data-table";
 import { ElasticWorkspace } from "@/components/layout/elastic-workspace";
 import { StatusLabel } from "@/components/ui/badge";
 import { API_CONTRACTS } from "@/config/api-contracts";
+import { type DetectionRuleDetail, readDetectionRuleDetail } from "@/features/soc/detection-rule-detail-contract";
 import { apiRequest } from "@/services/http-client";
-import type {
-  DetectionRule,
-  DetectionRuleAction,
-  DetectionRuleBacktest,
-  DetectionRuleRun,
-  DetectionRuleVersion,
-} from "@/types/detection-engineering";
-
-type RuleDetail = {
-  rule: DetectionRule;
-  versions: DetectionRuleVersion[];
-  backtests: DetectionRuleBacktest[];
-  runs: DetectionRuleRun[];
-};
+import type { DetectionRule, DetectionRuleAction } from "@/types/detection-engineering";
 
 type EditDraft = {
   severity: DetectionRule["severity"];
@@ -43,10 +31,6 @@ type EditDraft = {
 
 const inputClass =
   "w-full rounded-lg border border-border bg-background px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-function readData<T>(payload: unknown): T {
-  return (payload as { data: T }).data;
-}
 
 function readMutationResource<T>(payload: unknown): T {
   return (payload as { data: { resource: T } }).data.resource;
@@ -110,7 +94,7 @@ export function DetectionRulesPanel({
   onRuleUpdated: (rule: DetectionRule) => void;
 }) {
   const [selectedId, setSelectedId] = useState(rules[0]?.id ?? "");
-  const [detail, setDetail] = useState<RuleDetail | null>(null);
+  const [detail, setDetail] = useState<DetectionRuleDetail | null>(null);
   const [edit, setEdit] = useState<EditDraft | null>(null);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -127,7 +111,7 @@ export function DetectionRulesPanel({
     setNotice("");
     try {
       const payload = await apiRequest<unknown>(API_CONTRACTS.soc.detectionRule(ruleId));
-      const next = readData<RuleDetail>(payload);
+      const next = readDetectionRuleDetail(payload);
       setDetail(next);
       setEdit(draftFrom(next.rule));
       onRuleUpdated(next.rule);
@@ -220,7 +204,7 @@ export function DetectionRulesPanel({
     }
   }
 
-  const current = detail?.rule.id === selected?.id ? detail.rule : selected;
+  const current = detail?.rule && detail.rule.id === selected?.id ? detail.rule : selected;
   const latestBacktest = detail?.backtests[0];
   const canEnable = Boolean(
     current &&
@@ -281,7 +265,11 @@ export function DetectionRulesPanel({
     );
 
   return (
-    <ElasticWorkspace ariaLabel="Detection rule table and selected rule detail" className="detection-rule-workspace" variant="table-detail">
+    <ElasticWorkspace
+      ariaLabel="Detection rule table and selected rule detail"
+      className="detection-rule-workspace"
+      variant="table-detail"
+    >
       <section className="min-w-0 border-b border-border/70 p-4 xl:border-b-0 xl:border-r">
         <div className="mb-3">
           <h2 className="text-sm font-semibold">Detection rules</h2>
@@ -362,7 +350,7 @@ export function DetectionRulesPanel({
           rows={rules}
           showFieldbar={false}
         />
-        </section>
+      </section>
       <section className="min-w-0 p-4">
         {!current || busy === "detail" ? <DataState compact state="loading" title="Loading rule evidence" /> : null}
         {current && busy !== "detail" ? (

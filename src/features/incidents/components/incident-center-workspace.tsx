@@ -19,6 +19,7 @@ import { recommendedIncidentViews } from "@/features/incidents/components/incide
 import { useIncidentCenterController } from "@/features/incidents/components/incident-center-controller";
 import { incidentApprovalState, incidentEvidenceCompleteness, incidentInvestigationStage, incidentVerificationState } from "@/features/incidents/components/incident-center-metrics";
 import { IncidentCategoryIcon } from "@/features/incidents/components/incident-ui";
+import { formatUtcDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { IncidentCategory, IncidentCenterData, IncidentSeverity, IncidentStatus } from "@/types/incident";
 export function IncidentCenterWorkspace({
@@ -101,7 +102,7 @@ export function IncidentCenterWorkspace({
             meta={(
               <>
                 <span>{data.metadata.truthState === "demo" ? "Provider not configured" : data.metadata.truthState}</span>
-                <span>Observed {data.metadata.observedAt ? new Date(data.metadata.observedAt).toLocaleString() : "unavailable"}</span>
+                <span>Observed {data.metadata.observedAt ? formatUtcDateTime(data.metadata.observedAt) : "unavailable"}</span>
                 <span>{canManage ? "Response enabled" : "View only"}</span>
               </>
             )}

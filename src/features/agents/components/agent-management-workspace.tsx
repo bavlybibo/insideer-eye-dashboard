@@ -17,6 +17,7 @@ import {
   AgentEnrollmentLifecycleView,
   AgentReleaseRingsView,
 } from "@/features/agents/components/agent-operations-views";
+import { formatUtcDateTime } from "@/lib/format";
 import type { AgentManagementWorkspaceData, AgentOperatingSystem } from "@/types/agent-management";
 
 export type AgentTab = "fleet" | "enrollments" | "commands" | "releases" | "readiness";
@@ -24,10 +25,7 @@ export type AgentTab = "fleet" | "enrollments" | "commands" | "releases" | "read
 function formatObservedAt(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  return formatUtcDateTime(date);
 }
 
 export function AgentManagementWorkspace({

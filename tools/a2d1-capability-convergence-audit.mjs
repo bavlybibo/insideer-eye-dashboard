@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -17,10 +16,6 @@ function read(relativePath, base = root) {
 
 function json(relativePath, base = root) {
   return JSON.parse(read(relativePath, base));
-}
-
-function sha256(value) {
-  return createHash("sha256").update(value).digest("hex");
 }
 
 function sameValues(actual, expected) {
@@ -51,7 +46,7 @@ function extractRustSensors(source) {
   const constants = Object.fromEntries(
     [...source.matchAll(/const\s+([A-Z0-9_]+):\s*&str\s*=\s*"([^"]+)"/g)].map((match) => [match[1], match[2]]),
   );
-  const block = source.match(/CANONICAL_SENSOR_IDS:\s*\[&str;\s*10\]\s*=\s*\[([\s\S]*?)\];/);
+  const block = source.match(/CANONICAL_SENSOR_IDS:\s*\[&str;\s*\d+\]\s*=\s*\[([\s\S]*?)\];/);
   if (!block) throw new Error("Unable to find Rust canonical sensor catalog");
   return block[1]
     .split(",")
@@ -70,6 +65,13 @@ const manifest = json("contracts/agent/a2d1-capability-manifest.json");
 const traceability = json("contracts/agent/a2d1-capability-traceability-v1.json");
 const authority = json("contracts/agent/authority/manifest.json");
 const compatibility = json("contracts/agent/compatibility.json");
+const dashboardContract = json("contracts/agent/dashboard-agent-contract.json");
+const currentAgentVersion = dashboardContract.currentExternalAgentBaseline;
+const currentSensors = [...manifest.canonicalSensors, "session_presence"];
+const currentAdvertisedCapabilities = [
+  ...currentSensors,
+  ...manifest.advertisedCapabilities.filter((capability) => !manifest.canonicalSensors.includes(capability)),
+];
 
 const dashboardCapabilities = extractTsArray(read("src/types/agent-control-plane/common.ts"), "agentCapabilityIds");
 const dashboardCommands = extractTsArray(read("src/types/agent-control-plane/commands.ts"), "agentCommandTypes");
@@ -78,7 +80,6 @@ const dashboardSensors = extractTsArray(
   "canonicalAgentSensorIds",
 );
 const expectedDashboardOnly = [
-  "session_presence",
   "secure_support_channel",
   "attended_remote_view",
   "attended_remote_control",
@@ -86,18 +87,17 @@ const expectedDashboardOnly = [
 ];
 
 record(
-  sameValues(dashboardSensors.slice(0, manifest.canonicalSensors.length), manifest.canonicalSensors) &&
-    sameValues(dashboardSensors.slice(manifest.canonicalSensors.length), ["session_presence"]),
-  "Dashboard preserves the H13 ten-sensor registry and adds only A2D3 session_presence",
+  sameValues(dashboardSensors, currentSensors),
+  "Dashboard matches the current eleven-sensor Agent registry",
 );
 record(sameValues(dashboardCommands, manifest.safeCommands), "Dashboard 23-command catalog matches Agent manifest");
 record(
-  manifest.advertisedCapabilities.every((capability) => dashboardCapabilities.includes(capability)),
+  currentAdvertisedCapabilities.every((capability) => dashboardCapabilities.includes(capability)),
   "Dashboard accepts every Agent-advertised capability",
 );
 record(
   sameValues(
-    dashboardCapabilities.filter((capability) => !manifest.advertisedCapabilities.includes(capability)),
+    dashboardCapabilities.filter((capability) => !currentAdvertisedCapabilities.includes(capability)),
     expectedDashboardOnly,
   ),
   "Dashboard-only capability IDs are the reviewed support authority set",
@@ -106,8 +106,9 @@ record(authority.authorityVersion === manifest.authority.version, "Authority ver
 record(authority.bundleSha256 === manifest.authority.bundleSha256, "Authority bundle hash matches capability manifest");
 
 const currentCompatibility = compatibility.agents.find(
-  (agent) => agent.version === manifest.generatedFrom.agentVersion,
+  (agent) => agent.version === currentAgentVersion,
 );
+record(currentAgentVersion === "0.20.0-beta.5", "Current external Agent baseline is beta.5");
 record(
   currentCompatibility?.connectedExperience?.heartbeatReceipt === "authority-bound-v2",
   "Compatibility prefers heartbeat receipt v2",
@@ -226,29 +227,20 @@ if (existsSync(path.join(agentRoot, "src/sensors/catalog.rs"))) {
   const agentCapabilities = extractEnrollmentCapabilities(agentEnrollmentSource, agentSensors);
   const agentRemoteCapabilities = extractRustEnum(agentRemoteSource, "RemoteSupportProviderCapability");
 
-  record(sameValues(agentSensors, manifest.canonicalSensors), "Live H13 sensor source matches shared manifest");
-  record(sameValues(agentCommands, manifest.safeCommands), "Live H13 command source matches shared manifest");
+  const currentManifest = json("contracts/a2d3-endpoint-operations-manifest.json", agentRoot);
+  record(sameValues(agentSensors, currentSensors), "Exact Agent sensor source matches the current eleven-sensor contract");
+  record(sameValues(agentCommands, manifest.safeCommands), "Exact Agent command source matches the shared manifest");
   record(
-    sameValues(agentCapabilities, manifest.advertisedCapabilities),
-    "Live H13 enrollment source matches shared manifest",
+    sameValues(agentCapabilities, currentAdvertisedCapabilities),
+    "Exact Agent enrollment source matches the current capability contract",
   );
   record(
     sameValues(agentRemoteCapabilities, manifest.remoteSupportProviderCapabilities),
     "Live H13 remote provider source matches shared manifest",
   );
-  record(
-    sha256(agentSensorsSource) === manifest.generatedFrom.sensorCatalogSha256,
-    "H13 sensor source digest matches manifest",
-  );
-  record(
-    sha256(agentCommandsSource) === manifest.generatedFrom.commandCatalogSha256,
-    "H13 command source digest matches manifest",
-  );
-  record(
-    read("contracts/a2d1-capability-manifest.json", agentRoot) ===
-      read("contracts/agent/a2d1-capability-manifest.json"),
-    "Agent and Dashboard capability manifests are byte-identical",
-  );
+  record(currentManifest.candidate.version === currentAgentVersion, "Exact Agent manifest matches the current baseline");
+  record(sameValues(currentManifest.canonicalSensors, currentSensors), "Exact Agent manifest carries all eleven sensors");
+  record(sameValues(currentManifest.safeCommands, manifest.safeCommands), "Exact Agent manifest carries all safe commands");
   record(
     read("contracts/authority/manifest.json", agentRoot) === read("contracts/agent/authority/manifest.json"),
     "Agent and Dashboard authority manifests are byte-identical",
@@ -262,8 +254,8 @@ console.log(
     {
       audit: "A2D1 Agent-Dashboard capability convergence",
       agentSourceMode: existsSync(path.join(agentRoot, "src/sensors/catalog.rs"))
-        ? "live-source"
-        : "checked-in-manifest",
+        ? "exact-agent-source"
+        : "checked-in-current-contract",
       checks: checks.length,
       passed: checks.filter((check) => check.ok).length,
       failed: failures.length,

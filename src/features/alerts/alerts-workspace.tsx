@@ -9,6 +9,7 @@ import { StatusLabel } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { AlertsContextRail } from "@/features/alerts/alerts-context-rail";
 import { AlertsQueueTable } from "@/features/alerts/alerts-queue-table";
+import { formatUtcDateTime } from "@/lib/format";
 import type { OperationalAlert, OperationalAlertCenterData, OperationalAlertStatus } from "@/types/operational-alert";
 
 type QueueView = "open" | "critical" | "unassigned" | "investigating" | "recurring" | "resolved" | "all";
@@ -195,7 +196,7 @@ export function AlertsWorkspace({
             state: incomplete ? "warning" : "verified",
           },
           { label: "Response ready", value: `${ready} detections`, state: ready ? "info" : "unavailable" },
-          { label: "Queue observed", value: new Date(initialData.generatedAt).toLocaleString(), state: "info" },
+          { label: "Queue observed", value: formatUtcDateTime(initialData.generatedAt), state: "info" },
         ]}
       />
 
@@ -266,6 +267,7 @@ export function AlertsWorkspace({
           current={current}
           density={density}
           onSelect={setSelected}
+          referenceTime={initialData.generatedAt}
           visible={visible}
         />
         <AlertsContextRail

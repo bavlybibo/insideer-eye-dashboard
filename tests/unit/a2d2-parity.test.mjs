@@ -31,17 +31,21 @@ test("A2D2 matrix covers the complete catalogs and required parity concepts", ()
     "gap",
     "recommended_owner",
   ];
-  assert.equal(matrix.features.length, 85);
-  assert.equal(new Set(matrix.features.map((feature) => feature.feature_id)).size, 85);
+  assert.equal(matrix.features.length, 86);
+  assert.equal(new Set(matrix.features.map((feature) => feature.feature_id)).size, 86);
   for (const feature of matrix.features)
     for (const field of required) assert.ok(field in feature, `${feature.feature_id}.${field}`);
-  assert.equal(matrix.features.filter((feature) => feature.feature_id.startsWith("sensor.")).length, 10);
+  assert.equal(matrix.features.filter((feature) => feature.feature_id.startsWith("sensor.")).length, 11);
   assert.equal(matrix.features.filter((feature) => feature.feature_id.startsWith("command.")).length, 23);
   assert.equal(matrix.features.filter((feature) => feature.feature_id.startsWith("provider.")).length, 5);
   assert.equal(
     matrix.authority.candidate_core_sha256,
     "7ceab24b6a3d490e5e8d502a4339b66d8ab51286a04ec14dfc2ec714ab2f3221",
   );
+  assert.equal(matrix.authority.agent_version, "0.20.0-beta.5");
+  const sessionPresence = matrix.features.find((feature) => feature.feature_id === "requirement.user_session_presence");
+  assert.equal(sessionPresence?.agent_implemented, true);
+  assert.equal(sessionPresence?.status, "READ_ONLY");
 });
 
 test("A2D2 P0 and P1 surfaces remain wired to source authority", () => {

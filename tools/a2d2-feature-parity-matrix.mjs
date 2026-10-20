@@ -38,7 +38,22 @@ function row(input) {
   };
 }
 
-const sensors = a2d1.capabilities.filter((item) => item.class === "sensor").map((item) => {
+const sensorDefinitions = [
+  ...a2d1.capabilities.filter((item) => item.class === "sensor"),
+  {
+    featureId: "session_presence",
+    class: "sensor",
+    agentSource: "src/session_presence.rs; src/service.rs",
+    agentProvider: "Windows SCM session-change signals plus bounded WTS reconciliation",
+    collectionMode: "native_event_reconciled",
+    coverage: "typed interactive session presence; no content collection",
+    policyGate: "capabilities.sessionPresence",
+    privacyBoundary: "Session identity and state only; no screen, keystroke, clipboard content, or inferred human activity.",
+    dashboardPage: "/endpoint-control?tab=user-context; /agents/[agentId]?tab=sensors",
+  },
+];
+
+const sensors = sensorDefinitions.map((item) => {
   const merged = { ...a2d1.defaults.sensor, ...item };
   return row({
     feature_id: `sensor.${item.featureId}`,
@@ -179,7 +194,7 @@ const providerRows = a2d1.remoteSupportProviderCapabilities.map((item) => row({
 
 const requirementRows = [
   row({ feature_id: "requirement.current_process_inventory", domain: "process", agent_implemented: true, agent_source_owner: "src/sensors/parts/process_activity.rs", agent_capability_id: "process_activity", agent_advertised: true, protocol_contract: "normalized-event-v2", ingestion_supported: true, persistence_supported: true, api_supported: true, dashboard_model_supported: true, dashboard_surface: "/endpoint-control?tab=processes", dashboard_control_available: true, dashboard_result_visible: true, receipt_visible: true, verification_visible: true, required_permission: "agents.view; agents.command.create", policy_gate: "process_activity plus exact-instance response gates", privacy_boundary: "Bounded current reconciliation; no complete instantaneous inventory claim.", status: "FULLY_EXPOSED", gap: "None beyond live proof.", recommended_owner: "Dashboard + Agent" }),
-  row({ feature_id: "requirement.user_session_presence", domain: "user_context", agent_implemented: false, agent_source_owner: "No canonical Agent owner", agent_capability_id: null, agent_advertised: false, protocol_contract: "None", ingestion_supported: false, persistence_supported: false, api_supported: false, dashboard_model_supported: false, dashboard_surface: "Explicitly unavailable in User 360 and Endpoint Control", dashboard_control_available: false, dashboard_result_visible: false, receipt_visible: false, verification_visible: false, required_permission: "agents.view", policy_gate: "Future separately approved session-presence policy", privacy_boundary: "Must not infer presence from heartbeat, process attribution, or foreground samples.", live_proof_state: "NOT_SUPPORTED", status: "NOT_SUPPORTED", gap: "P2: typed logon/logoff, lock/unlock, console/RDP, active/inactive, connect/disconnect provider and contract are missing.", recommended_owner: "Next Agent milestone", priority: "P2" }),
+  row({ feature_id: "requirement.user_session_presence", domain: "user_context", agent_implemented: true, agent_source_owner: "src/session_presence.rs; src/service.rs", agent_capability_id: "session_presence", agent_advertised: true, protocol_contract: "session-presence-v1; heartbeat 1.3", ingestion_supported: true, persistence_supported: true, api_supported: true, dashboard_model_supported: true, dashboard_surface: "/endpoint-control?tab=user-context; /agents/[agentId]?tab=sensors", dashboard_control_available: false, dashboard_result_visible: true, receipt_visible: false, verification_visible: true, required_permission: "agents.view", policy_gate: "capabilities.sessionPresence plus provider coverage", privacy_boundary: "Typed session identity and state only; no screen, keystroke, clipboard content, or inferred human activity.", status: "READ_ONLY", gap: "No source/API/UI parity gap; current beta.5 Windows-native requalification remains pending a safe host.", recommended_owner: "Dashboard + Agent", priority: null }),
   row({ feature_id: "requirement.application_usage_history", domain: "user_context", agent_implemented: true, agent_source_owner: "src/sensors/parts/user_context.rs; process activity", agent_capability_id: "foreground_activity", agent_advertised: true, protocol_contract: "foreground_application_changed and process lifecycle", ingestion_supported: true, persistence_supported: true, api_supported: true, dashboard_model_supported: true, dashboard_surface: "/endpoint-control?tab=user-context; /users/[userId]", dashboard_control_available: false, dashboard_result_visible: true, receipt_visible: false, verification_visible: true, required_permission: "agents.view; users.view", policy_gate: "foregroundActivity", privacy_boundary: "Bounded observed samples only; no title, URL, document, typed text, or complete history.", status: "PARTIAL_BY_DESIGN", gap: "Cannot truthfully answer complete application usage.", recommended_owner: "Product architecture", priority: "P3" }),
   row({ feature_id: "requirement.exact_file_copy_lineage", domain: "file_movement", agent_implemented: false, agent_source_owner: "No canonical Agent owner", agent_capability_id: null, agent_advertised: false, protocol_contract: "None", ingestion_supported: false, persistence_supported: false, api_supported: false, dashboard_model_supported: false, dashboard_surface: "Explicitly described as unavailable in USB & transfers", dashboard_control_available: false, dashboard_result_visible: false, receipt_visible: false, verification_visible: false, required_permission: "agents.view", policy_gate: "Future privacy-approved file lineage policy", privacy_boundary: "Would require typed source/destination identities and path disclosure mode.", live_proof_state: "NOT_SUPPORTED", status: "NOT_SUPPORTED", gap: "P2: no authoritative source -> operation -> destination event.", recommended_owner: "Next Agent milestone", priority: "P2" }),
   row({ feature_id: "requirement.human_copy_paste", domain: "clipboard", agent_implemented: false, agent_source_owner: "Intentionally absent", agent_capability_id: "clipboard_activity", agent_advertised: false, protocol_contract: "Clipboard metadata-only contract", ingestion_supported: false, persistence_supported: false, api_supported: false, dashboard_model_supported: false, dashboard_surface: "Explicit metadata-only boundary", dashboard_control_available: false, dashboard_result_visible: false, receipt_visible: false, verification_visible: false, required_permission: "agents.view", policy_gate: "Separate future privacy approval required", privacy_boundary: "Clipboard content and human causality are not collected.", live_proof_state: "NOT_SUPPORTED", status: "NOT_SUPPORTED", gap: "P3: current telemetry cannot prove copied content, person, or destination.", recommended_owner: "Privacy architecture", priority: "P3" }),
@@ -195,8 +210,9 @@ const matrix = {
   matrix_id: "A2D2",
   generated_at: "2026-10-02T00:00:00.000Z",
   authority: {
-    agent_version: "0.20.0-beta.3",
-    immutable_candidate: "RC19-7R8-H6",
+    agent_version: "0.20.0-beta.5",
+    source_commit: "c249e0c26bd844fe71469cbe8d5771584cd7e6b4",
+    inherited_candidate: "RC19-7R8-H6",
     candidate_core_sha256: "7ceab24b6a3d490e5e8d502a4339b66d8ab51286a04ec14dfc2ec714ab2f3221",
     exact_h13_package_sha256: "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
     contract_authority_version: "1.4",

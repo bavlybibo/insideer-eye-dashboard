@@ -1,6 +1,8 @@
 import "server-only";
 
 import schemaHead from "../../../database/schema-head.json";
+import { countLocalBreakGlassAccounts } from "@/lib/auth/provider";
+import { getTenantAuthRegistry } from "@/lib/auth/tenant-context";
 import { getPostgresClient, getPostgresReadClient, getPostgresSchedulerClient } from "@/repositories/postgres-insider-risk.repository";
 
 const REQUIRED_MIGRATION = schemaHead.latestMigration;
@@ -172,7 +174,17 @@ export async function getRuntimeReadinessEvidence(options: { recordHeartbeat?: b
   });
 
   const oidcConfigured = Boolean(process.env.OIDC_ISSUER_URL?.trim() || process.env.AUTH_TENANT_REGISTRY_JSON?.trim());
-  const breakGlassConfigured = process.env.LOCAL_AUTH_BREAK_GLASS_ENABLED === "true";
+  const breakGlassRequested = process.env.LOCAL_AUTH_BREAK_GLASS_ENABLED === "true";
+  let usableBreakGlassAccounts = 0;
+  if (breakGlassRequested) {
+    try {
+      usableBreakGlassAccounts = getTenantAuthRegistry()
+        .reduce((total, context) => total + countLocalBreakGlassAccounts(context), 0);
+    } catch {
+      usableBreakGlassAccounts = 0;
+    }
+  }
+  const breakGlassConfigured = breakGlassRequested && usableBreakGlassAccounts > 0;
   const authenticationRequired = process.env.NODE_ENV === "production";
   checks.push({
     id: "authentication-authority",
@@ -180,7 +192,9 @@ export async function getRuntimeReadinessEvidence(options: { recordHeartbeat?: b
     detail: oidcConfigured
       ? "OIDC authority is configured; external availability is observed by authentication attempts."
       : breakGlassConfigured
-        ? "Explicit break-glass authority is configured."
+        ? `Explicit break-glass authority is configured for ${usableBreakGlassAccounts} active scope-matched account(s).`
+        : breakGlassRequested
+          ? "Break-glass is enabled, but no active account matches a configured authentication tenant scope."
         : authenticationRequired ? "No authentication authority is configured." : "Authentication authority is optional outside the production runtime.",
   });
 

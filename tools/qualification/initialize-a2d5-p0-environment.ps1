@@ -64,6 +64,13 @@ $accountObject = @{
     disabled = $false
 }
 $account = ConvertTo-Json -InputObject @($accountObject) -Depth 12 -Compress
+$tenantRegistryObject = @{
+    key = 'qualification'; displayName = 'Insideer Eye Qualification'
+    hostnames = @('127.0.0.1', 'localhost'); publicOrigin = 'http://127.0.0.1:' + $PublishedPort
+    tenantId = 'tenant_insideer_demo'; organizationId = 'org_finco_demo'; environmentId = 'env_qualification'
+    oidcConnectionKey = 'qualification'; registrationAllowedEmailDomains = @('insideer.local')
+}
+$tenantRegistry = ConvertTo-Json -InputObject @($tenantRegistryObject) -Depth 12 -Compress
 
 $runtime = [Collections.Generic.List[string]]::new()
 $runtime.AddRange([string[]](Get-Content (Join-Path $Root 'deployment\runtime.env.example')))
@@ -74,7 +81,7 @@ $values = [ordered]@{
     TRUST_PROXY = 'false'; TRUST_PROXY_NETWORK_BOUNDARY = ''; TRUST_PROXY_SHARED_SECRET = ''
     AUTH_SECRET = New-RandomHex 32; SESSION_COOKIE_SECURE = 'false'
     LOCAL_AUTH_BREAK_GLASS_ENABLED = 'true'; LOCAL_AUTH_ACCOUNTS_JSON = $account
-    AUTH_TENANT_REGISTRY_JSON = ''; OIDC_PROVIDER_ALLOWED_HOSTS = ''
+    AUTH_TENANT_REGISTRY_JSON = $tenantRegistry; AUTH_DEFAULT_TENANT_KEY = 'qualification'; OIDC_PROVIDER_ALLOWED_HOSTS = ''
     OIDC_FINCO_PROVIDER_ALLOWED_HOSTS = ''; OIDC_FINCO_ISSUER_URL = ''; OIDC_FINCO_CLIENT_ID = ''; OIDC_FINCO_CLIENT_SECRET = ''
     DATABASE_RUNTIME_URL = 'postgres://insideer_runtime:' + $runtimePassword + '@postgres:5432/insideer_eye'
     DATABASE_SCHEDULER_URL = 'postgres://insideer_scheduler:' + $schedulerPassword + '@postgres:5432/insideer_eye'
