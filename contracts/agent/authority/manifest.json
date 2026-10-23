@@ -1,15 +1,15 @@
 {
-  "snapshotId": "insideer-eye-contract-authority-2026-09-rc19p5",
-  "authorityVersion": "1.4",
+  "snapshotId": "insideer-eye-contract-authority-2026-10-a2d6-l1a",
+  "authorityVersion": "1.5",
   "hashAlgorithm": "sha256",
   "artifacts": [
     {
       "path": "contract-authority.json",
-      "sha256": "4e92fb0de130a79096b3bb77082dd711870a1bc27b4440f0a29344c7550a6648"
+      "sha256": "04db9c5e5475003d2bb656dff00d1d99564ba3ceb285652da59565cbcc0d3ea3"
     },
     {
       "path": "connected-experience.json",
-      "sha256": "8c6f83271d327626fea4d200ab860da98966987f0f20d322c955d66b2d675de5"
+      "sha256": "c5e958f7801ebb4b0b57e9bbb9973743e4bfd8d7a323c879313dc9539067e281"
     },
     {
       "path": "health-semantics.json",
@@ -26,7 +26,11 @@
     {
       "path": "truth-semantics.json",
       "sha256": "e2c1422e7f6d2db82719df151b0715f43c4726dbac856e17ae24ce21e93ae7ab"
+    },
+    {
+      "path": "session-presence-v1.json",
+      "sha256": "b7ca5d3ebbc349d09e975d45595eb4b978e668f9a705ca47aecc0accf532a3a9"
     }
   ],
-  "bundleSha256": "5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c"
+  "bundleSha256": "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46"
 }

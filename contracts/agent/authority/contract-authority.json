@@ -1,7 +1,7 @@
 {
-  "snapshotId": "insideer-eye-contract-authority-2026-09-rc19p5",
+  "snapshotId": "insideer-eye-contract-authority-2026-10-a2d6-l1a",
   "schemaVersion": "1.1",
-  "authorityVersion": "1.4",
+  "authorityVersion": "1.5",
   "wireContract": "agent-control-v1",
   "apiPrefix": "/api/agent/v1",
   "transport": {
@@ -41,7 +41,8 @@
     "health-semantics.json",
     "privacy-boundary.json",
     "support-ticket-create.json",
-    "connected-experience.json"
+    "connected-experience.json",
+    "session-presence-v1.json"
   ],
   "compatibilityRules": [
     "Unknown optional semantic fields must not break an older peer.",
@@ -56,6 +57,7 @@
     "Policy authority-bound-v1 binds the exact canonical policy payload digest, device audience, tenant/org/environment scope, and bounded lifetime.",
     "Logical retries reuse one correlation ID while each transport attempt receives a new request ID; correlation never establishes provenance.",
     "Provider-attested truth is never inferred from control-plane connectivity or endpoint observation.",
-    "A discontinuous, expired, malformed, or future support delta cursor requires an authoritative snapshot before incremental state is resumed."
+    "A discontinuous, expired, malformed, or future support delta cursor requires an authoritative snapshot before incremental state is resumed.",
+    "Authority 1.5 adds strict linux_logind/observed SessionPresenceV1; windows_scm_wts is unchanged."
   ]
 }

@@ -8,8 +8,8 @@
     "inherited_candidate": "RC19-7R8-H6",
     "candidate_core_sha256": "7ceab24b6a3d490e5e8d502a4339b66d8ab51286a04ec14dfc2ec714ab2f3221",
     "exact_h13_package_sha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
-    "contract_authority_version": "1.4",
-    "contract_authority_bundle_sha256": "5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c",
+    "contract_authority_version": "1.5",
+    "contract_authority_bundle_sha256": "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46",
     "dashboard_version": "0.63.3-r13.5-product-language-states",
     "agent_source_hashes": {
       "src/sensors/catalog.rs": "59051b437c2c2f3f9176a2c206ea193ecc1057b430cc4554ca7ba8d7454c8579",

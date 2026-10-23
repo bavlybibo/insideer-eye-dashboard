@@ -144,12 +144,11 @@ export type AgentHeartbeatInput = {
   lastError?: string | null;
 };
 
-export type EndpointSessionPresence = {
+type SessionPresenceFields = {
   schemaVersion: "1.0";
   sessionId: number;
   userSidHash?: string;
   resolvedUser?: string;
-  sessionType: "console" | "rdp" | "other";
   connectionState:
     | "active"
     | "connected"
@@ -164,10 +163,13 @@ export type EndpointSessionPresence = {
   lockState: "locked" | "unlocked" | "unknown";
   startedAt?: string;
   lastTransitionAt: string;
-  providerState: "native_event_reconciled" | "reconciled";
-  provider: "windows_scm_wts";
   observedAt: string;
 };
+
+export type EndpointSessionPresence = SessionPresenceFields & (
+  | { provider: "windows_scm_wts"; providerState: "native_event_reconciled" | "reconciled"; sessionType: "console" | "rdp" | "other" }
+  | { provider: "linux_logind"; providerState: "observed"; sessionType: "console" | "other" }
+);
 
 export type HeartbeatAuthorityReceipt = {
   schemaVersion: "1.1";
@@ -175,7 +177,7 @@ export type HeartbeatAuthorityReceipt = {
   receiptId: string;
   heartbeatId: string;
   correlationId: string;
-  authorityVersion: "1.4";
+  authorityVersion: "1.5";
   authorityBundleSha256: string;
   receivedAt: string;
   expiresAt: string;

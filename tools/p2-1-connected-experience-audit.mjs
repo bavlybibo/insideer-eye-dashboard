@@ -36,11 +36,11 @@ const request = await read("src/lib/api/request.ts");
 const migration = await read("database/migrations/039_agent_support_delta_sync.sql");
 const types = await read("src/types/support.ts");
 
-check("Contract Authority advanced to 1.4", authority.authorityVersion === "1.4");
-check("Current authority snapshot is named", authority.snapshotId === "insideer-eye-contract-authority-2026-09-rc19p5");
+check("Contract Authority advanced to 1.4", authority.authorityVersion === "1.5");
+check("Current authority snapshot is named", authority.snapshotId === "insideer-eye-contract-authority-2026-10-a2d6-l1a");
 check(
   "Authority manifest is bound to expected bundle",
-  authorityManifest.bundleSha256 === "5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c",
+  authorityManifest.bundleSha256 === "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46",
 );
 check("Connected contract is in authority artifacts", authority.artifacts.includes("connected-experience.json"));
 check("Delta is preferred transport", connected.supportSync.preferredTransport === "support-delta-v2");
@@ -61,8 +61,8 @@ check(
 );
 
 check(
-  "Dashboard contract mirrors Authority 1.4",
-  dashboardContract.contractAuthority?.authorityVersion === "1.4" &&
+  "Dashboard contract mirrors Authority 1.5",
+  dashboardContract.contractAuthority?.authorityVersion === "1.5" &&
     dashboardContract.contractAuthority?.bundleSha256 === authorityManifest.bundleSha256,
 );
 check(
@@ -83,7 +83,7 @@ check(
     .every((a) => ["support-delta-v2", "support-wait-v1"].includes(a.connectedExperience?.support)),
 );
 
-check("Runtime constants pin Authority 1.4", config.includes('CONTRACT_AUTHORITY_VERSION = "1.4"'));
+check("Runtime constants pin Authority 1.5", config.includes('CONTRACT_AUTHORITY_VERSION = "1.5"'));
 check("Runtime constants pin authority bundle hash", config.includes(authorityManifest.bundleSha256));
 check(
   "Runtime constants name both transports",
@@ -92,7 +92,7 @@ check(
 );
 check(
   "Delta type carries authority binding",
-  types.includes('authorityVersion: "1.4"') && types.includes("authorityBundleSha256: string"),
+  types.includes('authorityVersion: "1.5"') && types.includes("authorityBundleSha256: string"),
 );
 check(
   "Delta type carries upserts and removals",

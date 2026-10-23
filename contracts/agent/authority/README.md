@@ -1,14 +1,13 @@
 # INSIDEER EYE Contract Authority Snapshot
 
 This directory is a **portable protocol snapshot**, not a shared runtime dependency.
-The Agent and Dashboard are independently deployable products and each ships an identical
-copy of this snapshot.
+The Agent and Dashboard are independently deployable products and each ships an identical copy of this snapshot.
 
-Authority version: **1.3**  
-Snapshot: **insideer-eye-contract-authority-2026-09-p2.1**  
-Bundle SHA-256: **17072c1b2953c3dc2bf72e234364e7dbc746a85c41d37a232ec90b8f2254c30c**
+Authority version: **1.5**
 
-RC15/P2.1 adds `connected-experience.json`: `support-delta-v2`, authority-bound heartbeat
-receipts, stable logical-operation correlation, request-per-attempt tracing, cursor continuity,
-and full-scope multi-tenant isolation. `support-wait-v1` remains an additive compatibility
-fallback for older Agents.
+Snapshot: **insideer-eye-contract-authority-2026-10-a2d6-l1a**
+Bundle SHA-256: **ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46**
+
+RC19 Phase 5 upgrades operational truth to schema 1.1 with explicit provenance and receipt references, prefers `authority-bound-v2` heartbeat receipts with bounded expiry while preserving v1 compatibility, and introduces `policy-authority-bound-v1` exact-content policy receipt binding. Correlation remains workflow linkage only and never establishes provenance.
+
+A2D6-L1A adds the strict linux_logind/observed branch to SessionPresenceV1 while preserving the exact Windows branch. Heartbeat remains 1.3. Authority 1.4 does not accept Linux session presence. Session completeness remains bounded through existing sensor quality; Linux commands remain disabled.

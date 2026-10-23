@@ -35,7 +35,7 @@ check('ga-evidence-integration', has('/api/internal/ga/evidence','GA_HARNESS_TOK
 check('exact-cleanup', has('enrollmentIds','delete from agent_authority_receipts','id=any(${enrollmentIds}::text[])') && !harness.includes("id like ${`fleet_enroll_%`}"), 'Cleanup removes receipt children and targets exact Run-ID-derived enrollments without cross-run wildcards.');
 check('optional-real-agent-observation', has('observeRealCohort','real-agent-cohort.json','does not manufacture Agent traffic'), 'Optional real/native cohort proof observes genuine heartbeat advancement instead of synthesizing native Agent evidence.');
 check('final-50-100-and-1k', has('clientCount>=50&&r.clientCount<=100','clientCount>=1000','virtual1k'), 'Finalizer requires both correctness cohort and 1k virtual scale phase.');
-check('authority-1.4-binding', has("const AUTHORITY_VERSION = '1.4'",'5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c','receiptBinding'), 'Heartbeat receipt checks exact Contract Authority 1.4 and bundle hash.');
+check('authority-1.4-binding', has("const AUTHORITY_VERSION = '1.5'",'ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46','receiptBinding'), 'Heartbeat receipt checks exact Contract Authority 1.5 and bundle hash.');
 check('no-production-lab-api', !existsSync(join(root,'src','app','api','fleet-lab')) && !existsSync(join(root,'src','app','api','internal','fleet-lab')), 'No qualification-only HTTP API was added to production app routes.');
 check('package-scripts', pkg.scripts?.['fleet:lab']==='node tools/qualification/fleet-lab/fleet-lab.mjs' && pkg.scripts?.['fleet:lab:audit']==='node tools/qualification/fleet-lab/audit.mjs', 'Qualification commands are explicit package scripts.');
 

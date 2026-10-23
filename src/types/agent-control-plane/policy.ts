@@ -21,7 +21,7 @@ export type AgentRuleMode = "disabled" | "audit" | "warn" | "block";
 export type PolicyAuthorityReceipt = {
   protocol: "policy-authority-bound-v1";
   receiptId: string;
-  authorityVersion: "1.4";
+  authorityVersion: "1.5";
   authorityBundleSha256: string;
   policySha256: string;
   audienceDeviceId: string;

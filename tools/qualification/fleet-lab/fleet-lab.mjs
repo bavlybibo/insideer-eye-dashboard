@@ -9,8 +9,8 @@ import postgres from 'postgres';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
 const EVIDENCE_ROOT = join(repo, 'qualification', 'evidence', 'fleet-lab');
-const AUTHORITY_VERSION = '1.4';
-const AUTHORITY_SHA256 = '5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c';
+const AUTHORITY_VERSION = '1.5';
+const AUTHORITY_SHA256 = 'ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46';
 
 function args(argv = process.argv.slice(2)) {
   const result = { _: [] };

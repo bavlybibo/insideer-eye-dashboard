@@ -229,7 +229,7 @@ export type AgentSupportDelta = {
   schemaVersion: "2.0";
   transport: "support-delta-v2";
   correlationId: string;
-  authorityVersion: "1.4";
+  authorityVersion: "1.5";
   authorityBundleSha256: string;
   continuity: "continuous" | "snapshot_required";
   resetReason?: "initial_snapshot" | "malformed_cursor" | "expired_cursor" | "future_cursor";

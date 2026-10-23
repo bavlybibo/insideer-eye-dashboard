@@ -7,7 +7,7 @@ export type AgentAuthorityReceiptRecord = EntityScope & {
   protocol: "authority-bound-v2" | "policy-authority-bound-v1";
   subjectId: string;
   correlationId?: string;
-  authorityVersion: "1.4";
+  authorityVersion: "1.5";
   authorityBundleSha256: string;
   payloadSha256?: string;
   audienceDeviceId: string;

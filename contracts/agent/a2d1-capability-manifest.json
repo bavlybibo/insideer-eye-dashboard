@@ -11,8 +11,8 @@
     "remoteProviderPath": "src/models/employee_support.rs"
   },
   "authority": {
-    "version": "1.4",
-    "bundleSha256": "5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c"
+    "version": "1.5",
+    "bundleSha256": "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46"
   },
   "canonicalSensors": [
     "health",

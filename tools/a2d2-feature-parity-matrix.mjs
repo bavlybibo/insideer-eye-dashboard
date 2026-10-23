@@ -215,7 +215,7 @@ const matrix = {
     inherited_candidate: "RC19-7R8-H6",
     candidate_core_sha256: "7ceab24b6a3d490e5e8d502a4339b66d8ab51286a04ec14dfc2ec714ab2f3221",
     exact_h13_package_sha256: "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
-    contract_authority_version: "1.4",
+    contract_authority_version: "1.5",
     contract_authority_bundle_sha256: manifest.authority.bundleSha256,
     dashboard_version: "0.63.3-r13.5-product-language-states",
     agent_source_hashes: {

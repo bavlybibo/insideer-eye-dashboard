@@ -1,0 +1,141 @@
+{
+  "milestone": "A2D6-L1A",
+  "node": "v22.16.0",
+  "npm": "10.9.2",
+  "evidenceClass": "DETERMINISTIC_BEHAVIORAL",
+  "before": {
+    "authority": "1.4",
+    "windowsAccepted": true,
+    "linuxAccepted": false,
+    "rejectedFields": [
+      "provider",
+      "providerState",
+      "sessionType"
+    ]
+  },
+  "authority": "1.5",
+  "bundleSha256": "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46",
+  "heartbeatSchema": "1.3",
+  "sessionSchema": "1.0",
+  "cases": [
+    {
+      "name": "windows-console-reconciled",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "windows-console-native_event_reconciled",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "windows-rdp-reconciled",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "windows-rdp-native_event_reconciled",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "windows-other-reconciled",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "windows-other-native_event_reconciled",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "linux-console",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "linux-other",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "windows-observed",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "linux-reconciled",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "linux-native",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "linux-rdp",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "linux-tty",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "unknown-provider",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "unknown-type",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "unknown-state",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "unknown-field",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "heartbeat-windows-nonempty",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "heartbeat-linux-nonempty",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "heartbeat-linux-empty",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "heartbeat-mixed-providers",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "heartbeat-linux-malformed",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "heartbeat-unknown-provider",
+      "expected": false,
+      "actual": false
+    }
+  ],
+  "passed": 23,
+  "failed": 0,
+  "authorityArtifactChecks": 21,
+  "exactManifestConvergence": true
+}

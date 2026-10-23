@@ -1,7 +1,7 @@
 {
   "contract": "insideer-eye-connected-experience",
   "schemaVersion": "1.1",
-  "authorityVersion": "1.4",
+  "authorityVersion": "1.5",
   "supportSync": {
     "preferredTransport": "support-delta-v2",
     "fallbackTransport": "support-wait-v1",

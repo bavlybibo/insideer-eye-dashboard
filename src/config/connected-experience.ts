@@ -1,5 +1,5 @@
-export const CONTRACT_AUTHORITY_VERSION = "1.4" as const;
-export const CONTRACT_AUTHORITY_BUNDLE_SHA256 = "5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c" as const;
+export const CONTRACT_AUTHORITY_VERSION = "1.5" as const;
+export const CONTRACT_AUTHORITY_BUNDLE_SHA256 = "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46" as const;
 export const CONNECTED_EXPERIENCE_CONTRACT = "insideer-eye-connected-experience" as const;
 export const SUPPORT_DELTA_TRANSPORT = "support-delta-v2" as const;
 export const SUPPORT_LEGACY_TRANSPORT = "support-wait-v1" as const;

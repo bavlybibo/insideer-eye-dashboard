@@ -4,8 +4,8 @@
   "generatedAgainst": {
     "agentVersion": "0.20.0-beta.3",
     "dashboardVersion": "0.63.3-r13.5-product-language-states",
-    "authorityVersion": "1.4",
-    "authorityBundleSha256": "5283a1c00f40d549602d1de391e71cff1312b3091373f1717e660c9fe1e40f8c"
+    "authorityVersion": "1.5",
+    "authorityBundleSha256": "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46"
   },
   "statusVocabulary": [
     "FULLY_PROVEN",
@@ -70,7 +70,7 @@
       "operatorControl": "capability, IAM, domain policy and freshness gated",
       "requiredIamPermission": "agents.view; mutation permissions vary",
       "domainPolicyGate": "capability-specific",
-      "truthProvenance": "authority 1.4 truth semantics",
+      "truthProvenance": "authority 1.5 truth semantics",
       "privacyBoundary": "contract/authority/privacy-boundary.json",
       "liveE2eProof": "UNVERIFIED",
       "finalStatus": "UNVERIFIED"
