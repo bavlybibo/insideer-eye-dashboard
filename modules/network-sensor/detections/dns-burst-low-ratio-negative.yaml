@@ -1,0 +1,7 @@
+# Negative control: 50 queries but 100% NOERROR (ratio 0.0 < 0.70).
+start_epoch: 1768472430.0
+nxdomain_ratio: 0.0
+dns:
+  - client: 192.0.2.10
+    count: 50
+    interval_seconds: 1.0

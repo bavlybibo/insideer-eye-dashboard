@@ -1,0 +1,105 @@
+{
+  "contract": "insideer-eye-privacy-boundary",
+  "schemaVersion": "1.1",
+  "principles": [
+    "Collect the minimum operational metadata required for endpoint security and support.",
+    "Never describe conditional capture as never-collected.",
+    "Private content exclusions are explicit and testable.",
+    "Policy and capability state decide whether conditional capture is available."
+  ],
+  "operationalMetadata": [
+    {
+      "id": "agent_health",
+      "label": "Agent health and resource overhead",
+      "purpose": "reliability"
+    },
+    {
+      "id": "process_identity",
+      "label": "Process identity, parent, PID, trust and hashed path metadata",
+      "purpose": "endpoint_detection"
+    },
+    {
+      "id": "file_metadata",
+      "label": "File extension, size, classification, hash and hashed path metadata",
+      "purpose": "data_movement"
+    },
+    {
+      "id": "removable_device_metadata",
+      "label": "Hashed removable-device identity and connection metadata",
+      "purpose": "device_control"
+    },
+    {
+      "id": "network_metadata",
+      "label": "Process-to-destination network metadata",
+      "purpose": "network_attribution"
+    },
+    {
+      "id": "foreground_metadata",
+      "label": "Foreground application identity and focus timing; no window title",
+      "purpose": "context"
+    },
+    {
+      "id": "clipboard_metadata",
+      "label": "Clipboard change/source/format metadata; no clipboard content",
+      "purpose": "data_movement"
+    }
+  ],
+  "conditionalCapture": [
+    {
+      "id": "triggered_evidence_snapshot",
+      "label": "Policy-triggered evidence snapshot",
+      "condition": "Only when the evidence-snapshot capability is enabled and an approved high-severity policy trigger fires.",
+      "continuous": false,
+      "purpose": "bounded_detection_evidence"
+    },
+    {
+      "id": "attended_remote_view",
+      "label": "Attended remote-support view",
+      "condition": "Only during a visible employee-approved support session.",
+      "continuous": false,
+      "purpose": "employee_support"
+    }
+  ],
+  "neverCollected": [
+    {
+      "id": "keystrokes",
+      "label": "Keystrokes and keyboard input"
+    },
+    {
+      "id": "typed_text",
+      "label": "Typed text, document titles and window titles"
+    },
+    {
+      "id": "clipboard_content",
+      "label": "Clipboard content"
+    },
+    {
+      "id": "private_messages",
+      "label": "Private message content"
+    },
+    {
+      "id": "ai_prompt_content",
+      "label": "AI prompt and response content"
+    },
+    {
+      "id": "browser_content",
+      "label": "Browser history, full URL path/query and page DOM/content"
+    },
+    {
+      "id": "raw_file_content",
+      "label": "Raw file content outside an explicit separately governed forensic capability"
+    },
+    {
+      "id": "arbitrary_shell",
+      "label": "Arbitrary shell, PowerShell, download-and-execute or unrestricted command lines"
+    }
+  ],
+  "retention": {
+    "authority": "policy_engine",
+    "defaultStatement": "Retention is organization-managed and must be supplied by centrally verified policy before an exact duration is claimed."
+  },
+  "access": {
+    "authority": "policy_engine",
+    "defaultStatement": "Access is limited to authorized organization roles and connected providers within policy scope."
+  }
+}

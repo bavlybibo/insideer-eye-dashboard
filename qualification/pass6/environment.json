@@ -1,0 +1,32 @@
+{
+  "observedAt": "2026-09-15T19:49:39Z",
+  "hostOs": "Linux localhost 6.18.44 x86_64",
+  "node": "v22.16.0",
+  "npm": "10.9.2",
+  "npmRegistryPreflight": {
+    "command": [
+      "npm",
+      "view",
+      "jose",
+      "version",
+      "--silent"
+    ],
+    "exitCode": 124,
+    "result": "TIMEOUT/UNREACHABLE"
+  },
+  "executables": {
+    "psql": false,
+    "postgres": false,
+    "docker": false,
+    "podman": false,
+    "cargo": false,
+    "rustc": false,
+    "rustup": false,
+    "powershell": false,
+    "pwsh": false
+  },
+  "windowsNativeHost": false,
+  "notes": [
+    "This is the single Pass 6 environment preflight. Infrastructure blockers were not repeatedly retried."
+  ]
+}

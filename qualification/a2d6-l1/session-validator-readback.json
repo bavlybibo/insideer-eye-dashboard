@@ -1,0 +1,18 @@
+{
+  "milestone": "A2D6-L1",
+  "evidenceClass": "DETERMINISTIC_BEHAVIORAL",
+  "dashboardRuntimeBaseline": "f0fba6d0bb94d4e714214ee6d43c083caf20c982",
+  "dashboardSourceHead": "8e6f747059864e439b18af38bc84b2fd008630d8",
+  "validator": "src/schemas/agent-session-presence.schema.ts",
+  "nodeVersion": "24.15.0",
+  "windowsAccepted": true,
+  "linuxAccepted": false,
+  "linuxIssues": [
+    { "field": "sessionType", "received": "tty", "accepted": ["console", "rdp", "other"] },
+    { "field": "providerState", "received": "observed", "accepted": ["native_event_reconciled", "reconciled"] },
+    { "field": "provider", "received": "linux_logind", "accepted": ["windows_scm_wts"] }
+  ],
+  "productSourceModified": false,
+  "databaseModified": false,
+  "linuxCommandsEnabled": false
+}

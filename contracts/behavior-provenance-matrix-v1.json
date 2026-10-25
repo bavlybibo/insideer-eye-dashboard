@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "behavior-provenance-matrix-v1",
+  "status": "development",
+  "truthClasses": {
+    "AUTHORITATIVE_CURRENT": "Provider snapshot of current state.",
+    "AUTHORITATIVE_EVENT": "Provider event that directly reports the operation and its relationship.",
+    "OBSERVED": "A bounded provider observation that does not prove actor causality.",
+    "CORRELATED": "An explainable relationship derived from bounded evidence; never authoritative.",
+    "INFERRED": "A reconstruction or hypothesis that is not direct provider truth.",
+    "UNAVAILABLE": "The required provider truth is not available."
+  },
+  "currentHistory": {
+    "session": {
+      "current": "AUTHORITATIVE_CURRENT",
+      "currentProvider": "heartbeat.sessionPresence/windows_scm_wts",
+      "history": "AUTHORITATIVE_EVENT"
+    },
+    "foregroundApplication": {
+      "current": "AUTHORITATIVE_CURRENT",
+      "currentProvider": "interactive_session_bridge",
+      "history": "OBSERVED"
+    },
+    "process": {
+      "current": "INFERRED",
+      "currentProvider": "latest_exact_process_event_reconciliation",
+      "history": "AUTHORITATIVE_EVENT"
+    },
+    "agentHealth": {
+      "current": "AUTHORITATIVE_CURRENT",
+      "currentProvider": "heartbeat-1.3",
+      "history": "OBSERVED"
+    },
+    "usb": {
+      "current": "AUTHORITATIVE_CURRENT",
+      "currentProvider": "heartbeat.usbInventory",
+      "history": "AUTHORITATIVE_EVENT"
+    },
+    "responseContainment": {
+      "current": "AUTHORITATIVE_CURRENT",
+      "currentProvider": "typed_response_receipt_and_postcondition",
+      "history": "AUTHORITATIVE_EVENT"
+    },
+    "policy": {
+      "current": "AUTHORITATIVE_CURRENT",
+      "currentProvider": "verified_policy_receipt",
+      "history": "OBSERVED"
+    }
+  },
+  "behaviorContext": {
+    "field": "behavior",
+    "schemaVersion": "1.0",
+    "parentEventAuthorities": [
+      "eventId",
+      "deviceId",
+      "userId",
+      "occurredAt",
+      "ingestedAt",
+      "process",
+      "usb",
+      "correlationId",
+      "entityIds",
+      "detectionEvidence"
+    ],
+    "requiredFields": [
+      "schemaVersion",
+      "provider",
+      "truthClass",
+      "temporalClass",
+      "operation",
+      "operationSemantics",
+      "pathExposure",
+      "limitations"
+    ]
+  },
+  "fileOperations": {
+    "CREATE": {
+      "p0Truth": "OBSERVED",
+      "semantics": "UNKNOWN",
+      "provider": "notify_recursive_watcher"
+    },
+    "MODIFY_WRITE": {
+      "p0Truth": "OBSERVED",
+      "semantics": "OBSERVED_WRITE",
+      "provider": "notify_recursive_watcher"
+    },
+    "OPEN_ACCESS": {
+      "p0Truth": "UNAVAILABLE",
+      "semantics": "UNKNOWN",
+      "provider": "REQUIRES_KERNEL_PROVIDER_DESIGN"
+    },
+    "MOVE_RENAME": {
+      "p0Truth": "OBSERVED",
+      "semantics": "MOVE_RENAME",
+      "provider": "notify_recursive_watcher"
+    },
+    "COPY": {
+      "p0Truth": "CORRELATED",
+      "semantics": "CORRELATED_TRANSFER",
+      "provider": "bounded_file_and_boundary_evidence"
+    },
+    "DELETE": {
+      "p0Truth": "OBSERVED",
+      "semantics": "UNKNOWN",
+      "provider": "notify_recursive_watcher"
+    },
+    "CLOSE": {
+      "p0Truth": "UNAVAILABLE",
+      "semantics": "UNKNOWN",
+      "provider": "REQUIRES_KERNEL_PROVIDER_DESIGN"
+    },
+    "INTERNET_ORIGIN": {
+      "p0Truth": "OBSERVED",
+      "semantics": "UNKNOWN",
+      "provider": "windows_zone_identifier_ads",
+      "statement": "Internet-origin metadata exists; this is not authoritative download proof."
+    },
+    "REMOVABLE_TRANSFER": {
+      "p0Truth": "CORRELATED",
+      "semantics": "CORRELATED_TRANSFER",
+      "provider": "authoritative_usb_inventory_plus_removable_volume_watcher"
+    }
+  },
+  "privacy": {
+    "defaultPathExposure": "HASHED_PATH",
+    "rawFileContentCollected": false,
+    "zoneUrlsCollected": false,
+    "clipboardContentCollected": false,
+    "keystrokesCollected": false,
+    "screenshotsCollected": false,
+    "cameraCollected": false,
+    "microphoneCollected": false
+  },
+  "correlation": {
+    "required": [
+      "reasons",
+      "sourceEvidenceIds",
+      "truthClass"
+    ],
+    "opaqueAiCausalityAllowed": false
+  }
+}

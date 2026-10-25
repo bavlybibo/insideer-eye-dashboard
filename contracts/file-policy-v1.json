@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "file-policy-v1",
+  "baseline": "snapshot-a2d4-p0-2026-10-16",
+  "truthBoundary": {
+    "fileCreate": "OBSERVED",
+    "fileModify": "OBSERVED_WRITE",
+    "fileOpen": "UNSUPPORTED_P0_PROVIDER",
+    "fileRename": "MOVE_RENAME",
+    "fileCopy": "CORRELATED_TRANSFER",
+    "browserDownloadCausality": "UNAVAILABLE",
+    "exactTransfer": "UNAVAILABLE",
+    "fileEventSessionAttribution": "NOT_RESOLVED",
+    "fileEventProcessAttribution": "NOT_RESOLVED"
+  },
+  "conditions": {
+    "sha256": "SUPPORTED_AUTHORITATIVE",
+    "file_identity": "SUPPORTED_AUTHORITATIVE",
+    "path_hash": "SUPPORTED_OBSERVED",
+    "motw_zone": "SUPPORTED_AUTHORITATIVE",
+    "extension": "SUPPORTED_OBSERVED",
+    "removable_destination": "SUPPORTED_CORRELATED",
+    "usb_device_identity": "SUPPORTED_CORRELATED",
+    "endpoint": "SUPPORTED_AUTHORITATIVE",
+    "file_open": "UNSUPPORTED",
+    "download_url": "UNSUPPORTED",
+    "exact_copy": "UNSUPPORTED",
+    "user_file_causality": "UNSUPPORTED",
+    "process_file_causality": "UNSUPPORTED"
+  },
+  "actions": {
+    "audit": "ENFORCEMENT_READY",
+    "alert": "ENFORCEMENT_READY_POLICY_QUEUE",
+    "block_hash": "CONDITION_AND_AGENT_POLICY_GATED",
+    "removable_read_only": "CONDITION_AND_AGENT_POLICY_GATED",
+    "quarantine": "UNAVAILABLE_FOR_AUTOMATIC_POLICY_WITHOUT_AUTHORIZED_RAW_PATH",
+    "deny_removable_storage": "UNAVAILABLE_AS_AUTOMATIC_FILE_POLICY_ACTION"
+  },
+  "safety": {
+    "arbitraryShell": false,
+    "genericScriptExecution": false,
+    "highImpactApprovalPreserved": true,
+    "operatorReasonRequired": true,
+    "optimisticRevision": true,
+    "idempotentMatchReceipt": true
+  }
+}
+

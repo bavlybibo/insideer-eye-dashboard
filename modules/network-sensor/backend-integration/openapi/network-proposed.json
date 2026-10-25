@@ -1,0 +1,251 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PROPOSED INSIDEER Network API v1 (network team handoff)",
+    "version": "0.1.0-proposed",
+    "description": "PROPOSED producer and consumer contracts for the independent network sensor domain. NOT current production authority; requires Contract Authority, IAM, and backend-owner approval. Mirrors api-reference/PROPOSED_NETWORK_API.md."
+  },
+  "paths": {
+    "/api/network/v1/sensors/register": {
+      "post": {
+        "summary": "Exchange one-time bootstrap for sensor identity/credential",
+        "operationId": "registerSensor",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SensorRegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Sensor registered in one exact scope" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "400": { "$ref": "#/components/responses/Malformed" }
+        }
+      }
+    },
+    "/api/network/v1/sensors/{sensorId}/heartbeat": {
+      "post": {
+        "summary": "Sensor health, sources, queue, capabilities, freshness",
+        "operationId": "sensorHeartbeat",
+        "parameters": [
+          { "name": "sensorId", "in": "path", "required": true, "schema": { "type": "string", "minLength": 8, "maxLength": 200 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SensorHeartbeatRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Heartbeat acknowledged; state carries the closed ten-value sensor health set" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/network/v1/observations/batch": {
+      "post": {
+        "summary": "Canonical observation batch with per-item disposition",
+        "operationId": "ingestObservationsBatch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NetworkObservationEnvelopeV1" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-item dispositions: accepted, duplicate, retryable failure, permanent rejection",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BatchIngestResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Malformed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "415": { "$ref": "#/components/responses/UnsupportedSchema" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/ProviderUnavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Unauthorized": {
+        "description": "Authentication failed",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NetworkApiError" } } }
+      },
+      "Forbidden": {
+        "description": "Scope mismatch or permission denied",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NetworkApiError" } } }
+      },
+      "Malformed": {
+        "description": "Malformed request",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NetworkApiError" } } }
+      },
+      "UnsupportedSchema": {
+        "description": "Unsupported schema version",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NetworkApiError" } } }
+      },
+      "RateLimited": {
+        "description": "Rate limited; retry with backoff",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NetworkApiError" } } }
+      },
+      "ProviderUnavailable": {
+        "description": "Provider temporarily unavailable; retryable",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NetworkApiError" } } }
+      }
+    },
+    "schemas": {
+      "NetworkApiError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "MALFORMED",
+                  "UNSUPPORTED_SCHEMA",
+                  "AUTHENTICATION_FAILED",
+                  "SCOPE_MISMATCH",
+                  "PERMISSION_DENIED",
+                  "DUPLICATE",
+                  "RATE_LIMITED",
+                  "PROVIDER_UNAVAILABLE",
+                  "RETRYABLE_STORAGE_FAILURE",
+                  "PERMANENT_REJECTION"
+                ]
+              },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      },
+      "NetworkListQuery": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer", "minimum": 1, "default": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 250, "default": 50 },
+          "sensorId": { "type": "string" },
+          "from": { "type": "string", "format": "date-time" },
+          "to": { "type": "string", "format": "date-time" },
+          "domain": { "type": "string" },
+          "sort": { "type": "string", "default": "observedAt:desc,observationId:asc" }
+        }
+      },
+      "NetworkObservationEnvelopeV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schemaVersion", "batchId", "sensorId", "scope", "generatedAt", "observations"],
+        "properties": {
+          "schemaVersion": { "const": "1.0" },
+          "batchId": { "type": "string", "minLength": 8, "maxLength": 200 },
+          "sensorId": { "type": "string", "minLength": 8, "maxLength": 200 },
+          "scope": { "$ref": "#/components/schemas/EntityScope" },
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "observations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": { "$ref": "#/components/schemas/CanonicalNetworkRecordV1" }
+          }
+        }
+      },
+      "CanonicalNetworkRecordV1": {
+        "type": "object",
+        "description": "Polymorphic canonical record tagged by recordType; strict closed schemas live in contracts/proposed/network-common-v1.schema.json",
+        "required": ["recordType"],
+        "properties": {
+          "recordType": { "enum": ["flow", "dns", "tls", "asset", "detection", "sensor_health", "correlation"] }
+        }
+      },
+      "EntityScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenantId", "organizationId", "environmentId"],
+        "properties": {
+          "tenantId": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "organizationId": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "environmentId": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "siteId": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "workspaceId": { "type": "string", "minLength": 1, "maxLength": 160 }
+        }
+      },
+      "SensorRegisterRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sensorId", "providerId", "capabilities"],
+        "properties": {
+          "sensorId": { "type": "string", "minLength": 8, "maxLength": 200 },
+          "providerId": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "capabilities": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 160 } },
+          "zeekVersion": { "type": "string", "maxLength": 80 },
+          "sensorVersion": { "type": "string", "maxLength": 80 }
+        }
+      },
+      "SensorHeartbeatRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["runtimeState", "queueDepth", "droppedRecords"],
+        "properties": {
+          "runtimeState": {
+            "type": "string",
+            "enum": ["starting", "active", "degraded", "error", "disabled", "not_configured", "authentication_failed", "permission_missing", "rate_limited", "offline"]
+          },
+          "queueDepth": { "type": "integer", "minimum": 0 },
+          "droppedRecords": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "BatchIngestResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["batchId", "dispositions", "counts"],
+        "properties": {
+          "batchId": { "type": "string" },
+          "dispositions": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["observationId", "disposition"],
+              "properties": {
+                "observationId": { "type": "string" },
+                "disposition": { "enum": ["accepted", "duplicate", "retryable_failure", "permanent_rejection"] },
+                "code": { "type": "string" },
+                "detail": { "type": "string" }
+              }
+            }
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["accepted", "duplicate", "retryable_failure", "permanent_rejection"],
+            "properties": {
+              "accepted": { "type": "integer", "minimum": 0 },
+              "duplicate": { "type": "integer", "minimum": 0 },
+              "retryable_failure": { "type": "integer", "minimum": 0 },
+              "permanent_rejection": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

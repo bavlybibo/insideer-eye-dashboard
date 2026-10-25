@@ -1,0 +1,145 @@
+{
+  "evidence_version": "1.2.0",
+  "evidence_date": "2026-10-01",
+  "state": "PASS",
+  "implementation_state": "TARGET_ENFORCEMENT_READY",
+  "enforcement_state": "TARGET_READY",
+  "closure": {
+    "authorization_mode_default": "legacy",
+    "target_mode_available": true,
+    "target_mode_enabled": false,
+    "compatibility_veto_enabled": true,
+    "legacy_parity_count": 1440,
+    "qualification_principal_parity_count": 2304,
+    "active_principal_parity_count": 288,
+    "target_allow_differences": 0,
+    "target_deny_differences": 0,
+    "route_coverage": {
+      "protected_server_entry_points": 215,
+      "covered": 215,
+      "gaps": 0,
+      "pages": 39,
+      "api_method_handlers": 176,
+      "api_route_files": 138,
+      "status": "PASS"
+    },
+    "oidc_verifier_status": "PASS",
+    "rls_status": "PASS",
+    "session_invalidation_status": "PASS",
+    "postgresql_qualification_status": "PASS",
+    "migration_044_clean_install": "PASS",
+    "migration_044_upgrade": "PASS"
+  },
+  "runtime": {
+    "default_authority": "LEGACY",
+    "qualified_modes": ["SHADOW", "TARGET_COMPATIBILITY"],
+    "target_mode_available": true,
+    "target_enabled_by_default": false,
+    "compatibility_veto": "TARGET_ALLOW_AND_LEGACY_DENY_IS_DENY"
+  },
+  "blocking_conditions": [],
+  "closed_conditions": [
+    {
+      "id": "OIDC_MATURE_LIBRARY_FAIL",
+      "status": "PASS",
+      "reason": "The runtime adapter uses exact-pinned jose 6.2.12 and the adversarial verifier matrix passes."
+    }
+  ],
+  "database": {
+    "engine": "PostgreSQL 16.14",
+    "qualification_database": "insideer_eye_iam_b1_test_20260928",
+    "active_population_clone": "insideer_eye_iam_b1_active_test_20260928",
+    "isolated": true,
+    "development_database_modified": false,
+    "migrations": {
+      "first": 1,
+      "last": 44,
+      "status": "PASS",
+      "clean_install": {
+        "database": "insideer_eye_iam_b1_clean_test_20261001",
+        "path": "001_TO_044",
+        "status": "PASS"
+      },
+      "upgrade": {
+        "database": "insideer_eye_iam_b1_upgrade_test_20261001",
+        "path": "043_TO_044",
+        "existing_receipt_readable": true,
+        "forbidden_context_rejected": true,
+        "status": "PASS"
+      }
+    },
+    "backfill": {
+      "status": "PASS",
+      "persisted_principals": 9,
+      "persisted_human_and_break_glass_principals": 8,
+      "persisted_service_principals": 1,
+      "external_groups": 1,
+      "tenants": 1,
+      "environments": 3,
+      "permissions_per_tenant": 96,
+      "roles_per_tenant": 12,
+      "active_clone_principals": 1,
+      "active_clone_sessions_bound": 5,
+      "issues": 0
+    }
+  },
+  "parity": {
+    "legacy_role_comparisons": 1440,
+    "qualification_principal_comparisons": 2304,
+    "development_active_principal_comparisons": 288,
+    "development_active_principals": 1,
+    "development_active_scopes": 3,
+    "allow_expansions": 0,
+    "deny_regressions": 0,
+    "unexplained_differences": 0,
+    "status": "PASS"
+  },
+  "controls": {
+    "protected_pages": { "expected": 39, "qualified": 39, "status": "PASS" },
+    "protected_api_handlers": { "expected": 176, "qualified": 176, "route_files": 138, "status": "PASS" },
+    "target_server_boundary_truth_table": "PASS",
+    "row_level_security": "PASS",
+    "decision_receipts": "PASS",
+    "session_authority_invalidation": "PASS",
+    "bounded_authority_races": "PASS",
+    "oidc_authority_isolation": "PASS",
+    "oidc_mature_verifier": "PASS",
+    "oidc_adversarial_matrix": "PASS",
+    "scim_boundary": "PASS",
+    "break_glass_boundary": "PASS",
+    "service_principal_boundary": "PASS",
+    "domain_policy_non_bypass": "PASS",
+    "target_compatibility_veto": "PASS",
+    "agent_h13_boundary": "PASS"
+  },
+  "validation": {
+    "runtime": "Node.js 22.16.0 / npm 10.9.2",
+    "next_version": "16.3.8",
+    "typecheck": "PASS",
+    "iam_b_focused_unit_tests": "25/25 PASS",
+    "iam_b_focused_integration_tests": "11/11 PASS",
+    "full_unit_tests": "208/208 PASS",
+    "full_postgresql_integration_tests": "42/42 PASS",
+    "verify_quality": "PASS",
+    "production_build": "127/127 static pages PASS",
+    "docker_build": {
+      "status": "PASS",
+      "tag": "insideer-eye-dashboard:iam-b1-target-ready-20261001",
+      "image_id": "sha256:0746c5f145928de273249b0f7d77b6a24055c1ea8ea2edbe2a8836e192c15875",
+      "repo_digest": "insideer-eye-dashboard@sha256:0746c5f145928de273249b0f7d77b6a24055c1ea8ea2edbe2a8836e192c15875",
+      "size_bytes": 234948838
+    },
+    "npm_audit": "0 vulnerabilities",
+    "lockfile_sha256": "6af66802de4177d89fd2ed705b93f69a04b2e089e78c5fa58c0bf08b3a48c0f8",
+    "iam_b_implementation_audit": "PASS",
+    "iam_a_architecture_audit": "PASS",
+    "oidc_verifier_audit": "PASS",
+    "migration_044_clean_install": "PASS",
+    "migration_044_upgrade": "PASS",
+    "target_server_boundary": "PASS",
+    "route_inventory": "215/215 PASS"
+  },
+  "security_semantics_preserved": true,
+  "iam_b_closed": true,
+  "ready_for_iam_c": true
+}

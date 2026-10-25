@@ -1,0 +1,72 @@
+{
+  "moduleId": "insideer.network",
+  "contractVersion": "1.0-proposed",
+  "status": "PROPOSED_DO_NOT_INSTALL",
+  "provider": "independent_network_sensor",
+  "evidenceClasses": {
+    "sensor": "DETERMINISTIC_BEHAVIORAL (fixture/replay); NETWORK_LIVE requires lab qualification; EXACT_PACKAGE requires sealed artifact + SBOM + immutable manifest",
+    "implementedNotLive": "IMPLEMENTED != EXPOSED != LIVE_PROVEN"
+  },
+  "capabilities": [
+    {
+      "id": "network.sensor.health.v1",
+      "description": "Truthful sensor health with the closed ten-state set; active requires source-record AND successful-ingest evidence inside the freshness window.",
+      "implementedBy": "sensor-source/crates/insideer-network-sensor/src/runtime/health.rs",
+      "testedBy": "runtime::health tests (ten-state closed set, evidence gating)"
+    },
+    {
+      "id": "network.ingest.flow.v1",
+      "description": "Zeek conn.log -> canonical NetworkFlowV1 with deterministic SHA-256 flowId/observationId.",
+      "implementedBy": "src/adapters/zeek.rs (ZeekConnAdapter)",
+      "testedBy": "adapters::zeek tests + tests/contract_schemas.rs against the PROPOSED JSON Schema"
+    },
+    {
+      "id": "network.ingest.dns.v1",
+      "description": "Zeek dns.log -> canonical DNSObservationV1 (query/answer metadata only; no packet payloads).",
+      "implementedBy": "src/adapters/zeek.rs (ZeekDnsAdapter)",
+      "testedBy": "adapters::zeek tests + contract schema tests"
+    },
+    {
+      "id": "network.ingest.tls_metadata.v1",
+      "description": "Zeek ssl.log -> canonical TLSObservationV1 (SNI/cert metadata only; no decryption).",
+      "implementedBy": "src/adapters/zeek.rs (ZeekSslAdapter)",
+      "testedBy": "adapters::zeek tests + contract schema tests"
+    },
+    {
+      "id": "network.asset_discovery.v1",
+      "description": "Passive asset discovery with separate IP/MAC/hostname claims and conservative merge (verified > stable_observed > provisional > ambiguous).",
+      "implementedBy": "src/assets.rs",
+      "testedBy": "assets tests (MAC-verified, IP-provisional time-bounded, conflicting-MAC ambiguous)"
+    },
+    {
+      "id": "network.detection.basic.v1",
+      "description": "Four deterministic rules (NET-RARE-DEST-001/T1041, NET-SCAN-001/T1046, NET-DNS-BURST-001/T1071.004, NET-BEACON-001/T1071) with exact evidence IDs, completeness, and allowlist/warm-up as explicit suppression outcomes.",
+      "implementedBy": "src/detection/{rare_destination,scan,dns_burst,beacon}.rs",
+      "testedBy": "tests/detections.rs — positive, boundary, negative, allowlist, and warm-up fixtures"
+    },
+    {
+      "id": "network.query.v1",
+      "description": "Scoped consumer queries with stable sort (event time desc, canonical id asc), pageSize 1-250, and provider/freshness truth labels.",
+      "implementedBy": "backend-integration/src/api.ts + src/repository.ts",
+      "testedBy": "backend-integration tests/integration/ingest.test.ts (pagination, scope binding)"
+    },
+    {
+      "id": "network.workspace",
+      "description": "Exposed only when the module is registered, network.query.v1 is available, health is configured, and IAM grants network.view. Capabilities are never inferred from module version.",
+      "implementedBy": "not installable in v0.1 (requires approval + registration); contract documented in contracts-proposed/network-module-manifest.proposed.json",
+      "testedBy": "NOT APPLICABLE in v0.1 (approval-gated)"
+    }
+  ],
+  "optionalEnrichment": {
+    "id": "network.endpoint.correlate",
+    "description": "Optional NetworkEndpointCorrelationV1 with explicit method/window/confidence/state. Network records stay valid without it; temporal correlation is never causation.",
+    "implementedBy": "sensor-source/crates/insideer-network-sensor/src/correlation.rs",
+    "testedBy": "correlation tests (provider_verified, correlated, no-overlap, ambiguous)"
+  },
+  "approvalRequiredFrom": [
+    "Contract Authority",
+    "IAM owner",
+    "Dashboard backend owner",
+    "Detection/Evidence owner"
+  ]
+}

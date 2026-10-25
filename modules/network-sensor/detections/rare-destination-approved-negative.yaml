@@ -1,0 +1,10 @@
+# Negative control: same shape, but 198.51.100.20 is on the approved
+# destination allowlist -> explicit suppression (approved_destination), not a
+# detection, and not a silent drop.
+start_epoch: 1768472430.0
+flows:
+  - source: 192.0.2.10
+    destination: 198.51.100.20
+    destination_port: 443
+    count: 4
+    interval_seconds: 120.0

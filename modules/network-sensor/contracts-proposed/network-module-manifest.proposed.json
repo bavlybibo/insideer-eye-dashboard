@@ -1,0 +1,35 @@
+{
+  "status": "PROPOSED_DO_NOT_INSTALL",
+  "moduleId": "network-center",
+  "contractVersion": "1.0-proposed",
+  "provider": "independent_network_sensor",
+  "capabilities": [
+    "network.workspace",
+    "network.entity-extension",
+    "network.sensor.health",
+    "network.flow.ingest",
+    "network.dns.ingest",
+    "network.tls.ingest",
+    "network.asset.observe",
+    "network.detection.emit",
+    "network.endpoint.correlate"
+  ],
+  "requiredPermissions": [
+    "network.view",
+    "network.connection.view",
+    "network.evidence.view",
+    "network.sensor.view"
+  ],
+  "mutatingPermissions": [
+    "network.investigation.manage",
+    "network.action.execute",
+    "network.sensor.manage"
+  ],
+  "truthBoundary": "Independent network observations never imply endpoint identity unless an explicit correlation record carries its method, confidence, evidence, and time window.",
+  "approvalRequiredFrom": [
+    "Contract Authority",
+    "IAM owner",
+    "Dashboard backend owner",
+    "Detection/Evidence owner"
+  ]
+}

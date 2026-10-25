@@ -1,0 +1,5 @@
+{
+  "status": "BLOCKED",
+  "evidenceClass": "INTEGRATION",
+  "reason": "No PostgreSQL/Docker/Podman/psql present; SQLite/mock substitution prohibited."
+}

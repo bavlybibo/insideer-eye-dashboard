@@ -1,0 +1,55 @@
+PASS  Contract Authority advanced to 1.3
+PASS  P2.1 authority snapshot is named
+PASS  Authority manifest is bound to expected bundle
+PASS  Connected contract is in authority artifacts
+PASS  Delta is preferred transport
+PASS  Legacy wait remains fallback
+PASS  Cursor is monotonic pointer
+PASS  Heartbeat receipt protocol is authority bound
+PASS  Correlation protocol is stable-operation-id-v1
+PASS  Full isolation dimensions are declared
+PASS  Dashboard contract mirrors Authority 1.3
+PASS  Dashboard advertises delta with legacy fallback
+PASS  Current Agent baseline advertises RC15 connected semantics
+PASS  Previous Agents retain legacy support compatibility
+PASS  Runtime constants pin Authority 1.3
+PASS  Runtime constants pin authority bundle hash
+PASS  Runtime constants name both transports
+PASS  Delta type carries authority binding
+PASS  Delta type carries upserts and removals
+PASS  Strict receipt schema binds heartbeat and correlation
+PASS  Strict delta schema rejects unknown envelope fields
+PASS  Malformed cursor requires snapshot
+PASS  Zero cursor requires initial snapshot
+PASS  Future cursor requires snapshot
+PASS  Expired cursor requires snapshot
+PASS  Poll cadence is adaptively bounded
+PASS  Support route negotiates delta header
+PASS  Support route preserves snapshot/legacy path
+PASS  Support route echoes correlation and request IDs
+PASS  Request helper exposes independent Request ID
+PASS  Heartbeat route validates authority receipt
+PASS  Heartbeat route emits receipt protocol header
+PASS  Heartbeat receipt binds current authority
+PASS  Heartbeat receipt binds logical correlation
+PASS  Heartbeat duplicate path also returns receipt
+PASS  Support sync is isolated from mutation service
+PASS  Snapshot queries use full authenticated scope
+PASS  Delta read computes bounds and changes together
+PASS  Delta source hydration is full-scope
+PASS  Delta compacts to latest entity change
+PASS  Delta response carries stable correlation
+PASS  Read path does not prune as a side effect
+PASS  Retention pruning is bounded and SKIP LOCKED
+PASS  Migration creates monotonic identity pointer
+PASS  Migration stores pointer metadata, not support payload
+PASS  Migration defaults change retention to seven days
+PASS  Migration enables FORCE RLS
+PASS  Migration indexes full scope + Agent + sequence
+PASS  Migration emits ticket/message/session pointers
+PASS  Realtime lookup hardening uses full scope
+PASS  contracts/agent/heartbeat-authority-receipt.response.json is canonical pretty JSON
+PASS  contracts/agent/support-delta.response.json is canonical pretty JSON
+PASS  Authority manifest entries have correct file hashes
+
+53/53 P2.1 Connected Experience checks passed.

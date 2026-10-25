@@ -1,0 +1,14 @@
+# Pinned Zeek replay environment. The replay adapter refuses any other image.
+# Verified in this qualification environment on 2026-10-23.
+image: zeek/zeek:6.0
+image_id: sha256:bf8acc960a3e71c20cdc9fb7d565f1d21f794a8cec4a42d51d9186e9010498f4
+repo_digest: zeek/zeek@sha256:0e2627b9cdad9a3c6f130f67693f79da822cfff61d7c995b575d104454f0f070
+zeek_version: 6.0.4
+replay_command: >-
+  docker run --rm -v "<pcap-dir>:/data" -w /data zeek/zeek:6.0
+  zeek -C -r /data/capture.pcap -e "redef LogAscii::use_json=T;"
+notes: >-
+  -C disables checksum validation for synthetic captures (zero checksums by
+  design). LogAscii::use_json emits the JSON logs the adapters consume. The
+  replay adapter replaces Zeek's random per-run UIDs with content-derived
+  surrogates so two clean replays are byte-identical.

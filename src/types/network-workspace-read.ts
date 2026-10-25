@@ -1,0 +1,42 @@
+import type { EntityScope } from "@/types/tenancy";
+import type { NetworkSourceClass } from "@/types/network-sensor";
+
+export type WorkspaceRecordKind = "endpoint" | "flow" | "dns" | "tls" | "asset" | "sensor_health" | "correlation" | "detection";
+export type WorkspaceProviderState = "AVAILABLE" | "DISABLED" | "NOT_CONFIGURED" | "NO_DATA" | "UNAVAILABLE" | "DEGRADED" | "LOADING" | "RESTRICTED";
+export type WorkspaceFact = { label: string; value: string };
+export type NetworkWorkspaceRecord = {
+  key: string;
+  sourceClass: NetworkSourceClass;
+  kind: WorkspaceRecordKind;
+  endpointState?: "connection" | "listener";
+  observationId: string;
+  originalObservationId: string;
+  providerId: string;
+  sensorId?: string;
+  agentId?: string;
+  observedAt: string;
+  receivedAt?: string;
+  freshness: "FRESH" | "STALE" | "UNKNOWN";
+  truthState: string;
+  completeness: string;
+  title: string;
+  summary: string;
+  facts: WorkspaceFact[];
+  evidenceIds: string[];
+  evidenceState: "AVAILABLE" | "PARTIAL" | "UNAVAILABLE" | "NOT_APPLICABLE";
+  relatedObservationIds: string[];
+  relatedObservationKeys: string[];
+  pivot?: { label: string; href: string };
+  health?: { connected: boolean; sourceState: string; providerState: string; healthy: boolean; queuePressure: boolean; lossRecorded: boolean; sourceFresh: boolean };
+};
+export type WorkspaceProvider = { sourceClass: NetworkSourceClass; state: WorkspaceProviderState; rejected: number };
+export type NetworkWorkspaceReadModel = {
+  scope: EntityScope;
+  generatedAt: string;
+  records: NetworkWorkspaceRecord[];
+  providers: WorkspaceProvider[];
+  visibility: "AGENT_DERIVED_ONLY" | "NO_NETWORK_VISIBILITY" | "MIXED_PROVIDERS" | "NETWORK_SENSOR_ONLY";
+  sensorState: "NO_NETWORK_SENSOR_CONFIGURED" | "NETWORK_SENSOR_DISABLED" | "NETWORK_SENSOR_NO_DATA" | "NETWORK_SENSOR_STALE" | "NETWORK_SENSOR_DEGRADED" | "NETWORK_SENSOR_AVAILABLE" | "NETWORK_SENSOR_UNAVAILABLE" | "NETWORK_SENSOR_RESTRICTED" | "NETWORK_SENSOR_LOADING";
+  alertPromotion: "DISABLED";
+};
+export type NetworkWorkspaceAccess = { connections: boolean; sensors: boolean; evidence: boolean };

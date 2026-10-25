@@ -1,0 +1,9 @@
+# Negative control: same scan from the approved scanner identity
+# (approved_scanners: ["192.0.2.200"]).
+start_epoch: 1768472430.0
+flows:
+  - source: 192.0.2.200
+    destination: 198.51.100.20
+    destination_port: 1024
+    count: 20
+    interval_seconds: 1.0

@@ -1,0 +1,437 @@
+{
+  "schemaVersion": "5.0",
+  "generatedAt": "2026-09-15T19:48:31.411Z",
+  "candidate": {
+    "packageJsonSha256": "c6382607b62e01ba0f4df213a3485abdb5995be4c1c588b8a89570bdfa621f47",
+    "packageLockSha256": null,
+    "node": "22.16.0",
+    "npm": "10.9.2",
+    "next": "16.3.5"
+  },
+  "counts": {
+    "STATIC": {
+      "pass": 21,
+      "fail": 2,
+      "blocked": 0,
+      "not-run": 0
+    },
+    "INTEGRATION": {
+      "pass": 0,
+      "fail": 0,
+      "blocked": 2,
+      "not-run": 0
+    },
+    "TARGET-COMPILE": {
+      "pass": 0,
+      "fail": 0,
+      "blocked": 1,
+      "not-run": 0
+    },
+    "NATIVE": {
+      "pass": 0,
+      "fail": 0,
+      "blocked": 2,
+      "not-run": 0
+    },
+    "SOAK": {
+      "pass": 0,
+      "fail": 0,
+      "blocked": 1,
+      "not-run": 0
+    }
+  },
+  "controls": [
+    {
+      "control": "BUILD-LOCKFILE",
+      "component": "dashboard",
+      "status": "fail",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [],
+      "notes": [
+        "A clean npm ci cannot be qualified without a genuine committed lockfile."
+      ],
+      "timestamp": "2026-09-15T19:48:31.379Z"
+    },
+    {
+      "control": "NEXT-SECURITY-BASELINE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "package.json next=16.3.5"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.379Z"
+    },
+    {
+      "control": "PINNED-NODE-NPM-TOOLCHAIN",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "package.json"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.379Z"
+    },
+    {
+      "control": "DB-AUTHORITY-REMEDIATION-LEASE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/repositories/postgres-insider-risk/db-lease-coordinator.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.379Z"
+    },
+    {
+      "control": "DB-AUTHORITY-COMMAND-DELIVERY",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/repositories/postgres-agent/command-store.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.380Z"
+    },
+    {
+      "control": "DB-AUTHORITY-SYSTEM-WIDE-SCHEDULING",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/repositories/postgres-insider-risk/db-clock.ts",
+        "src/services/data-fabric/sync.ts",
+        "src/services/data-fabric/connectors.ts",
+        "src/services/soc/scheduled-hunt.service.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.380Z"
+    },
+    {
+      "control": "BOUNDED-REQUEST-BODIES",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/api/bounded-body.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.398Z"
+    },
+    {
+      "control": "BOUNDED-RATE-LIMITER",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/security/bounded-rate-limiter.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.398Z"
+    },
+    {
+      "control": "TRUSTED-CLIENT-IP-POLICY",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/security/client-address.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.398Z"
+    },
+    {
+      "control": "SCOPED-PROVIDER-IDENTITY",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/services/remediation/provider-auth.ts",
+        "database/migrations/036_qualification_recovery_leases.sql"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.398Z"
+    },
+    {
+      "control": "PROVIDER-IDENTITY-RUNTIME-ISOLATION",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "database/runtime-role-grants.sql",
+        "database/migrations/036_qualification_recovery_leases.sql"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.398Z"
+    },
+    {
+      "control": "PROVIDER-CREDENTIAL-ROTATION-REVOCATION",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/services/remediation/provider-identity-lifecycle.ts",
+        "src/services/remediation/provider-auth.ts",
+        "database/migrations/037_provider_credential_lifecycle.sql",
+        "database/provider-admin-role-grants.sql"
+      ],
+      "notes": [
+        "PostgreSQL execution evidence is tracked separately."
+      ],
+      "timestamp": "2026-09-15T19:48:31.398Z"
+    },
+    {
+      "control": "OIDC-MATURE-LIBRARY",
+      "component": "dashboard",
+      "status": "fail",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/auth/oidc-token.ts"
+      ],
+      "notes": [
+        "Custom verifier remains isolated behind the auth adapter because dependency resolution is unavailable in this environment."
+      ],
+      "timestamp": "2026-09-15T19:48:31.398Z"
+    },
+    {
+      "control": "STRICT-CSP",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/proxy.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "TRUSTED-MTLS-INGRESS-BOUNDARY-SOURCE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/security/trusted-proxy-core.ts",
+        "src/lib/security/trusted-proxy.ts",
+        "src/config/runtime.ts",
+        "scripts/check-production-config.mjs",
+        "tests/unit/trusted-proxy-device-boundary.test.mjs"
+      ],
+      "notes": [
+        "This validates application-side fail-closed policy only; network isolation/header stripping requires integration evidence."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "TRUSTED-PROXY-SECRET-ROTATION",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/security/trusted-proxy-core.ts",
+        "src/lib/security/trusted-proxy.ts",
+        "src/config/runtime.ts",
+        "tests/unit/trusted-proxy-device-boundary.test.mjs"
+      ],
+      "notes": [
+        "Exactly one previous hop secret may overlap until an explicit expiry; the current secret remains mandatory."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "SECURITY-ENV-KEYS-NON-DUPLICATED",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        ".env.example",
+        ".env.production.example",
+        "deployment/runtime.env.example"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "DEVICE-MTLS-LIFECYCLE-SOURCE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/agents/auth.ts",
+        "src/lib/agents/device-identity.ts",
+        "src/lib/agents/device-identity-core.ts",
+        "src/services/agent-control-plane/device-identity-lifecycle.ts",
+        "database/migrations/038_agent_device_mtls_identity.sql"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "DEVICE-MTLS-NO-SILENT-BEARER-FALLBACK",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/agents/auth.ts"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "DEVICE-MTLS-CLAIMS-NON-AUTHORITY",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/agents/device-identity.ts",
+        "tests/unit/trusted-proxy-device-boundary.test.mjs"
+      ],
+      "notes": [],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "DEVICE-MTLS-SERIAL-CROSS-CHECK",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/lib/agents/device-identity-core.ts",
+        "tests/unit/device-identity.test.mjs"
+      ],
+      "notes": [
+        "Fingerprint remains the canonical lookup identity; a stored serial becomes a mandatory peer cross-check."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "FLEET-RUNTIME-AUTH-POSTURE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "src/services/agent-control-plane/fleet.service.ts",
+        "SECURITY_POSTURE_CONTRACT.json"
+      ],
+      "notes": [
+        "Fleet readiness reports the configured auth mode and leaves real mTLS ingress evidence integration-blocked."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "DEVICE-MTLS-INGRESS-HANDSHAKE",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "INTEGRATION",
+      "environment": "external-qualification-required",
+      "evidence": [
+        "MTLS_INGRESS_DEPLOYMENT.md"
+      ],
+      "notes": [
+        "Requires a real CA/ingress, external-header stripping, restricted network hop and certificate handshake/revocation tests."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "POSTGRES-FAILURE-INJECTION",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "INTEGRATION",
+      "environment": "external-qualification-required",
+      "evidence": [
+        "tests/integration/qualification-remediation-provider-leases.test.mjs",
+        "scripts/qualification/run-postgres-qualification.sh"
+      ],
+      "notes": [
+        "Requires a migrated real PostgreSQL test database."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "SESSION-BRIDGE-SOURCE-ARCHITECTURE",
+      "component": "dashboard",
+      "status": "pass",
+      "evidenceClass": "STATIC",
+      "environment": "source-tree",
+      "evidence": [
+        "SECURITY_POSTURE_CONTRACT.json"
+      ],
+      "notes": [
+        "Pass 5 contract records SYSTEM-launched one-action bridge provenance; target compile/native evidence remains separate."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "SESSION-BRIDGE-TARGET-COMPILE",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "TARGET-COMPILE",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "No trusted Rust toolchain/Windows target is available here."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "SESSION-BRIDGE-NATIVE-MATRIX",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "NATIVE",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "Requires native Windows console/RDP/multi-session adversarial execution."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "WINDOWS-NATIVE-LIFECYCLE",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "NATIVE",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "Requires clean Windows qualification host."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    },
+    {
+      "control": "AGENT-SOAK-24-72H",
+      "component": "dashboard",
+      "status": "blocked",
+      "evidenceClass": "SOAK",
+      "environment": "external-qualification-required",
+      "evidence": [],
+      "notes": [
+        "Requires installed Windows endpoint and extended runtime."
+      ],
+      "timestamp": "2026-09-15T19:48:31.411Z"
+    }
+  ],
+  "verdict": "NOT QUALIFIED"
+}

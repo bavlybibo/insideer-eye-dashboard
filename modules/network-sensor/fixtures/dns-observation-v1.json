@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "recordType": "dns",
+  "observationId": "network-observation_dns_fixture_0001",
+  "sensorId": "sensor_fixture_01",
+  "scope": {
+    "tenantId": "tenant_fixture",
+    "organizationId": "organization_fixture",
+    "environmentId": "environment_fixture",
+    "siteId": "site_fixture"
+  },
+  "sourceType": "zeek",
+  "sourceRecordId": "CFixture00000001:4242",
+  "observedAt": "2026-01-15T10:20:30.225Z",
+  "ingestedAt": "2026-01-15T10:20:31.000Z",
+  "truthState": "simulated",
+  "provenance": "network_observed",
+  "quality": {
+    "providerId": "zeek.dns",
+    "providerState": "active",
+    "collectionMode": "native_event",
+    "coverage": "partial",
+    "coverageScope": "configured_capture_interfaces",
+    "lossCounter": 0,
+    "restartCounter": 0,
+    "observedAt": "2026-01-15T10:20:30.225Z"
+  },
+  "queryId": "dns-query-fixture-4242",
+  "client": { "ip": "192.0.2.10", "port": 53000 },
+  "resolver": { "ip": "192.0.2.53", "port": 53 },
+  "queryName": "service.example.test",
+  "queryType": "A",
+  "responseCode": "NOERROR",
+  "answers": ["198.51.100.20"],
+  "authoritative": false
+}

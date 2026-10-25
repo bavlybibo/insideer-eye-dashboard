@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://insideer.example.test/contracts/network-common-v1.schema.json",
+  "title": "PROPOSED INSIDEER Network Contracts v1",
+  "$defs": {
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenantId", "organizationId", "environmentId"],
+      "properties": {
+        "tenantId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "environmentId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "siteId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 160 }
+      }
+    },
+    "Quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerId", "providerState", "collectionMode", "coverage", "coverageScope", "lossCounter", "restartCounter", "observedAt"],
+      "properties": {
+        "providerId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "providerState": { "enum": ["starting", "active", "degraded", "error", "disabled", "offline"] },
+        "collectionMode": { "enum": ["native_event", "flow_export", "replay", "polling_metadata", "simulated", "unavailable"] },
+        "coverage": { "enum": ["full", "partial", "unavailable", "unknown"] },
+        "coverageScope": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "lossCounter": { "type": "integer", "minimum": 0 },
+        "restartCounter": { "type": "integer", "minimum": 0 },
+        "observedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ip", "port"],
+      "properties": {
+        "ip": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "mac": { "type": "string", "maxLength": 32 },
+        "hostname": { "type": "string", "maxLength": 253 },
+        "zone": { "type": "string", "maxLength": 160 }
+      }
+    },
+    "Base": {
+      "type": "object",
+      "required": ["schemaVersion", "recordType", "observationId", "sensorId", "scope", "sourceType", "sourceRecordId", "observedAt", "ingestedAt", "truthState", "provenance", "quality"],
+      "properties": {
+        "schemaVersion": { "const": "1.0" },
+        "recordType": { "enum": ["flow", "dns", "tls", "asset", "detection", "sensor_health", "correlation"] },
+        "observationId": { "type": "string", "minLength": 8, "maxLength": 200 },
+        "sensorId": { "type": "string", "minLength": 8, "maxLength": 200 },
+        "scope": { "$ref": "#/$defs/Scope" },
+        "sourceType": { "enum": ["zeek", "ipfix", "pcap_replay", "synthetic"] },
+        "sourceRecordId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "ingestedAt": { "type": "string", "format": "date-time" },
+        "truthState": { "enum": ["provider_observed", "simulated", "delayed", "partial"] },
+        "provenance": { "enum": ["network_observed", "endpoint_observed", "correlated", "provider_verified", "inferred", "unknown"] },
+        "quality": { "$ref": "#/$defs/Quality" }
+      }
+    },
+    "NetworkFlowV1": {
+      "allOf": [
+        { "$ref": "#/$defs/Base" },
+        {
+          "type": "object",
+          "required": ["flowId", "source", "destination", "protocol", "direction", "firstSeen", "lastSeen", "bytesSourceToDestination", "bytesDestinationToSource", "packetsSourceToDestination", "packetsDestinationToSource"],
+          "properties": {
+            "recordType": { "const": "flow" },
+            "flowId": { "type": "string", "minLength": 8, "maxLength": 200 },
+            "source": { "$ref": "#/$defs/Endpoint" },
+            "destination": { "$ref": "#/$defs/Endpoint" },
+            "protocol": { "enum": ["tcp", "udp", "icmp", "other"] },
+            "applicationProtocol": { "type": "string", "maxLength": 80 },
+            "direction": { "enum": ["inbound", "outbound", "lateral", "unknown"] },
+            "firstSeen": { "type": "string", "format": "date-time" },
+            "lastSeen": { "type": "string", "format": "date-time" },
+            "durationMilliseconds": { "type": "integer", "minimum": 0 },
+            "bytesSourceToDestination": { "type": "integer", "minimum": 0 },
+            "bytesDestinationToSource": { "type": "integer", "minimum": 0 },
+            "packetsSourceToDestination": { "type": "integer", "minimum": 0 },
+            "packetsDestinationToSource": { "type": "integer", "minimum": 0 },
+            "connectionState": { "type": "string", "maxLength": 80 }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "DNSObservationV1": {
+      "allOf": [
+        { "$ref": "#/$defs/Base" },
+        {
+          "type": "object",
+          "required": ["queryId", "client", "resolver", "queryName", "queryType", "responseCode", "answers", "authoritative"],
+          "properties": {
+            "recordType": { "const": "dns" },
+            "queryId": { "type": "string", "maxLength": 200 },
+            "client": { "$ref": "#/$defs/Endpoint" },
+            "resolver": { "$ref": "#/$defs/Endpoint" },
+            "queryName": { "type": "string", "minLength": 1, "maxLength": 253 },
+            "queryType": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "responseCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "answers": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 512 } },
+            "authoritative": { "type": "boolean" },
+            "latencyMilliseconds": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "TLSObservationV1": {
+      "allOf": [
+        { "$ref": "#/$defs/Base" },
+        {
+          "type": "object",
+          "required": ["tlsId", "client", "server", "version", "established"],
+          "properties": {
+            "recordType": { "const": "tls" },
+            "tlsId": { "type": "string", "maxLength": 200 },
+            "client": { "$ref": "#/$defs/Endpoint" },
+            "server": { "$ref": "#/$defs/Endpoint" },
+            "version": { "type": "string", "maxLength": 40 },
+            "serverName": { "type": "string", "maxLength": 253 },
+            "cipher": { "type": "string", "maxLength": 120 },
+            "certificateSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "certificateSubject": { "type": "string", "maxLength": 512 },
+            "certificateIssuer": { "type": "string", "maxLength": 512 },
+            "certificateNotBefore": { "type": "string", "format": "date-time" },
+            "certificateNotAfter": { "type": "string", "format": "date-time" },
+            "established": { "type": "boolean" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NetworkAssetV1": {
+      "allOf": [
+        { "$ref": "#/$defs/Base" },
+        {
+          "type": "object",
+          "required": ["assetId", "identityState", "classification", "classificationConfidence", "firstSeen", "lastSeen", "ipAddresses", "macAddresses", "hostnames", "observedServices", "protocols", "relatedEndpointState"],
+          "properties": {
+            "recordType": { "const": "asset" },
+            "assetId": { "type": "string", "maxLength": 200 },
+            "identityState": { "enum": ["verified", "stable_observed", "provisional", "ambiguous"] },
+            "classification": { "enum": ["workstation", "server", "gateway", "printer", "unknown"] },
+            "classificationConfidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "firstSeen": { "type": "string", "format": "date-time" },
+            "lastSeen": { "type": "string", "format": "date-time" },
+            "ipAddresses": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 64 } },
+            "macAddresses": { "type": "array", "maxItems": 16, "items": { "type": "string", "maxLength": 32 } },
+            "hostnames": { "type": "array", "maxItems": 32, "items": { "type": "string", "maxLength": 253 } },
+            "observedServices": { "type": "array", "maxItems": 128, "items": { "type": "string", "maxLength": 120 } },
+            "protocols": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 40 } },
+            "relatedEndpointId": { "type": "string", "maxLength": 200 },
+            "relatedEndpointState": { "enum": ["provider_verified", "correlated", "inferred", "unknown"] }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NetworkDetectionV1": {
+      "allOf": [
+        { "$ref": "#/$defs/Base" },
+        {
+          "type": "object",
+          "required": ["detectionId", "ruleId", "ruleVersion", "title", "severity", "score", "evidenceIds", "matchedFacts", "completeness", "missingEvidence"],
+          "properties": {
+            "recordType": { "const": "detection" },
+            "detectionId": { "type": "string", "maxLength": 200 },
+            "ruleId": { "type": "string", "maxLength": 160 },
+            "ruleVersion": { "type": "string", "maxLength": 40 },
+            "title": { "type": "string", "maxLength": 240 },
+            "severity": { "enum": ["low", "medium", "high", "critical"] },
+            "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "evidenceIds": { "type": "array", "minItems": 1, "maxItems": 256, "items": { "type": "string", "maxLength": 200 } },
+            "matchedFacts": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 512 } },
+            "mitreTechniques": { "type": "array", "maxItems": 12, "items": { "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$" } },
+            "completeness": { "enum": ["complete", "partial", "provider_limited", "simulated"] },
+            "missingEvidence": { "type": "array", "maxItems": 32, "items": { "type": "string", "maxLength": 200 } }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NetworkSensorHealthV1": {
+      "allOf": [
+        { "$ref": "#/$defs/Base" },
+        {
+          "type": "object",
+          "required": ["recordType", "capabilities", "sourceStates", "queueDepth", "queueUtilizationPercent", "parseFailures", "droppedRecords", "lastSourceRecordAt", "lastSuccessfulIngestAt", "clockSkewSeconds", "sensorVersion"],
+          "properties": {
+            "recordType": { "const": "sensor_health" },
+            "capabilities": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 160 } },
+            "sourceStates": { "type": "object", "maxProperties": 32, "additionalProperties": { "enum": ["starting", "active", "degraded", "error", "disabled", "offline"] } },
+            "queueDepth": { "type": "integer", "minimum": 0 },
+            "queueUtilizationPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "parseFailures": { "type": "integer", "minimum": 0 },
+            "droppedRecords": { "type": "integer", "minimum": 0 },
+            "lastSourceRecordAt": { "type": "string", "format": "date-time" },
+            "lastSuccessfulIngestAt": { "type": "string", "format": "date-time" },
+            "clockSkewSeconds": { "type": "integer" },
+            "sensorVersion": { "type": "string", "maxLength": 80 },
+            "zeekVersion": { "type": "string", "maxLength": 80 }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "NetworkEndpointCorrelationV1": {
+      "allOf": [
+        { "$ref": "#/$defs/Base" },
+        {
+          "type": "object",
+          "required": ["correlationId", "networkObservationId", "state", "method", "confidence", "evidenceIds", "windowStart", "windowEnd"],
+          "properties": {
+            "recordType": { "const": "correlation" },
+            "correlationId": { "type": "string", "maxLength": 200 },
+            "networkObservationId": { "type": "string", "maxLength": 200 },
+            "endpointId": { "type": "string", "maxLength": 200 },
+            "deviceId": { "type": "string", "maxLength": 200 },
+            "userId": { "type": "string", "maxLength": 200 },
+            "processInstanceKey": { "type": "string", "maxLength": 256 },
+            "state": { "enum": ["correlated", "provider_verified", "inferred", "unknown"] },
+            "method": { "enum": ["exact_five_tuple_and_time", "ip_and_time", "asset_link", "manual", "none"] },
+            "confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "evidenceIds": { "type": "array", "maxItems": 32, "items": { "type": "string", "maxLength": 200 } },
+            "windowStart": { "type": "string", "format": "date-time" },
+            "windowEnd": { "type": "string", "format": "date-time" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}
+

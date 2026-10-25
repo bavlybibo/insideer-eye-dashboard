@@ -1,0 +1,5 @@
+import { authorizeApi } from "@/lib/api/auth";
+import { getCorrelationId } from "@/lib/api/request";
+import { apiError, apiOk } from "@/lib/api/response";
+export async function GET(request: Request) { const auth = await authorizeApi("organization.view", request); if (!auth.ok) return apiError(auth.message, auth.status); return apiOk([{ id: auth.scope.environmentId, tenantId: auth.scope.tenantId, organizationId: auth.scope.organizationId, state: "active", source: "authenticated_scope" }], { source: "backend-core", scope: auth.scope, correlationId: getCorrelationId(request) }); }
+export async function POST(request: Request) { const auth = await authorizeApi("organization.environments.manage", request); if (!auth.ok) return apiError(auth.message, auth.status); return apiError("Environment provisioning requires an enterprise organization provider.", 409, { configured: false, executed: false }, "PROVIDER_UNAVAILABLE", { source: "backend-core", scope: auth.scope, correlationId: getCorrelationId(request) }); }

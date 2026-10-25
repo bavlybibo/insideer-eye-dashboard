@@ -1,0 +1,9 @@
+# NET-BEACON-001 positive: 15 connections, exact 30s intervals, span 420s.
+start_epoch: 1768472430.0
+flows:
+  - source: 192.0.2.10
+    destination: 198.51.100.90
+    destination_port: 443
+    count: 15
+    interval_seconds: 30.0
+    jitter_seconds: 0.0

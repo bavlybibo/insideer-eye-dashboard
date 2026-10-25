@@ -1,0 +1,113 @@
+name: dashboard-release-provenance
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "dashboard-v*"
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+  artifact-metadata: write
+
+jobs:
+  build-attest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NODE_VERSION: 22.16.0
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22.16.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Full release-quality source gates
+        run: |
+          npm run lockfile:check
+          npm run a2d5:p1:release-assurance:audit
+          npm run lint:ci
+          npm run typecheck
+          npm run test:unit
+          npm run verify:quality
+      - name: Production build
+        env:
+          NEXT_PUBLIC_APP_NAME: Insideer Eye
+          NEXT_PUBLIC_APP_ENV: production
+          APP_ORIGIN: https://example.invalid
+          INTERNAL_API_ORIGIN: https://example.invalid
+          PERSISTENCE_MODE: postgres
+          DATABASE_RUNTIME_URL: postgres://build-only:build-only@127.0.0.1:5432/insideer_eye_build
+          DATABASE_SCHEDULER_URL: postgres://scheduler-build-only:build-only@127.0.0.1:5432/insideer_eye_build
+          PLATFORM_INSTANCE_ID: github-release-build
+          DATABASE_SSL: disable
+          SESSION_COOKIE_SECURE: "true"
+          INSIDEER_AGENT_PROVIDER: postgres
+          AGENT_CONTROL_PLANE_MODE: postgres
+          AGENT_LATEST_VERSION: 0.20.0-beta.5
+        run: npm run build
+      - name: Generate SPDX SBOM
+        run: npm sbom --package-lock-only --sbom-format spdx > dashboard-sbom.spdx.json
+      - name: Record exact candidate identity
+        shell: pwsh
+        run: |
+          $tree = git rev-parse HEAD^{tree}
+          $manifest = git ls-tree -r --full-tree HEAD | ForEach-Object { ($_ -split "`t", 2)[1] } | Sort-Object
+          $manifestText = ($manifest -join "`n") + "`n"
+          $manifestSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($manifestText))).ToLowerInvariant()
+          [ordered]@{
+            repository = '${{ github.repository }}'
+            commit = '${{ github.sha }}'
+            tree = $tree
+            trackedSourceFiles = $manifest.Count
+            trackedSourceManifestSha256 = $manifestSha256
+            node = (node --version)
+            npm = (npm --version)
+            packageLockSha256 = (Get-FileHash package-lock.json -Algorithm SHA256).Hash.ToLowerInvariant()
+            dockerfileSha256 = (Get-FileHash Dockerfile -Algorithm SHA256).Hash.ToLowerInvariant()
+          } | ConvertTo-Json | Set-Content candidate-identity.json -Encoding utf8
+      - name: Build release archive
+        run: |
+          mkdir -p release-stage
+          cp -a .next package.json package-lock.json next.config.ts public release-stage/
+          tar --sort=name --owner=0 --group=0 --numeric-owner -czf insideer-eye-dashboard-${GITHUB_SHA}.tar.gz release-stage
+          sha256sum insideer-eye-dashboard-${GITHUB_SHA}.tar.gz dashboard-sbom.spdx.json > SHA256SUMS.txt
+      - name: Attest dashboard release archive provenance
+        id: attest-release
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: insideer-eye-dashboard-${{ github.sha }}.tar.gz
+      - name: Attest dashboard release SBOM
+        id: attest-sbom
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: insideer-eye-dashboard-${{ github.sha }}.tar.gz
+          sbom-path: dashboard-sbom.spdx.json
+      - name: Preserve attestation bundles
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path attestations -Force | Out-Null
+          Copy-Item '${{ steps.attest-release.outputs.bundle-path }}' attestations/dashboard-provenance.sigstore.json -Force
+          Copy-Item '${{ steps.attest-sbom.outputs.bundle-path }}' attestations/dashboard-sbom.sigstore.json -Force
+          Get-ChildItem attestations -File | Get-FileHash -Algorithm SHA256 | Select-Object Path,Hash | ConvertTo-Json | Set-Content attestations/SHA256.json -Encoding utf8
+      - name: Upload immutable release evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: insideer-eye-dashboard-${{ github.sha }}
+          path: |
+            insideer-eye-dashboard-${{ github.sha }}.tar.gz
+            dashboard-sbom.spdx.json
+            candidate-identity.json
+            SHA256SUMS.txt
+            attestations/*
+          if-no-files-found: error
+          retention-days: 30

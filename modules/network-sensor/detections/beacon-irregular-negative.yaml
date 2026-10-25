@@ -1,0 +1,9 @@
+# Negative control: irregular (bursty) intervals -> CV > 0.10, no fire.
+start_epoch: 1768472430.0
+flows:
+  - source: 192.0.2.10
+    destination: 198.51.100.90
+    destination_port: 443
+    count: 15
+    interval_seconds: 55.0
+    jitter_seconds: 40.0

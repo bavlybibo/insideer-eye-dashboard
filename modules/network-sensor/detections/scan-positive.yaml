@@ -1,0 +1,9 @@
+# NET-SCAN-001 positive: 20+ unique destination ip/port pairs in 60 seconds.
+start_epoch: 1768472430.0
+flows:
+  - source: 192.0.2.66
+    destination: 198.51.100.20
+    destination_port: 1024
+    count: 20
+    interval_seconds: 1.0
+    jitter_seconds: 0.0

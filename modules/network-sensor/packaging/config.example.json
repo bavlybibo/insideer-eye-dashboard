@@ -1,0 +1,31 @@
+{
+  "configVersion": "1",
+  "sensorId": "sensor_lab_000001",
+  "scope": {
+    "tenantId": "tenant-lab",
+    "organizationId": "org-lab",
+    "environmentId": "env-lab",
+    "siteId": "site-lab-core"
+  },
+  "controlPlaneUrl": "https://control-plane.internal.example.test",
+  "source": {
+    "kind": "zeek_files",
+    "paths": ["/var/log/zeek/current"]
+  },
+  "queue": {
+    "maxItems": 100000,
+    "batchSize": 500,
+    "flushIntervalMillis": 1000
+  },
+  "retry": {
+    "initialDelayMillis": 500,
+    "maxDelayMillis": 30000,
+    "maxAttempts": 8
+  },
+  "health": {
+    "freshnessWindowSeconds": 120,
+    "parseFailureThreshold": 100
+  },
+  "internalCidrs": ["192.0.2.0/24", "2001:db8::/32"],
+  "truthState": "simulated"
+}

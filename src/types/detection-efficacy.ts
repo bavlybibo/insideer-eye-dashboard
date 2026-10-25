@@ -1,0 +1,30 @@
+import type { AgentJsonObject } from "@/types/agent-control-plane";
+import type { EntityScope } from "@/types/tenancy";
+
+export type DetectionEfficacyRun = EntityScope & {
+  id: string;
+  corpusId: string;
+  corpusVersion: string;
+  attackFramework: string;
+  attackFrameworkVersion: string;
+  evidenceMode: "synthetic_replay" | "live_atomic" | "mixed";
+  verdict: "MEASURED" | "PASS" | "FAIL";
+  thresholdVerdict: "PASS" | "FAIL";
+  attackCaseRecallPercent: number;
+  techniqueCoveragePercent: number;
+  tacticCoveragePercent: number;
+  benignSpecificityPercent: number;
+  falsePositiveRatePercent: number;
+  p50AnalyticEvaluationMs: number;
+  p95AnalyticEvaluationMs: number;
+  p99AnalyticEvaluationMs: number;
+  truePositiveCases: number;
+  falseNegativeCases: number;
+  falsePositiveCases: number;
+  trueNegativeCases: number;
+  knownGaps: string[];
+  reportSha256: string;
+  startedAt: string;
+  finishedAt: string;
+  report: AgentJsonObject;
+};

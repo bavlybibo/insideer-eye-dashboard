@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "insideer-eye-fleet-lab-profile-v1",
+  "correctnessCohort": {
+    "minimumClients": 50,
+    "maximumClients": 100,
+    "defaultClients": 100,
+    "defaultDurationSeconds": 180,
+    "minimumSuccessRate": 0.99
+  },
+  "virtualScale": {
+    "minimumClients": 1000,
+    "defaultClients": 1000,
+    "defaultDurationSeconds": 300,
+    "minimumSuccessRate": 0.99
+  },
+  "faults": {
+    "disconnectReconnect": true,
+    "safeCommandStorm": true,
+    "expiredDeltaCursor": true,
+    "stagedUpdateRingConvergence": true,
+    "controlPlaneRestart": true,
+    "certificateApplicationIdentityRotation": true
+  },
+  "latencyPolicy": "Record p50/p95/p99; do not invent a universal latency SLA. Promotion thresholds must be set by the deployment SLO.",
+  "proofBoundaries": {
+    "legacyBearerVirtualClients": "Application and database scale only; not production authentication evidence.",
+    "trustedIngressMtlsHeaders": "Application identity lifecycle only; not TLS handshake, CA, or ingress capacity evidence.",
+    "realAgentObserver": "Native fleet evidence only when supplied IDs map to actual installed Agent instances."
+  }
+}

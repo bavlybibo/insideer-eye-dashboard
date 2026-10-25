@@ -1,0 +1,32 @@
+{
+  "contract": "insideer-eye-session-presence",
+  "schemaVersion": "1.0",
+  "heartbeatSchemaVersion": "1.3",
+  "authorityVersion": "1.5",
+  "discriminator": "provider",
+  "strict": true,
+  "providers": {
+    "windows_scm_wts": {
+      "providerState": ["native_event_reconciled", "reconciled"],
+      "sessionType": ["console", "rdp", "other"],
+      "semantics": "Existing SCM session transitions reconciled with WTS current state; unchanged."
+    },
+    "linux_logind": {
+      "providerState": ["observed"],
+      "sessionType": ["console", "other"],
+      "semantics": "Bounded logind current observations. Console requires independent local-seat evidence. Remote does not imply RDP."
+    }
+  },
+  "connectionState": ["active", "connected", "connect_query", "shadow", "disconnected", "idle", "reset", "down", "init", "unknown"],
+  "lockState": ["locked", "unlocked", "unknown"],
+  "sessionIdMaximum": 1000000,
+  "maximumSessionsPerHeartbeat": 128,
+  "linuxNormalization": {
+    "tty": "other",
+    "graphicalWithoutLocalSeatProof": "other",
+    "remote": "other",
+    "unknown": "other",
+    "connectionState": { "active": "active", "online": "connected", "closing": "disconnected", "unknown": "unknown" }
+  },
+  "completeness": "Retain existing sensor quality coverage, drop counters and detail for omitted nonnumeric/out-of-range IDs or overflow. Empty or partial is not proof of no user session. No new wire field."
+}

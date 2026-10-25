@@ -1,0 +1,9 @@
+# NET-RARE-DEST-001 positive: 3+ outbound connections to an unknown
+# destination inside 15 minutes (baseline does not contain 198.51.100.77).
+start_epoch: 1768472430.0
+flows:
+  - source: 192.0.2.10
+    destination: 198.51.100.77
+    destination_port: 8443
+    count: 4
+    interval_seconds: 120.0

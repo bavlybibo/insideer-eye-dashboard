@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0",
+  "recordType": "tls",
+  "observationId": "network-observation_a768cdb3884a9683ef510b649b6827eda2c9b6462885e5add43271ffce7a40ac",
+  "sensorId": "sensor_local_01",
+  "scope": {
+    "tenantId": "tenant_fixture",
+    "organizationId": "organization_fixture",
+    "environmentId": "environment_fixture",
+    "siteId": "site_fixture"
+  },
+  "sourceType": "zeek",
+  "sourceRecordId": "CFixture00000001",
+  "observedAt": "2026-01-15T10:20:30.325Z",
+  "ingestedAt": "2026-01-15T10:20:31.325Z",
+  "truthState": "simulated",
+  "provenance": "network_observed",
+  "quality": {
+    "providerId": "zeek.ssl",
+    "providerState": "active",
+    "collectionMode": "native_event",
+    "coverage": "partial",
+    "coverageScope": "configured_capture_interfaces",
+    "lossCounter": 0,
+    "restartCounter": 0,
+    "observedAt": "2026-01-15T10:20:30.325Z"
+  },
+  "tlsId": "tls-CFixture00000001",
+  "client": {
+    "ip": "192.0.2.10",
+    "port": 52144
+  },
+  "server": {
+    "ip": "198.51.100.20",
+    "port": 443
+  },
+  "version": "TLSv13",
+  "serverName": "service.example.test",
+  "cipher": "TLS_AES_128_GCM_SHA256",
+  "established": true
+}

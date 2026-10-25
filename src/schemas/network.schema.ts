@@ -1,0 +1,338 @@
+import { z } from "zod";
+
+import { entityScopeSchema, routeEntityIdSchema } from "@/schemas/common.schema";
+import {
+  networkDecisionCategorySchema,
+  networkRiskLevelSchema,
+  networkServiceStatusSchema,
+} from "@/schemas/network-foundation.schema";
+import { providerRuntimeMetadataSchema } from "@/schemas/provider.schema";
+
+export {
+  networkDecisionCategorySchema,
+  networkRiskLevelSchema,
+  networkServiceStatusSchema,
+} from "@/schemas/network-foundation.schema";
+
+export const networkSummarySchema = entityScopeSchema.merge(providerRuntimeMetadataSchema).extend({
+  healthScore: z.number().min(0).max(100),
+  previousHealthScore: z.number().min(0).max(100),
+  activeConnections: z.number().int().nonnegative(),
+  managedAssets: z.number().int().nonnegative(),
+  sensorCoverage: z.number().min(0).max(100),
+  dnsVisibility: z.number().min(0).max(100),
+  unmonitoredSegments: z.number().int().nonnegative(),
+  suspiciousConnections: z.number().int().nonnegative(),
+  serviceStatus: networkServiceStatusSchema,
+  freshnessSeconds: z.number().int().nonnegative(),
+  calculatedAt: z.string().min(1),
+  confidence: z.number().min(0).max(100),
+  dataCompleteness: z.number().min(0).max(100),
+  lastSuccessfulSync: z.string().min(1),
+  timeRangeLabel: z.string().min(1),
+  positiveContributors: z.array(z.string()),
+  negativeContributors: z.array(z.string()),
+  limitations: z.array(z.string()),
+  dataSources: z.array(z.string()),
+});
+
+export const networkRiskReasonSchema = z.object({
+  code: z.string().min(1),
+  label: z.string().min(1),
+  description: z.string().min(1),
+  confidence: z.number().min(0).max(100),
+});
+
+export const networkConnectionSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  occurredAt: z.string().min(1),
+  sourceDeviceId: z.string().optional(),
+  sourceDeviceLabel: z.string().optional(),
+  sourceUserId: z.string().optional(),
+  sourceUserLabel: z.string().optional(),
+  sourceIp: z.string().optional(),
+  processName: z.string().optional(),
+  destinationIp: z.string().min(1),
+  destinationDomain: z.string().optional(),
+  destinationCategory: z.string().optional(),
+  sourcePort: z.number().int().nonnegative().max(65535).optional(),
+  destinationPort: z.number().int().nonnegative().max(65535),
+  protocol: z.string().min(1),
+  bytesSent: z.number().nonnegative(),
+  bytesReceived: z.number().nonnegative(),
+  firstSeen: z.string().min(1),
+  lastSeen: z.string().min(1),
+  frequency: z.number().int().nonnegative(),
+  riskScore: z.number().min(0).max(100),
+  riskLevel: networkRiskLevelSchema,
+  reasons: z.array(networkRiskReasonSchema),
+  sensorId: z.string().min(1),
+  sensorLabel: z.string().min(1),
+  departmentId: z.string().optional(),
+  departmentLabel: z.string().optional(),
+  businessServiceId: z.string().optional(),
+  businessServiceLabel: z.string().optional(),
+  ownerId: z.string().optional(),
+  ownerLabel: z.string().optional(),
+  investigationStatus: z.enum([
+    "observed",
+    "under_review",
+    "confirmed",
+    "resolved",
+    "false_positive",
+  ]),
+  evidenceAvailable: z.boolean(),
+  appliedPolicies: z.array(z.string()),
+  relatedIncidentIds: z.array(z.string()),
+  destinationNormalForEntity: z.boolean(),
+  similarActivityCount: z.number().int().nonnegative(),
+});
+
+export const networkDecisionSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  title: z.string().min(1),
+  description: z.string().min(1),
+  category: networkDecisionCategorySchema,
+  riskLevel: networkRiskLevelSchema,
+  businessImpact: networkRiskLevelSchema,
+  detectedAt: z.string().min(1),
+  currentState: z.string().min(1),
+  requiredDecision: z.string().min(1),
+  owner: z.string().optional(),
+  confidence: z.number().min(0).max(100),
+  sourceDevice: z.string().min(1),
+  user: z.string().min(1),
+  process: z.string().min(1),
+  destination: z.string().min(1),
+  department: z.string().min(1),
+  businessService: z.string().min(1),
+  connectionId: z.string().min(1),
+  evidenceAvailable: z.boolean(),
+  recommendedAction: z.string().min(1),
+  expectedRiskReduction: z.number().nonnegative(),
+  possibleSideEffects: z.array(z.string()),
+  requiresApproval: z.boolean(),
+  rollbackAvailable: z.boolean(),
+  estimatedScope: z.string().min(1),
+});
+
+export const networkIntelligenceItemSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  title: z.string().min(1),
+  description: z.string().min(1),
+  impact: z.number(),
+  source: z.enum(["network", "sensor", "dns", "policy", "agent"]),
+  createdAt: z.string().min(1),
+});
+
+export const networkGraphNodeSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  label: z.string().min(1),
+  type: z.enum([
+    "internet_gateway",
+    "firewall",
+    "router",
+    "location",
+    "segment",
+    "vlan",
+    "department",
+    "user",
+    "device",
+    "server",
+    "application",
+    "cloud_service",
+    "domain",
+    "sensor",
+  ]),
+  status: z.enum(["healthy", "attention", "critical", "unknown"]),
+  riskScore: z.number().min(0).max(100),
+  clusterId: z.string().optional(),
+  expandable: z.boolean().optional(),
+  childCount: z.number().int().nonnegative().optional(),
+  metadata: z.object({
+    devices: z.number().int().nonnegative().optional(),
+    users: z.number().int().nonnegative().optional(),
+    segments: z.number().int().nonnegative().optional(),
+    cloudServices: z.number().int().nonnegative().optional(),
+    criticalAssets: z.number().int().nonnegative().optional(),
+    sensorCoverage: z.number().min(0).max(100).optional(),
+    agentHealth: z.number().min(0).max(100).optional(),
+    policyCoverage: z.number().min(0).max(100).optional(),
+    dnsVisibility: z.number().min(0).max(100).optional(),
+    patchReadiness: z.number().min(0).max(100).optional(),
+    concerns: z.array(z.string()).optional(),
+    topDestinations: z.array(z.string()).optional(),
+  }),
+});
+
+export const networkGraphEdgeSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  source: z.string().min(1),
+  target: z.string().min(1),
+  relationship: z.enum([
+    "connects_to",
+    "routes_through",
+    "belongs_to",
+    "communicates_with",
+    "monitored_by",
+    "protected_by",
+    "hosts",
+    "depends_on",
+  ]),
+  status: z.enum(["healthy", "attention", "critical"]),
+  suspicious: z.boolean().optional(),
+});
+
+export const networkGraphSchema = entityScopeSchema.extend({
+  nodes: z.array(networkGraphNodeSchema),
+  edges: z.array(networkGraphEdgeSchema),
+  clusters: z.array(
+    z.object({
+      id: z.string().min(1),
+      label: z.string().min(1),
+      nodeCount: z.number().int().nonnegative(),
+    }),
+  ),
+  nextCursor: z.string().optional(),
+  progressiveLoading: z.boolean(),
+});
+
+export const networkDomainSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  domain: z.string().min(1),
+  classification: z.enum([
+    "observed",
+    "suspicious",
+    "under_review",
+    "confirmed_malicious",
+    "allowed",
+    "blocked",
+    "false_positive",
+  ]),
+  reputationSource: z.string().min(1),
+  reputationConfidence: z.number().min(0).max(100),
+  firstSeen: z.string().min(1),
+  lastSeen: z.string().min(1),
+  queryCount: z.number().int().nonnegative(),
+  sourceCount: z.number().int().nonnegative(),
+  failedResolutionRate: z.number().min(0).max(100),
+  tld: z.string().min(1),
+  possibleTunneling: z.boolean(),
+  relatedDeviceIds: z.array(z.string()),
+  relatedUserIds: z.array(z.string()),
+  reasons: z.array(z.string()),
+});
+
+export const networkSensorSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  name: z.string().min(1),
+  provider: z.enum(["zeek", "suricata", "firewall", "dns", "cloud", "agent", "siem"]),
+  providerLabel: z.string().min(1),
+  status: z.enum([
+    "connected",
+    "degraded",
+    "offline",
+    "not_configured",
+    "authentication_failed",
+    "permission_missing",
+    "rate_limited",
+  ]),
+  coverage: z.number().min(0).max(100),
+  lastEventAt: z.string().optional(),
+  lastSyncAt: z.string().optional(),
+  eventRate: z.number().nonnegative().optional(),
+  errorCount: z.number().int().nonnegative(),
+  freshnessSeconds: z.number().int().nonnegative().optional(),
+  connectedSegments: z.number().int().nonnegative(),
+  integrationHealth: z.number().min(0).max(100),
+});
+
+export const networkActivitySchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  actor: z.string().min(1),
+  action: z.string().min(1),
+  entity: z.string().min(1),
+  occurredAt: z.string().min(1),
+  result: z.enum(["success", "pending", "failed"]),
+  auditReference: z.string().min(1),
+});
+
+export const networkInvestigationSchema = entityScopeSchema.extend({
+  id: routeEntityIdSchema,
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  hypothesis: z.string().min(1),
+  status: z.enum([
+    "new",
+    "investigating",
+    "awaiting_approval",
+    "contained",
+    "monitoring",
+    "resolved",
+    "false_positive",
+    "accepted_risk",
+  ]),
+  priority: networkRiskLevelSchema,
+  businessImpact: networkRiskLevelSchema,
+  confidence: z.number().min(0).max(100),
+  owner: z.string().optional(),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+  connectionIds: z.array(z.string()),
+  domainIds: z.array(z.string()),
+  deviceIds: z.array(z.string()),
+  userIds: z.array(z.string()),
+  incidentIds: z.array(z.string()),
+  policyIds: z.array(z.string()),
+  analystNotes: z.array(
+    z.object({
+      id: z.string().min(1),
+      author: z.string().min(1),
+      body: z.string().min(1),
+      createdAt: z.string().min(1),
+    }),
+  ),
+  timeline: z.array(
+    z.object({
+      id: z.string().min(1),
+      title: z.string().min(1),
+      detail: z.string().min(1),
+      occurredAt: z.string().min(1),
+      source: z.string().min(1),
+    }),
+  ),
+  evidence: z.array(
+    z.object({
+      id: z.string().min(1),
+      type: z.enum(["network", "dns", "agent", "firewall", "sensor"]),
+      label: z.string().min(1),
+      source: z.string().min(1),
+      observedAt: z.string().min(1),
+      freshnessSeconds: z.number().int().nonnegative(),
+    }),
+  ),
+  auditReference: z.string().min(1),
+});
+
+export const networkOverviewDataSchema = entityScopeSchema.extend({
+  summary: networkSummarySchema,
+  decisions: z.array(networkDecisionSchema),
+  intelligence: z.array(networkIntelligenceItemSchema),
+  graph: networkGraphSchema,
+  suspiciousConnections: z.array(networkConnectionSchema),
+  sensors: z.array(networkSensorSchema),
+  domains: z.array(networkDomainSchema),
+  recentActivity: z.array(networkActivitySchema),
+});
+
+export {
+  createNetworkInvestigationInputSchema,
+  networkActionRequestSchema,
+  networkConnectionParamsSchema,
+  networkDomainParamsSchema,
+  networkExportRequestSchema,
+  networkInvestigationParamsSchema,
+  networkSensorActionInputSchema,
+  networkSensorParamsSchema,
+  updateNetworkInvestigationInputSchema,
+} from "@/schemas/network-actions.schema";

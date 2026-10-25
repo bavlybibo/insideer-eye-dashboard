@@ -1,0 +1,11 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "test:integration:preflight"
+  ],
+  "startedAt": "2026-09-15T19:48:32Z",
+  "finishedAt": "2026-09-15T19:48:32Z",
+  "exitCode": 1,
+  "evidencePath": "/mnt/data/ie_pass6_dashboard/insideer-eye-dashboard-qualification-closure-pass5-full/qualification/pass6/postgres/postgres-preflight.log"
+}

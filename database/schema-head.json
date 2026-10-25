@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1.0",
+  "latestMigration": "047_a2d4_p1_file_policy_v1.sql",
+  "migrationCount": 47,
+  "sourceOnlyMigrations": ["048_independent_network_domain.sql"]
+}

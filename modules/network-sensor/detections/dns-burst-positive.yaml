@@ -1,0 +1,8 @@
+# NET-DNS-BURST-001 positive: 50 queries in 60s with >= 70% NXDOMAIN.
+start_epoch: 1768472430.0
+nxdomain_ratio: 0.9
+dns:
+  - client: 192.0.2.10
+    count: 50
+    interval_seconds: 1.0
+    response_code: NXDOMAIN

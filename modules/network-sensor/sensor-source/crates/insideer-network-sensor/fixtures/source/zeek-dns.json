@@ -1,0 +1,17 @@
+{
+  "ts": 1768472430.225,
+  "uid": "CFixture00000001",
+  "id.orig_h": "192.0.2.10",
+  "id.orig_p": 53000,
+  "id.resp_h": "192.0.2.53",
+  "id.resp_p": 53,
+  "proto": "udp",
+  "trans_id": 4242,
+  "query": "service.example.test",
+  "qclass_name": "C_INTERNET",
+  "qtype_name": "A",
+  "rcode_name": "NOERROR",
+  "AA": false,
+  "answers": ["198.51.100.20"],
+  "TTLs": [300.0]
+}

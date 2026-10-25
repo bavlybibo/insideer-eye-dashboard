@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "recordType": "flow",
+  "observationId": "network-observation_845bde2caebbe55ec8ee36d8cb21ca77adc7308a81fda152efd4bc7005bfe260",
+  "sensorId": "sensor_fixture_01",
+  "scope": {
+    "tenantId": "tenant_fixture",
+    "organizationId": "organization_fixture",
+    "environmentId": "environment_fixture",
+    "siteId": "site_fixture"
+  },
+  "sourceType": "zeek",
+  "sourceRecordId": "CFixture00000001",
+  "observedAt": "2026-01-15T10:20:30.125Z",
+  "ingestedAt": "2026-01-15T10:20:31.000Z",
+  "truthState": "simulated",
+  "provenance": "network_observed",
+  "quality": {
+    "providerId": "zeek.conn",
+    "providerState": "active",
+    "collectionMode": "native_event",
+    "coverage": "partial",
+    "coverageScope": "configured_capture_interfaces",
+    "lossCounter": 0,
+    "restartCounter": 0,
+    "observedAt": "2026-01-15T10:20:30.125Z"
+  },
+  "flowId": "network-flow_653674b9c80074fb06bceba2614418c3d5c729be60e468db22035f30b8c041f2",
+  "source": { "ip": "192.0.2.10", "port": 52144 },
+  "destination": { "ip": "198.51.100.20", "port": 443 },
+  "protocol": "tcp",
+  "applicationProtocol": "ssl",
+  "direction": "unknown",
+  "firstSeen": "2026-01-15T10:20:30.125Z",
+  "lastSeen": "2026-01-15T10:20:31.500Z",
+  "durationMilliseconds": 1375,
+  "bytesSourceToDestination": 800,
+  "bytesDestinationToSource": 4200,
+  "packetsSourceToDestination": 9,
+  "packetsDestinationToSource": 12,
+  "connectionState": "SF"
+}

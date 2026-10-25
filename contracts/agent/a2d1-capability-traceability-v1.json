@@ -1,0 +1,1497 @@
+{
+  "schemaVersion": "1.0",
+  "matrixId": "insideer-eye-a2d1-capability-traceability",
+  "generatedAgainst": {
+    "agentVersion": "0.20.0-beta.3",
+    "dashboardVersion": "0.63.3-r13.5-product-language-states",
+    "authorityVersion": "1.5",
+    "authorityBundleSha256": "ab068641d2e107999881bd08e6787dad75042187ce0fd5bc74679eb909076c46"
+  },
+  "statusVocabulary": [
+    "FULLY_PROVEN",
+    "PARTIAL_BY_DESIGN",
+    "BACKEND_ONLY",
+    "UI_ONLY",
+    "CONTRACT_DRIFT",
+    "NOT_SUPPORTED",
+    "UNVERIFIED",
+    "BLOCKED"
+  ],
+  "requiredFields": [
+    "featureId",
+    "agentSource",
+    "agentProvider",
+    "collectionMode",
+    "coverage",
+    "policyGate",
+    "agentRuntimeEvidence",
+    "wireSchema",
+    "apiEndpoint",
+    "persistence",
+    "serverProjection",
+    "dashboardPage",
+    "dashboardComponent",
+    "operatorControl",
+    "requiredIamPermission",
+    "domainPolicyGate",
+    "truthProvenance",
+    "privacyBoundary",
+    "liveE2eProof",
+    "finalStatus"
+  ],
+  "defaults": {
+    "sensor": {
+      "agentSource": "src/sensors/parts",
+      "agentRuntimeEvidence": "heartbeat 1.1 sensor state plus normalized telemetry where produced",
+      "wireSchema": "contracts/heartbeat.request.json and contracts/normalized-event-v2.json",
+      "apiEndpoint": "/api/agent/v1/heartbeat and /api/agent/v1/events",
+      "persistence": "agent_heartbeats.sensor_states JSONB and telemetry_events.record JSONB",
+      "serverProjection": "AgentDetail.agent.sensorStates",
+      "dashboardPage": "/agents/[agentId]?tab=sensors",
+      "dashboardComponent": "AgentSensorsTab and AgentSensorConstellation",
+      "operatorControl": "policy toggle where permitted; sensor state is Agent reported",
+      "requiredIamPermission": "agents.view",
+      "domainPolicyGate": "AgentPolicyDocument.capabilities",
+      "truthProvenance": "provider, collection mode, coverage, scope, timestamps, generation and loss preserved",
+      "liveE2eProof": "UNVERIFIED",
+      "finalStatus": "UNVERIFIED",
+      "surfacingDecision": "VISIBLE_UI"
+    },
+    "capability": {
+      "agentProvider": "Agent runtime",
+      "collectionMode": "typed runtime state",
+      "coverage": "capability-specific",
+      "policyGate": "Agent policy and local provider support",
+      "agentRuntimeEvidence": "enrollment advertisement plus typed heartbeat/telemetry/receipt",
+      "wireSchema": "versioned contract under contracts/",
+      "apiEndpoint": "capability-specific /api/agent/v1 or protected Dashboard API",
+      "persistence": "scope-bound PostgreSQL record",
+      "serverProjection": "capability-specific service projection",
+      "operatorControl": "capability, IAM, domain policy and freshness gated",
+      "requiredIamPermission": "agents.view; mutation permissions vary",
+      "domainPolicyGate": "capability-specific",
+      "truthProvenance": "authority 1.5 truth semantics",
+      "privacyBoundary": "contract/authority/privacy-boundary.json",
+      "liveE2eProof": "UNVERIFIED",
+      "finalStatus": "UNVERIFIED"
+    },
+    "command": {
+      "agentSource": "src/models/commands_alerts.rs and src/response",
+      "agentProvider": "typed safe-command dispatcher",
+      "collectionMode": "server-issued typed command",
+      "coverage": "only when capability and target provider are available",
+      "policyGate": "safeCommands plus command-specific policy",
+      "agentRuntimeEvidence": "acknowledgement, result and execution receipt",
+      "wireSchema": "dashboard-command.create.json, command.result.json",
+      "apiEndpoint": "/api/agents/[agentId]/commands and /api/agent/v1/commands",
+      "persistence": "agent_commands and agent_command_timeline",
+      "serverProjection": "AgentCommandDetailWorkspace",
+      "dashboardPage": "/agents/[agentId]?tab=commands",
+      "dashboardComponent": "AgentCommandDetailWorkspace or response workspace",
+      "operatorControl": "typed form; no arbitrary shell",
+      "requiredIamPermission": "agents.command",
+      "domainPolicyGate": "command allowlist, approval, target state and freshness",
+      "truthProvenance": "signed trust envelope and execution receipt",
+      "privacyBoundary": "typed parameters only",
+      "liveE2eProof": "UNVERIFIED",
+      "finalStatus": "UNVERIFIED",
+      "surfacingDecision": "CONTROLLED_UI"
+    }
+  },
+  "capabilities": [
+    {"featureId":"health","class":"sensor","agentProvider":"internal runtime","collectionMode":"internal_runtime","coverage":"full while service is running","policyGate":"capabilities.health","privacyBoundary":"operational service metadata only"},
+    {"featureId":"process_activity","class":"sensor","agentSource":"src/sensors/parts/process_activity.rs","agentProvider":"native process provider plus bounded reconciliation","collectionMode":"native_wake_reconciled","coverage":"bounded current reconciliation; not complete history","policyGate":"capabilities.processActivity","privacyBoundary":"raw command lines not required"},
+    {"featureId":"registry_activity","class":"sensor","agentSource":"src/sensors/parts/registry.rs","agentProvider":"manifested registry ETW","collectionMode":"native_event","coverage":"persistence-sensitive mutations only; unavailable without ETW","policyGate":"capabilities.registryActivity","privacyBoundary":"raw registry paths hashed; arbitrary values not collected"},
+    {"featureId":"data_movement","class":"sensor","agentSource":"src/sensors/parts/file_activity.rs","agentProvider":"filesystem notify","collectionMode":"filesystem_notify","coverage":"observed configured roots; event semantics are not general copy lineage","policyGate":"capabilities.dataMovement","privacyBoundary":"no file contents; rawPathCollected=false"},
+    {"featureId":"network_attribution","class":"sensor","agentSource":"src/sensors/parts/network.rs","agentProvider":"bounded connection reconciliation","collectionMode":"reconciliation","coverage":"partial connection/listener snapshot; not packet history","policyGate":"capabilities.networkAttribution","privacyBoundary":"no packet inspection"},
+    {"featureId":"usb_port_monitoring","class":"sensor","agentSource":"src/sensors/parts/usb.rs","agentProvider":"Windows USB/device providers","collectionMode":"composite","coverage":"device and storage-state observations","policyGate":"capabilities.usbPortMonitoring","privacyBoundary":"device serials hashed"},
+    {"featureId":"foreground_activity","class":"sensor","agentSource":"src/sensors/parts/user_context.rs and session_bridge.rs","agentProvider":"interactive session or managed session bridge","collectionMode":"session_bridge","coverage":"not supported in service mode when the bridge cannot provide continuous telemetry","policyGate":"capabilities.foregroundActivity","privacyBoundary":"process identity only; no titles, URLs, screen or keystrokes"},
+    {"featureId":"clipboard_activity","class":"sensor","agentSource":"src/sensors/parts/user_context.rs and session_bridge.rs","agentProvider":"interactive session or managed session bridge","collectionMode":"session_bridge","coverage":"metadata changes only; may be unavailable in service mode","policyGate":"capabilities.clipboardActivity and privacy.collectClipboardMetadata","privacyBoundary":"clipboard content and sequence value not collected"},
+    {"featureId":"removable_transfer_correlation","class":"sensor","agentSource":"src/sensors/parts/removable_transfer.rs","agentProvider":"removable filesystem correlation","collectionMode":"composite","coverage":"boundary correlation; foreground is context only","policyGate":"capabilities.removableTransferCorrelation","privacyBoundary":"no file contents or raw serials; causality is not implied"},
+    {"featureId":"safe_commands","class":"sensor","agentSource":"src/response.rs","agentProvider":"typed command dispatcher","collectionMode":"internal_runtime","coverage":"23 fixed command types","policyGate":"capabilities.safeCommands","privacyBoundary":"arbitrary shell, PowerShell and download-execute prohibited"},
+    {"featureId":"typed_containment_commands","class":"capability","agentSource":"src/response.rs","dashboardPage":"/agents/[agentId]?tab=commands","dashboardComponent":"AgentCommandDetailWorkspace","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"response_center","class":"capability","agentSource":"src/ui/pages/response_center.rs","dashboardPage":"/soc/response","dashboardComponent":"SOC response workspace","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"process_tree_response","class":"capability","agentSource":"src/response.rs","dashboardPage":"/alerts and /agents/[agentId]","dashboardComponent":"exact-instance response controls","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"file_quarantine","class":"capability","agentSource":"src/response.rs","dashboardPage":"/soc/response","dashboardComponent":"file quarantine controls","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"hash_indicator_response","class":"capability","agentSource":"src/response.rs","dashboardPage":"/soc/response","dashboardComponent":"hash response controls","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"selective_program_isolation","class":"capability","agentSource":"src/response.rs","dashboardPage":"/soc/response","dashboardComponent":"program isolation controls","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"forensic_collection","class":"capability","agentSource":"src/response.rs","dashboardPage":"/soc/response","dashboardComponent":"forensic package control","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"removable_device_control","class":"capability","agentSource":"src/response.rs","dashboardPage":"/soc/response","dashboardComponent":"removable-device controls","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"enterprise_tamper_posture","class":"capability","agentSource":"src/runtime/enterprise_health.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"enterprise_update_rings","class":"capability","agentSource":"src/models/protection_enterprise.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"enterprise_proxy_private_ca","class":"capability","agentSource":"src/models/protection_enterprise.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"fleet_health","class":"capability","agentSource":"src/models/protection_enterprise.rs","dashboardPage":"/agents","dashboardComponent":"AgentFleetWorkspace","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"performance_budgets","class":"capability","agentSource":"src/models/commands_alerts.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"adaptive_sensor_control_v1","class":"capability","agentSource":"src/runtime/policy.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"fleet_performance_reporting_v1","class":"capability","agentSource":"src/models/commands_alerts.rs","dashboardPage":"/agents","dashboardComponent":"AgentFleetWorkspace","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"device_health_v1","class":"capability","agentSource":"src/models/protection_enterprise.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"app_health_resource_v1","class":"capability","agentSource":"src/models/resilience_operations.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"endpoint_operations_v1","class":"capability","agentSource":"src/models/resilience_operations.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"typed_self_healing_v1","class":"capability","agentSource":"src/runtime/technician_access.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"patch_provider_contract_v1","class":"capability","agentSource":"src/models/resilience_operations.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"software_provider_contract_v1","class":"capability","agentSource":"src/models/resilience_operations.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"signed_release_sbom","class":"capability","agentSource":"src/models/protection_enterprise.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"software_inventory","class":"capability","agentSource":"src/models/resilience_operations.rs","dashboardPage":"/agents/[agentId]?tab=operations","dashboardComponent":"Agent0191OperationsTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"provider_cve_exposure","class":"capability","agentSource":"src/models/resilience_operations.rs","dashboardPage":"/soc/exposure","dashboardComponent":"ExposureWorkspace","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"hunting_schema_v1","class":"capability","agentSource":"src/detection","dashboardPage":"/soc/hunting","dashboardComponent":"HuntingWorkspace","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"investigation_timeline","class":"capability","agentSource":"src/detection/causality.rs","dashboardPage":"/incidents","dashboardComponent":"incident investigation timeline","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"causality_graph","class":"capability","agentSource":"src/detection/causality.rs","dashboardPage":"/soc/entity-graph","dashboardComponent":"EntityGraphWorkspace","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"policy_triggered_evidence_snapshots","class":"capability","agentSource":"src/evidence_snapshots.rs","dashboardPage":"/alerts","dashboardComponent":"detection evidence viewer","surfacingDecision":"CONTROLLED_UI"},
+    {"featureId":"realtime_event_microbatch_v1","class":"capability","agentSource":"src/control_plane.rs","dashboardPage":"/agents/[agentId]?tab=activity","dashboardComponent":"AgentActivityTab","surfacingDecision":"VISIBLE_UI"},
+    {"featureId":"realtime_command_wait_v1","class":"capability","agentSource":"src/control_plane.rs","dashboardPage":"/agents/[agentId]?tab=commands","dashboardComponent":"AgentCommandDetailWorkspace","surfacingDecision":"CONTROLLED_UI"}
+  ],
+  "remoteSupportProviderCapabilities": [
+    {"featureId":"screen_view","agentSource":"src/remote_provider/runtime.rs","providerAuthority":"remote support provider report","dashboardPage":"/agents/[agentId]?tab=support","requiredIamPermission":"support.remote.view","domainPolicyGate":"consent plus provider readiness","finalStatus":"UNVERIFIED"},
+    {"featureId":"mouse_keyboard_control","agentSource":"src/remote_provider/runtime.rs","providerAuthority":"remote support provider report","dashboardPage":"/agents/[agentId]?tab=support","requiredIamPermission":"support.remote.control","domainPolicyGate":"control consent plus step-up","finalStatus":"UNVERIFIED"},
+    {"featureId":"multi_monitor_virtual_desktop","agentSource":"src/remote_provider/runtime.rs","providerAuthority":"remote support provider report","dashboardPage":"/agents/[agentId]?tab=support","requiredIamPermission":"support.remote.view","domainPolicyGate":"provider report","finalStatus":"UNVERIFIED"},
+    {"featureId":"jit_elevation_broker","agentSource":"src/remote_provider/runtime.rs","providerAuthority":"remote support provider report","dashboardPage":"/agents/[agentId]?tab=support","requiredIamPermission":"support.remote.elevate","domainPolicyGate":"step-up, JIT expiry and provider report","finalStatus":"UNVERIFIED"},
+    {"featureId":"typed_it_actions","agentSource":"src/remote_provider/runtime.rs","providerAuthority":"remote support provider report","dashboardPage":"/agents/[agentId]?tab=support","requiredIamPermission":"support.manage","domainPolicyGate":"typed action grant","finalStatus":"UNVERIFIED"}
+  ],
+  "eventFamilies": [
+    {"featureId":"process_start_stop","agentSource":"src/sensors/parts/process_activity.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"native events plus bounded reconciliation","privacyBoundary":"no raw command line required","finalStatus":"UNVERIFIED"},
+    {"featureId":"registry_persistence_change","agentSource":"src/sensors/parts/registry.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"manifested ETW only","privacyBoundary":"hashed key path","finalStatus":"UNVERIFIED"},
+    {"featureId":"file_activity","agentSource":"src/sensors/parts/file_activity.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"filesystem observation","privacyBoundary":"no file content; no general causal copy lineage","finalStatus":"UNVERIFIED"},
+    {"featureId":"removable_transfer","agentSource":"src/sensors/parts/removable_transfer.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"boundary correlation","privacyBoundary":"foreground_context_only where present","finalStatus":"PARTIAL_BY_DESIGN"},
+    {"featureId":"usb_device_state","agentSource":"src/sensors/parts/usb.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"physical and storage provider composition","privacyBoundary":"serial hashes only","finalStatus":"UNVERIFIED"},
+    {"featureId":"network_connection_listener","agentSource":"src/sensors/parts/network.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"bounded reconciliation","privacyBoundary":"no packet inspection or complete history claim","finalStatus":"UNVERIFIED"},
+    {"featureId":"foreground_application_changed","agentSource":"src/sensors/parts/user_context.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"interactive provider or session bridge","privacyBoundary":"no window title, document, URL or screen","finalStatus":"PARTIAL_BY_DESIGN"},
+    {"featureId":"clipboard_activity","agentSource":"src/sensors/parts/user_context.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=activity","truthProvenance":"change metadata only","privacyBoundary":"clipboard content not collected","finalStatus":"PARTIAL_BY_DESIGN"},
+    {"featureId":"enterprise_tamper","agentSource":"src/runtime/enterprise_health.rs","wireSchema":"normalized-event-v2","persistence":"telemetry_events","dashboardPage":"/agents/[agentId]?tab=operations","truthProvenance":"Agent enterprise health provider","privacyBoundary":"operational state","finalStatus":"UNVERIFIED"}
+  ],
+  "safeCommands": [
+    "collect_snapshot","refresh_policy","flush_event_queue","restart_agent","run_connection_test","terminate_process","lock_workstation","restrict_usb_storage","restore_usb_storage","isolate_network","release_network","terminate_process_tree","quarantine_file","restore_quarantined_file","block_file_hash","unblock_file_hash","isolate_program_network","release_program_network","collect_forensic_package","set_removable_read_only","restore_removable_write_access","disable_usb_device","enable_usb_device"
+  ],
+  "q1QualificationEvidence": {
+    "schemaVersion": "q1-capability-evidence-v1",
+    "qualificationState": "PARTIAL",
+    "fullyProven": 0,
+    "exactPackageVerdict": "PASS",
+    "nativePrivilegedTests": "PASS",
+    "liveEndpoint": "BLOCKED: no disposable Windows endpoint identified",
+    "records": [
+      {
+        "recordId": "sensor:health",
+        "featureId": "health",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:process_activity",
+        "featureId": "process_activity",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:registry_activity",
+        "featureId": "registry_activity",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:data_movement",
+        "featureId": "data_movement",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:network_attribution",
+        "featureId": "network_attribution",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:usb_port_monitoring",
+        "featureId": "usb_port_monitoring",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:foreground_activity",
+        "featureId": "foreground_activity",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:clipboard_activity",
+        "featureId": "clipboard_activity",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:removable_transfer_correlation",
+        "featureId": "removable_transfer_correlation",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "sensor:safe_commands",
+        "featureId": "safe_commands",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:typed_containment_commands",
+        "featureId": "typed_containment_commands",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:response_center",
+        "featureId": "response_center",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:process_tree_response",
+        "featureId": "process_tree_response",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:file_quarantine",
+        "featureId": "file_quarantine",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:hash_indicator_response",
+        "featureId": "hash_indicator_response",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:selective_program_isolation",
+        "featureId": "selective_program_isolation",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:forensic_collection",
+        "featureId": "forensic_collection",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:removable_device_control",
+        "featureId": "removable_device_control",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:enterprise_tamper_posture",
+        "featureId": "enterprise_tamper_posture",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:enterprise_update_rings",
+        "featureId": "enterprise_update_rings",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:enterprise_proxy_private_ca",
+        "featureId": "enterprise_proxy_private_ca",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:fleet_health",
+        "featureId": "fleet_health",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:performance_budgets",
+        "featureId": "performance_budgets",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:adaptive_sensor_control_v1",
+        "featureId": "adaptive_sensor_control_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:fleet_performance_reporting_v1",
+        "featureId": "fleet_performance_reporting_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:device_health_v1",
+        "featureId": "device_health_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:app_health_resource_v1",
+        "featureId": "app_health_resource_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:endpoint_operations_v1",
+        "featureId": "endpoint_operations_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:typed_self_healing_v1",
+        "featureId": "typed_self_healing_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:patch_provider_contract_v1",
+        "featureId": "patch_provider_contract_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:software_provider_contract_v1",
+        "featureId": "software_provider_contract_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:signed_release_sbom",
+        "featureId": "signed_release_sbom",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:software_inventory",
+        "featureId": "software_inventory",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:provider_cve_exposure",
+        "featureId": "provider_cve_exposure",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:hunting_schema_v1",
+        "featureId": "hunting_schema_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:investigation_timeline",
+        "featureId": "investigation_timeline",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:causality_graph",
+        "featureId": "causality_graph",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:policy_triggered_evidence_snapshots",
+        "featureId": "policy_triggered_evidence_snapshots",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:realtime_event_microbatch_v1",
+        "featureId": "realtime_event_microbatch_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "capability:realtime_command_wait_v1",
+        "featureId": "realtime_command_wait_v1",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "A2D1 convergence 934/934 and Connected Experience 53/53; populated development-fixture browser proof only.",
+        "remainingLimitation": "No disposable live H13 endpoint proved enrollment, capability advertisement, live use, receipt/result, or Dashboard representation."
+      },
+      {
+        "recordId": "remote_support:screen_view",
+        "featureId": "screen_view",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Remote-support source, state-machine, and RBAC audits passed; development fixture contained zero attended sessions.",
+        "remainingLimitation": "No real attended provider session, consent flow, provider result, expiry, revocation, or provider receipt was observed."
+      },
+      {
+        "recordId": "remote_support:mouse_keyboard_control",
+        "featureId": "mouse_keyboard_control",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Remote-support source, state-machine, and RBAC audits passed; development fixture contained zero attended sessions.",
+        "remainingLimitation": "No real attended provider session, consent flow, provider result, expiry, revocation, or provider receipt was observed."
+      },
+      {
+        "recordId": "remote_support:multi_monitor_virtual_desktop",
+        "featureId": "multi_monitor_virtual_desktop",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Remote-support source, state-machine, and RBAC audits passed; development fixture contained zero attended sessions.",
+        "remainingLimitation": "No real attended provider session, consent flow, provider result, expiry, revocation, or provider receipt was observed."
+      },
+      {
+        "recordId": "remote_support:jit_elevation_broker",
+        "featureId": "jit_elevation_broker",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Remote-support source, state-machine, and RBAC audits passed; development fixture contained zero attended sessions.",
+        "remainingLimitation": "No real attended provider session, consent flow, provider result, expiry, revocation, or provider receipt was observed."
+      },
+      {
+        "recordId": "remote_support:typed_it_actions",
+        "featureId": "typed_it_actions",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Remote-support source, state-machine, and RBAC audits passed; development fixture contained zero attended sessions.",
+        "remainingLimitation": "No real attended provider session, consent flow, provider result, expiry, revocation, or provider receipt was observed."
+      },
+      {
+        "recordId": "event:process_start_stop",
+        "featureId": "process_start_stop",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:registry_persistence_change",
+        "featureId": "registry_persistence_change",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:file_activity",
+        "featureId": "file_activity",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:removable_transfer",
+        "featureId": "removable_transfer",
+        "status": "PARTIAL_BY_DESIGN",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:usb_device_state",
+        "featureId": "usb_device_state",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:network_connection_listener",
+        "featureId": "network_connection_listener",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:foreground_application_changed",
+        "featureId": "foreground_application_changed",
+        "status": "PARTIAL_BY_DESIGN",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:clipboard_activity",
+        "featureId": "clipboard_activity",
+        "status": "PARTIAL_BY_DESIGN",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "event:enterprise_tamper",
+        "featureId": "enterprise_tamper",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Dashboard event projection and truth-boundary regression coverage passed; displayed browser data remained development fixtures.",
+        "remainingLimitation": "No live H13 endpoint produced a scope-bound telemetry event rendered by the Dashboard."
+      },
+      {
+        "recordId": "command:collect_snapshot",
+        "featureId": "collect_snapshot",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:refresh_policy",
+        "featureId": "refresh_policy",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:flush_event_queue",
+        "featureId": "flush_event_queue",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:restart_agent",
+        "featureId": "restart_agent",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:run_connection_test",
+        "featureId": "run_connection_test",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:terminate_process",
+        "featureId": "terminate_process",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:lock_workstation",
+        "featureId": "lock_workstation",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:restrict_usb_storage",
+        "featureId": "restrict_usb_storage",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:restore_usb_storage",
+        "featureId": "restore_usb_storage",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:isolate_network",
+        "featureId": "isolate_network",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:release_network",
+        "featureId": "release_network",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:terminate_process_tree",
+        "featureId": "terminate_process_tree",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:quarantine_file",
+        "featureId": "quarantine_file",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:restore_quarantined_file",
+        "featureId": "restore_quarantined_file",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:block_file_hash",
+        "featureId": "block_file_hash",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:unblock_file_hash",
+        "featureId": "unblock_file_hash",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:isolate_program_network",
+        "featureId": "isolate_program_network",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:release_program_network",
+        "featureId": "release_program_network",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:collect_forensic_package",
+        "featureId": "collect_forensic_package",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:set_removable_read_only",
+        "featureId": "set_removable_read_only",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:restore_removable_write_access",
+        "featureId": "restore_removable_write_access",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:disable_usb_device",
+        "featureId": "disable_usb_device",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      },
+      {
+        "recordId": "command:enable_usb_device",
+        "featureId": "enable_usb_device",
+        "status": "UNVERIFIED",
+        "evidenceClass": [
+          "STATIC_SOURCE",
+          "DETERMINISTIC_BEHAVIORAL",
+          "WINDOWS_NATIVE_PACKAGE_QUALIFICATION",
+          "DASHBOARD_SOURCE_AND_REGRESSION"
+        ],
+        "agentPackageSha256": "34bb06d561d7ef5482542748fbf7b1524ea7da53918d969a1522a163c01846af",
+        "endpointId": null,
+        "receiptOrResultId": null,
+        "observedTimestamp": "2026-09-28T12:53:38.7236539Z",
+        "dashboardProof": "Typed command catalog, authorization, target, and rendering contracts passed source and regression checks only.",
+        "remainingLimitation": "No live H13 request, Agent receipt, terminal result, exact endpoint identity, or Dashboard terminal-state rendering was observed."
+      }
+    ],
+    "statusCounts": {
+      "UNVERIFIED": 74,
+      "PARTIAL_BY_DESIGN": 3
+    }
+  },
+  "qualification": {
+    "sourceAudit": "implemented",
+    "exactDashboardRuntime": "PASS: Node 22.16.0, npm 10.9.2, production live and ready",
+    "canonicalDocker": "PASS: image sha256:8e6b0885bf36ae1d9e1365d7b66cb3fb0b9086f8ac6704763b3372d0b5fc466e",
+    "exactH13Package": "PASS: immutable package and complete privileged native matrix",
+    "liveWindows": "BLOCKED: no disposable Windows endpoint identified",
+    "populatedBrowser": "BLOCKED: populated development fixtures were browser-reviewed for Agents Fleet, Agent Detail, canonical Sensors, Endpoint Control telemetry panels, and Support consent entry; no live H13 endpoint or attended provider session was available",
+    "iamB": "BLOCKED / SHADOW_CAPABLE / LEGACY authoritative",
+    "readyForIamC": false
+  }
+}

@@ -1,0 +1,131 @@
+import type { DataTruthState } from "@/types/insider-risk";
+
+export type EndpointActivitySummary = {
+  truthState: "provider_observed";
+  observedAt: string;
+  foregroundApplication?: {
+    processName: string;
+    pid?: number;
+    activeSince?: string;
+    switchCount?: number;
+    observedAt: string;
+  };
+  clipboardActivity?: {
+    sourceProcess?: string;
+    formatCategory?: string;
+    changeCount?: number;
+    contentCollected: false;
+    observedAt: string;
+  };
+  sessions: Array<{
+    sessionId: number;
+    resolvedUser?: string;
+    sessionType?: string;
+    connectionState?: string;
+    lockState?: string;
+    lastTransition: string;
+    observedAt: string;
+  }>;
+  operationalTimeline: Array<{
+    id: string;
+    eventType: string;
+    title: string;
+    detail: string;
+    observedAt: string;
+    provenance: string;
+    truthState: DataTruthState;
+    behaviorTruthClass?: import("@/types/insider-risk").BehaviorTruthClass;
+  }>;
+  currentProcesses: Array<{
+    name: string;
+    pid?: number;
+    instanceIdentity?: import("@/lib/agents/process-observation-identity").ProcessObservationIdentity;
+    providerIdentity?: "LINUX_AGENT" | "WINDOWS_AGENT";
+    startedAtEpochSeconds?: number;
+    entityId?: string;
+    parentEntityId?: string;
+    parentName?: string;
+    privileged: boolean;
+    sha256?: string;
+    signatureStatus?: string;
+    publisher?: string;
+    userSidHash?: string;
+    sessionId?: number;
+    foreground?: boolean;
+    observedAt: string;
+    confidence: number;
+  }>;
+  usbDevices: Array<{
+    id: string;
+    vendor?: string;
+    product?: string;
+    mountHash?: string;
+    deviceClass?: string;
+    isStorage?: boolean;
+    approved?: boolean;
+    state: "connected" | "removed";
+    observedAt: string;
+  }>;
+  fileOperations: Array<{
+    id: string;
+    operation: string;
+    observationLabel?: string;
+    name?: string;
+    extension?: string;
+    pathHash?: string;
+    sha256?: string;
+    classification?: string;
+    sizeBytes?: number;
+    boundary?: string;
+    transferDirection?: string;
+    usbDeviceHash?: string;
+    truthClass?: import("@/types/insider-risk").BehaviorTruthClass;
+    operationSemantics?: import("@/types/insider-risk").BehaviorContextV1["operationSemantics"];
+    provider?: string;
+    observationProvider?: string;
+    copyCausality?: string;
+    removableDeviceIdentity?: string;
+    internetOriginMetadata?: boolean;
+    zoneId?: number;
+    nativeFileIdHash?: string;
+    observedAt: string;
+  }>;
+  networkConnections: Array<{
+    id: string;
+    processName?: string;
+    pid?: number;
+    destination: string;
+    localIp?: string;
+    localPort?: number;
+    remotePort?: number;
+    protocol?: string;
+    provenance?: "AGENT_DERIVED";
+    observationLabel?: string;
+    provider?: string;
+    direction?: string;
+    addressScope?: string;
+    category?: string;
+    approved?: boolean;
+    state: "connection" | "listener";
+    observedAt: string;
+  }>;
+  alerts: Array<{
+    id: string;
+    title: string;
+    summary: string;
+    severity: "informational" | "low" | "medium" | "high" | "critical";
+    observedAt: string;
+    correlationId: string;
+  }>;
+  counts: {
+    events: number;
+    activeProcesses: number;
+    connectedUsbDevices: number;
+    fileOperations: number;
+    networkConnections: number;
+    networkListeners: number;
+    foregroundSwitches: number;
+    clipboardChanges: number;
+    alerts: number;
+  };
+};

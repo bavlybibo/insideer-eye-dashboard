@@ -1,0 +1,27 @@
+{
+  "name": "insideer-network-backend-integration",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PROPOSED backend integration for the INSIDEER EYE network sensor domain v0.1. Not production authority.",
+  "type": "module",
+  "engines": {
+    "node": "22.16.0",
+    "npm": "10.9.2"
+  },
+  "dependencies": {
+    "postgres": "3.4.7"
+  },
+  "devDependencies": {
+    "typescript": "5.5.4",
+    "@types/node": "22.16.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test:unit": "node --test --experimental-strip-types tests/unit/*.test.ts",
+    "test:migrate": "node --experimental-strip-types scripts/migrate.mjs",
+    "test:integration": "npm run test:migrate && node --test --experimental-strip-types tests/integration/*.test.ts",
+    "test:rls": "npm run test:migrate && node --test --experimental-strip-types tests/integration/rls.test.ts",
+    "openapi:check": "node --experimental-strip-types scripts/openapi-check.mjs"
+  }
+}

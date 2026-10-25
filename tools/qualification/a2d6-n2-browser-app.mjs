@@ -1,0 +1,32 @@
+import { mkdirSync, writeFileSync, existsSync, symlinkSync } from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+
+const [app, dependencies] = process.argv.slice(2), root = process.cwd();
+assert.equal(process.versions.node, "22.16.0");
+assert.ok(path.isAbsolute(app) && !path.resolve(app).startsWith(root + path.sep) && !existsSync(app), "Use a new external isolated fixture app");
+assert.ok(path.isAbsolute(dependencies) && existsSync(path.join(dependencies, "next/dist/bin/next")));
+mkdirSync(path.join(app, "app/network/[[...path]]"), { recursive: true });
+symlinkSync(dependencies, path.join(app, "node_modules"), "junction");
+const relativeRoot = path.relative(path.join(app, "app"), root).replaceAll("\\", "/");
+const write = (file, body) => writeFileSync(path.join(app, file), body);
+write("package.json", JSON.stringify({ name: "insideer-n2-isolated-browser-qa", private: true, type: "module", scripts: { dev: "next dev --webpack" }, dependencies: { next: "16.3.8", react: "19.2.8", "react-dom": "19.2.8" } }, null, 2));
+write("next.config.mjs", `export default { devIndicators: false, turbopack: {root: process.cwd()}, webpack(config) {config.resolve.alias['@']=${JSON.stringify(path.join(root, "src"))}; return config;} };\n`);
+write("tsconfig.json", JSON.stringify({ compilerOptions: { target: "ES2022", jsx: "react-jsx", module: "esnext", moduleResolution: "bundler", esModuleInterop: true, allowJs: true, resolveJsonModule: true, skipLibCheck: true,
+  baseUrl: root, paths: { "@/*": ["./src/*"] } }, include: ["app/**/*.tsx", "next-env.d.ts"] }, null, 2));
+write("postcss.config.mjs", `export default { plugins: { '@tailwindcss/postcss': {} } };\n`);
+write("app/style.css", `@import "tailwindcss";\n@import "${relativeRoot}/src/styles/design-system.css";\n@source "${relativeRoot}/src";\n@custom-variant dark (&:is(.dark *));\n.qa-banner{padding:.7rem 1rem;border-bottom:1px solid var(--border);font:12px system-ui;color:var(--muted-foreground);display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.qa-banner select,.qa-banner button{background:var(--card);color:var(--foreground);border:1px solid var(--border);padding:.4rem;border-radius:.4rem}body{margin:0;background:var(--background);color:var(--foreground);font-family:Arial,sans-serif}main{max-width:1920px;margin:auto;min-width:0}\n`);
+write("app/layout.tsx", `import './style.css'; export default function Layout({children}){return <html lang="en" className="dark"><body>{children}</body></html>}\n`);
+write("app/controls.tsx", `'use client'; export function Controls({scene}) { return <div className="qa-banner"><strong>Deterministic QA · isolated loopback · no database or capture</strong><form action="/network"><label>Fixture scenario <select name="scene" defaultValue={scene} onChange={e=>e.currentTarget.form.requestSubmit()}>{${JSON.stringify(["mixed", "paged", "disabled", "not-configured", "no-data", "stale", "degraded", "loading", "network-failure", "agent-failure", "correlation-failure", "empty", "server-error", "malformed", "adapter-rejected"])}.map(s=><option key={s}>{s}</option>)}</select></label></form><button type="button" onClick={()=>document.documentElement.classList.toggle('dark')}>Switch theme</button></div> }\n`);
+write("app/network/[[...path]]/page.tsx", `import {NetworkWorkspace} from ${JSON.stringify(path.join(root, "src/features/network-workspace/network-workspace").replaceAll("\\", "/"))};
+import {EndpointNetworkOverview} from ${JSON.stringify(path.join(root, "src/features/network-workspace/endpoint-network-overview").replaceAll("\\", "/"))};
+import {LiveNetworkView} from ${JSON.stringify(path.join(root, "src/features/network-live/live-network-view").replaceAll("\\", "/"))};
+import {createNetworkWorkspaceFixture} from ${JSON.stringify(path.join(root, "tests/fixtures/network-workspace").replaceAll("\\", "/"))};
+import {Controls} from '../../controls';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}) {const {path:segments=[]}=await params;const {scene='mixed'}=await searchParams;const view=segments[0]??'overview';
+const f=createNetworkWorkspaceFixture(scene); const usable=scene!=='agent-failure'&&scene!=='empty'&&scene!=='server-error';
+const legacy=usable?(view==='overview'?<EndpointNetworkOverview data={f.data} directory={f.directory}/>:<LiveNetworkView data={f.data} sensors={f.sensors} view={view} embedded/>):null;
+return <><Controls scene={scene}/><main><NetworkWorkspace key={view+scene} model={f.model} view={view} endpointContext={legacy} legacyAvailable={usable} endpointMetrics={usable?f.data.summary:undefined}/></main></>;}\n`);
+write("app/icon.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#101b2c"/><circle cx="16" cy="16" r="7" fill="#79b5ff"/></svg>');
+console.log(JSON.stringify({ state: "ISOLATED_FIXTURE_APP_PREPARED", sourceComponents: "Actual N2 components and styles", database: "NONE", authentication: "NO_PRODUCT_AUTH_CHANGED", productionProviderEnabled: false }));

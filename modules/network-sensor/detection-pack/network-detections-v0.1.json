@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0",
+  "rules": [
+    {
+      "id": "NET-RARE-DEST-001",
+      "version": "1.0.0",
+      "title": "Rare outbound destination",
+      "severity": "medium",
+      "logic": "destination absent from scoped 7-day baseline and at least 3 outbound connections in 15 minutes",
+      "threshold": { "minimumConnections": 3, "windowSeconds": 900, "baselineDays": 7 },
+      "requiredEvidence": ["flow.destination.ip", "flow.direction", "flow.observedAt", "baseline.destinationSeen"],
+      "falsePositiveControls": ["approved destination", "new-sensor warm-up", "documented update infrastructure"],
+      "mitre": ["T1041"],
+      "positiveFixture": "rare-destination-positive.json",
+      "negativeFixture": "rare-destination-approved-negative.json"
+    },
+    {
+      "id": "NET-SCAN-001",
+      "version": "1.0.0",
+      "title": "Possible scanning behavior",
+      "severity": "high",
+      "logic": "one source reaches at least 20 unique destination IP/port pairs in 60 seconds",
+      "threshold": { "uniqueDestinationPairs": 20, "windowSeconds": 60 },
+      "requiredEvidence": ["flow.source.ip", "flow.destination.ip", "flow.destination.port", "flow.observedAt"],
+      "falsePositiveControls": ["approved scanner identity", "asset discovery window"],
+      "mitre": ["T1046"],
+      "positiveFixture": "scan-positive.json",
+      "negativeFixture": "scan-approved-negative.json"
+    },
+    {
+      "id": "NET-DNS-BURST-001",
+      "version": "1.0.0",
+      "title": "DNS failure burst",
+      "severity": "medium",
+      "logic": "one client issues at least 50 queries in 60 seconds and NXDOMAIN ratio is at least 0.70",
+      "threshold": { "minimumQueries": 50, "windowSeconds": 60, "minimumNxdomainRatio": 0.7 },
+      "requiredEvidence": ["dns.client.ip", "dns.responseCode", "dns.observedAt"],
+      "falsePositiveControls": ["approved resolver", "known update/service discovery workload"],
+      "mitre": ["T1071.004"],
+      "positiveFixture": "dns-burst-positive.json",
+      "negativeFixture": "dns-burst-low-ratio-negative.json"
+    },
+    {
+      "id": "NET-BEACON-001",
+      "version": "1.0.0",
+      "title": "Beacon-like periodic connection",
+      "severity": "medium",
+      "logic": "at least 8 connections to one destination, interval coefficient of variation <= 0.10, total span >= 7 minutes",
+      "threshold": { "minimumConnections": 8, "maximumIntervalCoefficientOfVariation": 0.1, "minimumSpanSeconds": 420 },
+      "requiredEvidence": ["flow.source.ip", "flow.destination.ip", "flow.destination.port", "flow.observedAt"],
+      "falsePositiveControls": ["approved monitoring", "health checks", "documented telemetry"],
+      "mitre": ["T1071"],
+      "positiveFixture": "beacon-positive.json",
+      "negativeFixture": "beacon-irregular-negative.json"
+    }
+  ]
+}
