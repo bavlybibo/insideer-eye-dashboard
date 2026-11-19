@@ -42,15 +42,34 @@ for (const name of Object.keys(pkg.dependencies ?? {})) {
 for (const name of Object.keys(pkg.devDependencies ?? {})) {
   if (!lock.packages?.[`node_modules/${name}`]) failures.push(`locked package entry missing for devDependency ${name}`);
 }
-const requiredAlpineBuildPackages = {
-  "@next/swc-linux-x64-musl": "16.3.8",
-  "@tailwindcss/oxide-linux-x64-musl": "4.3.3",
-  "lightningcss-linux-x64-musl": "1.32.0",
-};
-for (const [name, version] of Object.entries(requiredAlpineBuildPackages)) {
+const nativeBuildPackages = [
+  ["@biomejs/biome", "@biomejs/cli-win32-x64", "win32"],
+  ["@biomejs/biome", "@biomejs/cli-linux-x64", "linux", "glibc"],
+  ["@biomejs/biome", "@biomejs/cli-linux-x64-musl", "linux", "musl"],
+  ["next", "@next/swc-win32-x64-msvc", "win32"],
+  ["next", "@next/swc-linux-x64-gnu", "linux", "glibc"],
+  ["next", "@next/swc-linux-x64-musl", "linux", "musl"],
+  ["@tailwindcss/oxide", "@tailwindcss/oxide-win32-x64-msvc", "win32"],
+  ["@tailwindcss/oxide", "@tailwindcss/oxide-linux-x64-gnu", "linux", "glibc"],
+  ["@tailwindcss/oxide", "@tailwindcss/oxide-linux-x64-musl", "linux", "musl"],
+  ["lightningcss", "lightningcss-win32-x64-msvc", "win32"],
+  ["lightningcss", "lightningcss-linux-x64-gnu", "linux", "glibc"],
+  ["lightningcss", "lightningcss-linux-x64-musl", "linux", "musl"],
+];
+for (const [parent, name, platform, libc] of nativeBuildPackages) {
+  const expected = lock.packages?.[`node_modules/${parent}`]?.optionalDependencies?.[name];
   const entry = lock.packages?.[`node_modules/${name}`];
-  if (entry?.version !== version || entry.optional !== true) {
-    failures.push(`locked Alpine build package ${name} must be optional at exact version ${version}`);
+  // Some older package versions declare their libc only through the package name.
+  if (
+    !expected ||
+    entry?.version !== expected ||
+    entry.optional !== true ||
+    !entry.cpu?.includes("x64") ||
+    !entry.os?.includes(platform) ||
+    (libc && entry.libc && !entry.libc.includes(libc)) ||
+    !entry.integrity
+  ) {
+    failures.push(`locked native build package ${name} must match ${parent}'s optional dependency for ${platform}/x64`);
   }
 }
 if (failures.length) {

@@ -57,20 +57,15 @@ COPY scripts/load-env-files.mjs ./scripts/load-env-files.mjs
 COPY deployment/environment-contract.mjs ./deployment/environment-contract.mjs
 CMD ["sh", "-c", "node scripts/check-production-config.mjs --migration && exec node scripts/migrate-database.mjs"]
 
-FROM alpine:3.22@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8 AS runtime
+# Keep the same pinned musl runtime used to install the native Node dependencies.
+FROM base AS runtime
 LABEL org.opencontainers.image.title="INSIDEER EYE" \
       org.opencontainers.image.version="0.63.3-r13.5-product-language-states"
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
-COPY --from=base /usr/local/bin/node /usr/local/bin/node
-RUN apk add --no-cache \
-        libgcc=14.2.0-r6 \
-        libstdc++=14.2.0-r6 \
-        zlib=1.3.2-r1 \
-    && test "$(node --version)" = "v22.16.0" \
-    && addgroup -S insideer \
+RUN addgroup -S insideer \
     && adduser -S insideer -G insideer
 COPY --from=production-dependencies --chown=insideer:insideer /app/node_modules ./node_modules
 COPY --from=builder --chown=insideer:insideer /app/package.json ./package.json
