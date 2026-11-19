@@ -3,7 +3,7 @@ name: quality
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, review/defense-readiness-2026-11]
 
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
         env:
           NEXT_PUBLIC_APP_NAME: Insideer Eye
           NEXT_PUBLIC_APP_ENV: production
-          NEXT_PUBLIC_APP_VERSION: 0.63.3-r10-reproducible-builds
+          NEXT_PUBLIC_APP_VERSION: 0.63.3-r13.5-product-language-states
           APP_ORIGIN: http://127.0.0.1:3000
           INTERNAL_API_ORIGIN: http://127.0.0.1:3000
           PERSISTENCE_MODE: postgres
@@ -60,7 +60,7 @@ jobs:
           SESSION_COOKIE_SECURE: "false"
           INSIDEER_AGENT_PROVIDER: postgres
           AGENT_CONTROL_PLANE_MODE: postgres
-          AGENT_LATEST_VERSION: 0.20.0-beta.3
+          AGENT_LATEST_VERSION: 0.20.0-beta.5
         run: npm run build
 
   postgres-integration:
@@ -194,7 +194,7 @@ jobs:
       - name: Start isolated development server
         env:
           NEXT_PUBLIC_APP_ENV: test
-          NEXT_PUBLIC_APP_VERSION: 0.63.3-r10-reproducible-builds
+          NEXT_PUBLIC_APP_VERSION: 0.63.3-r13.5-product-language-states
           APP_ORIGIN: http://127.0.0.1:3000
           INTERNAL_API_ORIGIN: http://127.0.0.1:3000
           AUTH_SECRET: r10-ci-only-auth-secret-000000000000000000000000
