@@ -1,3 +1,7 @@
+# Windows development-preview delivery status — 2026-12-01
+
+The qualified result recovery and completion read-back are preserved. Installation/service, clean-machine and team release acceptance remain **NOT_VERIFIED**. New local fixes are uncommitted review candidates. There are no published download assets; historical test counts below apply only to their stated scopes. See [installation and deployment instructions](docs/PRODUCTION_DEPLOYMENT.md). Do not infer production readiness or managed Employee Companion availability from the historical development connection.
+
 # INSIDEER EYE Dashboard
 
 INSIDEER EYE Dashboard is the governed web control plane for endpoint security, SOC investigation, IT operations, response, identity and access administration, and employee support.
