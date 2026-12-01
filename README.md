@@ -4,7 +4,7 @@
 
 The authenticated control plane and operator interface for the Windows Agent: scoped endpoint telemetry, policy, signed commands, durable outcomes and independent audit evidence backed by PostgreSQL.
 
-**Development Preview revision2 source snapshot · source deployment · fresh native installation acceptance pending**
+**[Private Development Preview](https://github.com/bavlybibo/insideer-eye-dashboard/releases/tag/windows-dev-preview-20261201.2) · source deployment · Windows installation acceptance pending**
 
 [Downloads](#downloads) · [Setup](#installation) · [Architecture](#architecture) · [Database](#database-and-authority) · [Capabilities](#capability-maturity) · [Windows Agent](https://github.com/bavlybibo/insideer-eye-agent)
 
@@ -12,9 +12,9 @@ The authenticated control plane and operator interface for the Windows Agent: sc
 |---|---|
 | Dashboard / Backend |0.63.3-r13.5-product-language-states |
 | Coordinated release |windows-dev-preview-20261201.2 |
-| Tagged source | Exact commit/tree is bound in the generated source manifest and Release provenance; documentation advances separately |
+| Tagged source |[6122142fd80e896c01ae026cd41891b3c13fc83f](https://github.com/bavlybibo/insideer-eye-dashboard/commit/6122142fd80e896c01ae026cd41891b3c13fc83f) · treea24d8271c9550549d0ecfd8c675876adcfae6c73 |
 | Compatible Agent |0.20.0-beta.5 · [000fe6c0c39b985d7d6d4736e457d87d553bdec0](https://github.com/bavlybibo/insideer-eye-agent/commit/000fe6c0c39b985d7d6d4736e457d87d553bdec0) · qualified EXE SHA-2561ca6358c8e44e72597e4963e6b7c7a92880b6be9846652b16ae931a2d0740fcd |
-| Toolchain |Node 22.16.0 · npm 10.9.2 · PostgreSQL 16.16; PowerShell7 for Windows procedures |
+| Toolchain |Node22.16.0 · npm10.9.2 · PostgreSQL16.16; PowerShell7 for Windows procedures |
 
 This repository contains the Next application/API, authorization and PostgreSQL repositories, migration/bootstrap tooling and separate scheduler entrypoint. It does not contain the Windows Agent executable or a standalone Dashboard installer. The existing source/container paths remain supported engineering mechanisms; fresh installation acceptance is a separate gate.
 
@@ -24,7 +24,7 @@ This repository contains the Next application/API, authorization and PostgreSQL 
 flowchart LR
   A["Windows Agent<br/>DPAPI identity + durable journal"] -->|"authenticated heartbeat, telemetry, result"| B["Backend control plane<br/>validation · authorization · scope"]
   B -->|"validated policy and signed commands"| A
-  B -->|"scoped transaction and RLS"| P[("PostgreSQL 16.16<br/>events · results · authoritative audit")]
+  B -->|"scoped transaction and RLS"| P[("PostgreSQL16.16<br/>events · results · authoritative audit")]
   U["Authorized Dashboard browser"] --> B
   S["Separate scheduler<br/>readiness heartbeat"] --> B
 ```
@@ -37,7 +37,16 @@ flowchart LR
 
 ## Downloads
 
-This immutable source snapshot contains the corrected revision2 bootstrap. Use the [repository Releases page](https://github.com/bavlybibo/insideer-eye-dashboard/releases) and current preview-branch README for actual version-specific assets/checksums after publication. Revision1 is preserved for historical evidence and is superseded for fresh bootstrap. The final web README download table is updated only after actual asset URLs and hashes are verified. No source ZIP is a standalone application.
+Private repository access is required. Every listed release asset was downloaded under the authorized owner account and its size/SHA-256 independently matched. Repository pull/write access was verified for the four existing collaborators; their independent downloads and installation remain unverified.
+
+| Asset | Platform | Purpose / version | Size | Integrity |
+|---|---|---|---|---|
+| [insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-a24d8271c955.zip](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-a24d8271c955.zip) | Node source | Complete Backend/Dashboard deployment source · 0.63.3-r13.5-product-language-states | 2,686,132 B | [SHA-256](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/SHA256SUMS.txt) |
+| [insideer-eye-windows-development-preview-20261201.2.zip](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/insideer-eye-windows-development-preview-20261201.2.zip) | Windows development | Compatible Agent + Backend + setup/acceptance kit · 2026.12.01.2 | 11,129,735 B | [SHA-256](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/SHA256SUMS.txt) |
+
+[Manifest](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/RELEASE_MANIFEST.json) · [Committed provenance](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/COMMITTED_RELEASE_PROVENANCE.json) · [SHA256SUMS](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/SHA256SUMS.txt) · [Compatible Agent assets](https://github.com/bavlybibo/insideer-eye-agent/releases/tag/windows-dev-preview-20261201.2)
+
+A source ZIP is not a standalone prebuilt application. No portable prebuilt runtime or Docker image is claimed by this release. Immutable archives retain creation-time local-snapshot metadata; the current Release/manifest maps them to committed source and current publication status. Documentation advances separately on this branch; source tags are not moved.
 
 ## Installation
 
@@ -46,10 +55,10 @@ This immutable source snapshot contains the corrected revision2 bootstrap. Use t
 Use a newly authorized PostgreSQL instance and your own protected secrets. Never copy the owner's retained cluster, device identity or DPAPI ciphertext. Verify then extract:
 
 ```powershell
-$expected = '510750f5f6f7cdeca6901ef491156a8528c271c1926849da8a3c0fca20ca3cfd'
-$actual = (Get-FileHash -Algorithm SHA256 -LiteralPath '.\insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-df6e694cecf6.zip').Hash.ToLowerInvariant()
+$expected = '26a18fc9a00b8c7ff337e4ec2ce155b8e4f6ae63ae2943150b64a50e751c3874'
+$actual = (Get-FileHash -Algorithm SHA256 -LiteralPath '.\insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-a24d8271c955.zip').Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw 'Checksum mismatch' }
-Expand-Archive -LiteralPath '.\insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-df6e694cecf6.zip' -DestinationPath '.\backend-preview'
+Expand-Archive -LiteralPath '.\insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-a24d8271c955.zip' -DestinationPath '.\backend-preview'
 Set-Location .\backend-preview\source
 node --version
 npm --version
@@ -84,7 +93,7 @@ Authenticate as the dedicated authorized operator; verify the selected tenant/or
 
 ### Endpoint-only Windows users
 
-Install the [Agent preview](https://github.com/bavlybibo/insideer-eye-agent/releases/tag/windows-dev-preview-20261201.1) against an approved central service; do not distribute database credentials to endpoints. Administrator/service installation, protected identity, the [MSVC runtime prerequisite](docs/development-preview/RUNTIME_PREREQUISITES.md), HTTPS/mTLS and signing requirements remain separate from standard-user CLI development. The owner's loopback qualification is not remote ingress acceptance.
+Install the [Agent preview](https://github.com/bavlybibo/insideer-eye-agent/releases/tag/windows-dev-preview-20261201.2) against an approved central service; do not distribute database credentials to endpoints. Administrator/service installation, protected identity, the [MSVC runtime prerequisite](docs/development-preview/RUNTIME_PREREQUISITES.md), HTTPS/mTLS and signing requirements remain separate from standard-user CLI development. The owner's loopback qualification is not remote ingress acceptance.
 
 ### Source review and independent acceptance
 
@@ -102,7 +111,7 @@ The complete source archive includes package-lock.json, all47 migrations, three 
 
 [Fresh setup](docs/development-preview/DATABASE_SETUP.md) · [Migrations](database/migrations) · [Runtime grants](database/runtime-role-grants.sql) · [Scheduler grants](database/scheduler-role-grants.sql) · [Provider grants](database/provider-admin-role-grants.sql) · [Tenancy/RLS](docs/DATABASE-TENANCY-CLASSIFICATION-0.63.md)
 
-The provider-admin bootstrap correction is offline-qualified; **fresh native provisioning acceptance remains NOT_EXECUTED**. The historical native PostgreSQL 30/30 transaction/authentication/RLS suite remains qualified on its exact earlier implementation tree. It is not a PASS for a newly installed database. Synthetic records are optional, explicitly approved and labeled; they are never presented as native endpoint events.
+The provider-admin bootstrap correction is offline-qualified; **fresh native provisioning acceptance remains NOT_EXECUTED**. The historical native PostgreSQL30/30 transaction/authentication/RLS suite remains qualified on its exact earlier implementation tree. It is not a PASS for a newly installed database. Synthetic records are optional, explicitly approved and labeled; they are never presented as native endpoint events.
 
 ## Capability maturity
 
@@ -156,4 +165,7 @@ Stop owned foreground app/scheduler processes cleanly and stop PostgreSQL only i
 
 ## Remaining release gates
 
-Native fresh provisioning, same-host SCM/upgrade/uninstall, privileged/genuine second-user/session/ETW coverage, remote TLS/mTLS, independent clean-machine installation, teammate access and signing/MSI acceptance remain open. WINDOWS_BASELINE_QUALIFIED, INTEGRATION_READY, TEAM_READY and RELEASE_READY remain **NO**. [Release notes](docs/development-preview/RELEASE_NOTES.md) describe the preserved successful database/recovery dimensions separately.
+Native fresh provisioning, same-host SCM/upgrade/uninstall, privileged/genuine second-user/session/ETW coverage, remote TLS/mTLS, independent clean-machine installation, independent teammate installation and signing/MSI acceptance remain open. WINDOWS_BASELINE_QUALIFIED, INTEGRATION_READY, TEAM_READY and RELEASE_READY remain **NO**. [Release notes](docs/development-preview/RELEASE_NOTES.md) describe the preserved successful database/recovery dimensions separately.
+
+
+Revision2 restores canonical transactional role-attribute and scheduler-privilege readbacks before COMMIT. The24 focused bootstrap cases and123 security assertions pass;13 adverse cases reproduce the omission in revision1. Migrations, grant SQL and the Agent binary remain unchanged. Fresh native Windows provisioning is still NOT_EXECUTED.
