@@ -1,5 +1,7 @@
 import "server-only";
 
+import { projectAgentTelemetry } from "@/domain/truth/agent-telemetry";
+
 import {
   AUTHORITY_RECEIPT_LIFETIME_MINUTES,
   CONTRACT_AUTHORITY_BUNDLE_SHA256,
@@ -8,6 +10,7 @@ import {
 } from "@/config/connected-experience";
 import { getAgentControlPlaneConfig } from "@/lib/agents/config";
 import { calculateAgentStatus, calculateHealthScore } from "@/lib/agents/status";
+import { getInsiderRiskRepository } from "@/repositories/insider-risk.repository.factory";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
 import { auditAgentControlPlaneEvent } from "@/services/agent-control-plane/audit";
 import { AgentControlPlaneError } from "@/services/agent-control-plane/errors";
@@ -94,11 +97,11 @@ export async function processAgentHeartbeat(identity: AgentIdentity, input: Agen
     version: input.agent.version,
     capabilities,
     lastHeartbeatAt: receivedAt,
-    lastEventAt: input.telemetry.lastEventAt ?? existing.lastEventAt,
+    // lastEventAt is updated by ingestion only; a pending queue is not persistence evidence.
     policyId: input.policy.id,
     policyVersion: input.policy.version,
     policyState: input.policy.state,
-    telemetryState: input.telemetry.lastEventAt ? "streaming" : input.telemetry.queueDepth > 0 ? "delayed" : "not_available",
+    telemetryState: existing.telemetryState,
     queuedTelemetryEvents: input.telemetry.queueDepth,
     sensorStates: capabilities.map((capability) => {
       const observed = input.sensors.find((sensor) => sensor.id === capability);
@@ -114,6 +117,8 @@ export async function processAgentHeartbeat(identity: AgentIdentity, input: Agen
     healthScore: calculateHealthScore(input, 0),
     updatedAt: receivedAt,
   };
+  const persistedEvent = await getInsiderRiskRepository().getLatestDeviceTelemetryEvent(identity, identity.deviceId);
+  next.telemetryState = projectAgentTelemetry(next, persistedEvent, new Date(receivedAt), getAgentControlPlaneConfig().heartbeatOfflineSeconds);
   next.status = calculateAgentStatus(next, new Date(receivedAt));
   await repository.updateAgent(next);
 

@@ -77,7 +77,7 @@ export async function authenticateAgent(request: Request): Promise<AgentAuthenti
   if (credential.revokedAt) {
     return { ok: false, status: 401, code: "AGENT_CREDENTIAL_REVOKED", message: "Agent credential was revoked." };
   }
-  if (new Date(credential.expiresAt) <= now) {
+  if (!Number.isFinite(Date.parse(credential.expiresAt)) || new Date(credential.expiresAt) <= now) {
     return { ok: false, status: 401, code: "AGENT_CREDENTIAL_EXPIRED", message: "Agent credential expired." };
   }
 
@@ -91,12 +91,11 @@ export async function authenticateAgent(request: Request): Promise<AgentAuthenti
     return { ok: false, status: 403, code: "SCOPE_MISMATCH", message: "Agent identity header does not match the authenticated credential." };
   }
 
-  const renewalWindowMs = Math.max(1, Math.floor(config.credentialTtlDays / 3)) * 86_400_000;
-  const shouldRenew = new Date(credential.expiresAt).getTime() - now.getTime() <= renewalWindowMs;
-  const renewedExpiresAt = shouldRenew
-    ? new Date(now.getTime() + config.credentialTtlDays * 86_400_000).toISOString()
-    : undefined;
-  await repository.updateCredentialUsage(credential.id, now.toISOString(), renewedExpiresAt);
+  // Authentication records usage only. Issued expiry remains authoritative on
+  // both peers; there is no acknowledged, persisted renewal protocol yet.
+  const active = await repository.updateCredentialUsage(credential.id, now.toISOString());
+  if (!active) return { ok: false, status: 401, code: "AGENT_CREDENTIAL_INACTIVE", message: "Agent credential is no longer active." };
+
   return {
     ok: true,
     identity: {

@@ -19,7 +19,7 @@ const profile = read("src/app/(platform)/profile/page.tsx");
 const pkg = JSON.parse(read("package.json"));
 
 const employeeBranch = platformLayout.indexOf('user.role === "employee"');
-const shellLoad = platformLayout.indexOf("getShellData()");
+const shellLoad = platformLayout.indexOf("getShellData(user)");
 check("Employee branches before operator shell data is loaded", employeeBranch >= 0 && shellLoad > employeeBranch);
 check("Platform layout renders dedicated EmployeeShell", platformLayout.includes("<EmployeeShell effectivePermissions={effectivePermissions} user={user}>{children}</EmployeeShell>"));
 check("EmployeeShell is independent from operator shell components", !/Sidebar|Topbar|ContextNavigation|CommandMenu|EnvironmentSelector|ProviderStatusPopover/.test(employeeShell));

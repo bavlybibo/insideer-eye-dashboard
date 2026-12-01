@@ -1,5 +1,7 @@
 import "server-only";
 
+import { projectAgentTelemetry } from "@/domain/truth/agent-telemetry";
+
 import { getAgentControlPlaneConfig } from "@/lib/agents/config";
 import { calculateAgentStatus } from "@/lib/agents/status";
 import {
@@ -17,6 +19,7 @@ import type {
   AgentEventBatchOutcome,
   AgentEventBatchResult,
   AgentIdentity,
+  ManagedAgentRecord,
 } from "@/types/agent-control-plane";
 import type { NormalizedTelemetryEvent } from "@/types/insider-risk";
 import { isWellFormedUnsupportedTelemetryEventSchemaVersion } from "@/types/telemetry-contract";
@@ -236,13 +239,15 @@ export async function ingestAgentEventBatch(
   const agentRepository = getAgentControlPlaneRepository();
   const agent = await agentRepository.getAgent(identity, identity.agentId);
   if (agent && lastEvent.at) {
-    const next = {
+    const next: ManagedAgentRecord = {
       ...agent,
-      lastEventAt: lastEvent.at,
+      lastEventAt: agent.lastEventAt && agent.lastEventAt > lastEvent.at ? agent.lastEventAt : lastEvent.at,
       owner: lastEvent.userDisplayName ?? lastEvent.userId ?? agent.owner,
       telemetryState: "streaming" as const,
       updatedAt: result.receivedAt,
     };
+    const persistedEvent = await insiderRisk.getLatestDeviceTelemetryEvent(identity, identity.deviceId);
+    next.telemetryState = projectAgentTelemetry(next, persistedEvent, new Date(), config.heartbeatOfflineSeconds);
     next.status = calculateAgentStatus(next);
     await agentRepository.updateAgent(next);
   }

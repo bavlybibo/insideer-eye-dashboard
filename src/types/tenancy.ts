@@ -14,7 +14,7 @@ export type Organization = {
   industry?: string;
 };
 
-export type EnvironmentKind = "production" | "staging" | "development" | "lab";
+export type EnvironmentKind = "production" | "staging" | "development" | "lab" | "unknown";
 
 export type Environment = {
   id: string;

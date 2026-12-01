@@ -62,6 +62,12 @@ export class DevelopmentInsiderRiskRepository implements InsiderRiskRepository {
         event,
     };
   }
+  async getLatestDeviceTelemetryEvent(scope: EntityScope, deviceId: string) {
+    const state = await this.store.read();
+    return state.telemetryEvents
+      .filter((event) => sameScope(event, scope) && event.deviceId === deviceId && event.truthState !== "simulated")
+      .sort((left, right) => right.ingestedAt.localeCompare(left.ingestedAt) || right.eventId.localeCompare(left.eventId))[0] ?? null;
+  }
   async listTelemetryEvents(scope: EntityScope, limit = 100) {
     const state = await this.store.read();
     return state.telemetryEvents

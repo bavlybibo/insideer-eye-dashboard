@@ -8,7 +8,6 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { ControlPlaneContextProvider } from "@/components/providers/control-plane-context-provider";
 import { CommandMenu } from "@/components/shared/command-menu";
-import { DEFAULT_CONTROL_PLANE_CONTEXT } from "@/config/tenant-defaults";
 import { resolveWorkspaceChromaticProfile } from "@/config/workspace-color-system";
 import { resolveWorkspaceExperience } from "@/config/workspace-experience";
 import { buildScopedStorageKey, migrateLegacyStorageValue } from "@/lib/browser-storage";
@@ -45,8 +44,9 @@ export function AppShell({
   useEffect(() => {
     let active = true;
     const scope = {
-      tenantId: DEFAULT_CONTROL_PLANE_CONTEXT.tenant.id,
-      organizationId: DEFAULT_CONTROL_PLANE_CONTEXT.organization.id,
+      tenantId: user.tenantId,
+      organizationId: user.organizationId,
+      environmentId: user.environmentId,
       userId: user.id,
     };
     const shellStorageKey = buildScopedStorageKey("shell", scope);
@@ -80,14 +80,14 @@ export function AppShell({
     return () => {
       active = false;
     };
-  }, [initializeUser, user.id, user.role]);
+  }, [initializeUser, user.id, user.role, user.tenantId, user.organizationId, user.environmentId]);
 
   return (
     <ControlPlaneContextProvider
       environments={shell.environments}
       initialEnvironmentId={shell.defaultEnvironmentId}
-      organization={DEFAULT_CONTROL_PLANE_CONTEXT.organization}
-      tenant={DEFAULT_CONTROL_PLANE_CONTEXT.tenant}
+      organization={shell.context.organization}
+      tenant={shell.context.tenant}
       userId={user.id}
     >
       <div

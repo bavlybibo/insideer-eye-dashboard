@@ -3,10 +3,7 @@ import { withRlsScope } from "@/repositories/postgres-insider-risk/rls";
 
 import { RepositoryError } from "@/repositories/repository-error";
 import { readRecord } from "@/repositories/postgres-agent/record";
-import type {
-  AgentCommand,
-  AgentCommandTimelineEvent,
-} from "@/types/agent-control-plane";
+import type { AgentCommand, AgentCommandTimelineEvent, AgentCommandResultCommit } from "@/types/agent-control-plane";
 import type { SecurityAuditEvent } from "@/types/insider-risk";
 import type { EntityScope } from "@/types/tenancy";
 
@@ -24,11 +21,7 @@ async function insertCommandEvent(sql: Sql, event: AgentCommandTimelineEvent) {
   `;
 }
 
-export async function createCommand(
-  sql: Sql,
-  command: AgentCommand,
-  event: AgentCommandTimelineEvent,
-) {
+export async function createCommand(sql: Sql, command: AgentCommand, event: AgentCommandTimelineEvent) {
   const rows = await sql<{ record: unknown }[]>`
     insert into agent_commands (
       id, agent_id, tenant_id, organization_id, environment_id, command_type,
@@ -83,12 +76,7 @@ export async function getCommand(sql: Sql, scope: EntityScope, commandId: string
   return readRecord<AgentCommand>(rows[0]);
 }
 
-export async function listCommands(
-  sql: Sql,
-  scope: EntityScope,
-  agentId?: string,
-  limit = 250,
-) {
+export async function listCommands(sql: Sql, scope: EntityScope, agentId?: string, limit = 250) {
   const rows = await sql<{ record: unknown }[]>`
     select record from agent_commands
     where tenant_id = ${scope.tenantId}
@@ -163,12 +151,7 @@ export async function transitionCommand(
   return rows[0].record as AgentCommand;
 }
 
-export async function listCommandEvents(
-  sql: Sql,
-  scope: EntityScope,
-  commandId?: string,
-  agentId?: string,
-) {
+export async function listCommandEvents(sql: Sql, scope: EntityScope, commandId?: string, agentId?: string) {
   const rows = await sql<{ record: unknown }[]>`
     select record from agent_command_events
     where tenant_id = ${scope.tenantId}
@@ -181,9 +164,8 @@ export async function listCommandEvents(
   return rows.map((row) => row.record as AgentCommandTimelineEvent);
 }
 
-export async function createAuditEvent(sql: Sql, event: SecurityAuditEvent) {
-  return withRlsScope(sql, event, async (tx) => {
-    await tx`
+async function insertAuditRecord(tx: Sql, event: SecurityAuditEvent) {
+  await tx`
       insert into security_audit_events (
         id, tenant_id, organization_id, environment_id, event_type,
         actor_id, occurred_at, outcome, record
@@ -193,6 +175,63 @@ export async function createAuditEvent(sql: Sql, event: SecurityAuditEvent) {
         ${tx.json(event)}
       ) on conflict (tenant_id, id) do nothing
     `;
-    return event;
-  });
+  return event;
+}
+
+export async function createAuditEvent(sql: Sql, event: SecurityAuditEvent) {
+  return withRlsScope(sql, event, (tx) => insertAuditRecord(tx, event));
+}
+
+// Called only inside the repository's scoped transaction. A failure in any
+// transition, timeline insert or authoritative audit rolls back the whole result.
+export async function commitCommandResult(sql: Sql, input: AgentCommandResultCommit) {
+  const initial = input.initial;
+  const scopeMatches = (value: { tenantId: string; organizationId: string; environmentId: string }) =>
+    value.tenantId === initial.tenantId &&
+    value.organizationId === initial.organizationId &&
+    value.environmentId === initial.environmentId;
+  const states = input.transitions.map((step) => step.next.state);
+  const expected =
+    initial.state === "acknowledged" ? ["running", "verifying"] : initial.state === "running" ? ["verifying"] : [];
+  const terminal = states.at(-1);
+  if (
+    !expected.length ||
+    states.length !== expected.length + 1 ||
+    expected.some((state, index) => states[index] !== state) ||
+    (terminal !== "completed" && terminal !== "failed")
+  )
+    throw new RepositoryError("VALIDATION_ERROR", "Invalid result commit sequence.");
+  let version = initial.version;
+  let previous = initial.state;
+  for (const step of input.transitions) {
+    if (
+      step.commandId !== initial.id ||
+      step.agentId !== initial.agentId ||
+      step.expectedVersion !== version ||
+      step.next.id !== initial.id ||
+      step.next.agentId !== initial.agentId ||
+      !scopeMatches(step.next) ||
+      !scopeMatches(step.event) ||
+      step.next.version !== version + 1 ||
+      step.event.commandId !== initial.id ||
+      step.event.agentId !== initial.agentId ||
+      step.event.previousState !== previous ||
+      step.event.newState !== step.next.state
+    )
+      throw new RepositoryError("VERSION_CONFLICT", "Result commit identity, scope or version mismatch.");
+    version = step.next.version;
+    previous = step.next.state;
+  }
+  if (
+    !scopeMatches(input.audit) ||
+    input.audit.actorId !== initial.agentId ||
+    input.audit.targetId !== initial.id ||
+    input.audit.type !== (terminal === "completed" ? "agent.command.completed" : "agent.command.failed") ||
+    input.audit.outcome !== (terminal === "completed" ? "success" : "failure")
+  )
+    throw new RepositoryError("VALIDATION_ERROR", "Result audit does not match the commit.");
+  let completed = initial;
+  for (const step of input.transitions) completed = await transitionCommand(sql, step);
+  await insertAuditRecord(sql, input.audit);
+  return completed;
 }

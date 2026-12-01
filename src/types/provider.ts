@@ -28,7 +28,7 @@ export type FeatureAvailability = {
 };
 
 export type ControlPlaneServiceSummary = {
-  mode: "demo" | "production";
+  mode: "demo" | "development" | "qualification" | "staging" | "production" | "unknown";
   coreStatus: "operational" | "degraded" | "unavailable";
   externalServicesConnected: number;
   externalServicesDegraded: number;

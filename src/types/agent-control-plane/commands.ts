@@ -1,4 +1,4 @@
-import type { NormalizedTelemetryEvent } from "@/types/insider-risk";
+import type { NormalizedTelemetryEvent, SecurityAuditEvent } from "@/types/insider-risk";
 import type { EntityScope } from "@/types/tenancy";
 
 export const agentCommandTypes = [
@@ -50,7 +50,6 @@ export const agentCommandStates = [
 ] as const;
 
 export type AgentCommandState = (typeof agentCommandStates)[number];
-
 
 export type AgentCommandTrustEnvelope = {
   algorithm: "ed25519" | string;
@@ -187,4 +186,17 @@ export type AgentEventBatchResult = {
   outcomes: AgentEventBatchOutcome[];
   errors: Array<{ eventId?: string; code: string; message: string; disposition: "retry" | "reject" | "quarantine" }>;
   receivedAt: string;
+};
+
+export type AgentCommandTransition = {
+  commandId: string;
+  agentId: string;
+  expectedVersion: number;
+  next: AgentCommand;
+  event: AgentCommandTimelineEvent;
+};
+export type AgentCommandResultCommit = {
+  initial: AgentCommand;
+  transitions: AgentCommandTransition[];
+  audit: SecurityAuditEvent;
 };

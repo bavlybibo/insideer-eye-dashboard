@@ -162,8 +162,10 @@ jobs:
 
           GRANT CONNECT ON DATABASE insideer_eye_test TO insideer_provider_admin;
           GRANT USAGE ON SCHEMA public TO insideer_provider_admin;
-          GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE remediation_provider_identities TO insideer_provider_admin;
-          GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE remediation_provider_identity_events TO insideer_provider_admin;
+          REVOKE ALL ON ALL TABLES IN SCHEMA public FROM insideer_provider_admin;
+          GRANT SELECT, INSERT, UPDATE ON TABLE remediation_provider_identities TO insideer_provider_admin;
+          GRANT SELECT, INSERT ON TABLE remediation_provider_identity_events TO insideer_provider_admin;
+          REVOKE UPDATE, DELETE ON TABLE remediation_provider_identity_events FROM insideer_provider_admin;
           SQL
       - name: PostgreSQL RLS/invariant integration tests
         env:

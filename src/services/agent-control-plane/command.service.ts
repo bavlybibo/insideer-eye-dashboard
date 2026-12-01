@@ -2,8 +2,12 @@ import "server-only";
 import { getAgentControlPlaneConfig } from "@/lib/agents/config";
 import { signAgentCommand } from "@/lib/agents/command-trust";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
-import { auditAgentControlPlaneEvent } from "@/services/agent-control-plane/audit";
-import { commandEvent } from "@/services/agent-control-plane/command-event";
+import {
+  auditAgentControlPlaneEvent,
+  buildAgentControlPlaneAuditEvent,
+  mirrorAgentControlPlaneAuditEvent,
+} from "@/services/agent-control-plane/audit";
+import { prepareTransition } from "@/services/agent-control-plane/command-transition";
 import { AgentControlPlaneError } from "@/services/agent-control-plane/errors";
 import { syncFilePolicyCommandReceipt } from "@/services/file-policy-receipt.service";
 import { createAgentControlPlaneId } from "@/services/agent-control-plane/shared";
@@ -13,61 +17,16 @@ import {
 } from "@/services/agent-control-plane/command-verification";
 import type {
   AgentCommand,
+  AgentCommandTransition,
   AgentCommandAcknowledgement,
   AgentCommandResult,
-  AgentCommandState,
   AgentIdentity,
 } from "@/types/agent-control-plane";
 import type { EntityScope } from "@/types/tenancy";
 export { createAgentCommand } from "@/services/agent-control-plane/command-create.service";
 export { getAgentCommand } from "@/services/agent-control-plane/command-detail.service";
-const transitions: Record<AgentCommandState, readonly AgentCommandState[]> = {
-  draft: ["approval_pending", "approved", "cancelled", "expired"],
-  approval_pending: ["approved", "cancelled", "expired"],
-  approved: ["queued", "cancelled", "expired"],
-  queued: ["delivered", "cancelled", "expired"],
-  delivered: ["delivered", "acknowledged", "running", "failed", "expired"],
-  acknowledged: ["running", "verifying", "failed"],
-  running: ["verifying", "failed"],
-  verifying: ["completed", "failed"],
-  completed: ["rolled_back"],
-  failed: [],
-  rolled_back: [],
-  cancelled: [],
-  expired: [],
-};
-function assertTransition(previous: AgentCommandState, next: AgentCommandState) {
-  if (!transitions[previous].includes(next)) {
-    throw new AgentControlPlaneError(
-      "INVALID_COMMAND_TRANSITION",
-      `Command cannot transition from ${previous} to ${next}.`,
-      409,
-    );
-  }
-}
-async function transition(input: {
-  command: AgentCommand;
-  nextState: AgentCommandState;
-  actor: { type: "user" | "agent" | "system"; id: string };
-  reason: string;
-  patch?: Partial<AgentCommand>;
-}) {
-  assertTransition(input.command.state, input.nextState);
-  const now = new Date().toISOString();
-  const next: AgentCommand = {
-    ...input.command,
-    ...input.patch,
-    state: input.nextState,
-    version: input.command.version + 1,
-    updatedAt: now,
-  };
-  return getAgentControlPlaneRepository().transitionCommand({
-    commandId: input.command.id,
-    agentId: input.command.agentId,
-    expectedVersion: input.command.version,
-    next,
-    event: commandEvent(next, input.command.state, input.actor, input.reason),
-  });
+async function transition(input: Parameters<typeof prepareTransition>[0]) {
+  return getAgentControlPlaneRepository().transitionCommand(prepareTransition(input));
 }
 export async function listCommandsForAgent(identity: AgentIdentity, options: { after?: string; limit?: number }) {
   const repository = getAgentControlPlaneRepository();
@@ -191,17 +150,27 @@ export async function completeAgentCommand(
   let command = await repository.getCommand(identity, commandId);
   if (!command || command.agentId !== identity.agentId)
     throw new AgentControlPlaneError("COMMAND_NOT_FOUND", "Command not found.", 404);
+  validateAgentCommandResult(command, result);
   if (command.version !== result.version) {
     const resultAlreadyApplied =
       result.version < command.version &&
       ["completed", "failed"].includes(command.state) &&
       command.verificationHash === result.evidence.integrityHash;
-    if (resultAlreadyApplied) return command;
+    if (resultAlreadyApplied) {
+      await syncFilePolicyCommandReceipt(identity, command);
+      return command;
+    }
     throw new AgentControlPlaneError("COMMAND_VERSION_CONFLICT", "Command version changed.", 409);
   }
-  validateAgentCommandResult(command, result);
+  const initial = command;
+  const writes: AgentCommandTransition[] = [];
+  const advance = (input: Parameters<typeof prepareTransition>[0]) => {
+    const step = prepareTransition(input);
+    writes.push(step);
+    return step.next;
+  };
   if (command.state === "acknowledged") {
-    command = await transition({
+    command = advance({
       command,
       nextState: "running",
       actor: { type: "agent", id: identity.agentId },
@@ -209,7 +178,7 @@ export async function completeAgentCommand(
       patch: { startedAt: result.startedAt },
     });
   }
-  command = await transition({
+  command = advance({
     command,
     nextState: "verifying",
     actor: { type: "agent", id: identity.agentId },
@@ -222,7 +191,7 @@ export async function completeAgentCommand(
   const evidenceValid =
     /^[0-9a-f]{64}$/i.test(result.evidence.integrityHash) && new Date(result.evidence.observedAt) <= new Date();
   const success = evidenceValid && agentCommandResultPassed(command, result);
-  command = await transition({
+  command = advance({
     command,
     nextState: success ? "completed" : "failed",
     actor: { type: "system", id: "agent-result-verifier" },
@@ -240,7 +209,7 @@ export async function completeAgentCommand(
           verificationHash: result.evidence.integrityHash,
         },
   });
-  await auditAgentControlPlaneEvent({
+  const audit = buildAgentControlPlaneAuditEvent({
     ...identity,
     type: success ? "agent.command.completed" : "agent.command.failed",
     actorId: identity.agentId,
@@ -254,6 +223,8 @@ export async function completeAgentCommand(
       evidenceHashPresent: Boolean(command.verificationHash),
     },
   });
+  command = await repository.commitCommandResult({ initial, transitions: writes, audit });
+  await mirrorAgentControlPlaneAuditEvent(audit);
   await syncFilePolicyCommandReceipt(identity, command);
   return command;
 }

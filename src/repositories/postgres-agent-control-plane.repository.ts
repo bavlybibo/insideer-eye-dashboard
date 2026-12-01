@@ -20,6 +20,7 @@ import {
 import {
   createAuditEvent,
   createCommand,
+  commitCommandResult,
   getCommand,
   listCommandEvents,
   listCommands,
@@ -38,6 +39,7 @@ import type {
   AgentAuthorityReceiptRecord,
   AgentCommand,
   AgentCommandTimelineEvent,
+  AgentCommandResultCommit,
   ManagedAgentRecord,
   StoredAgentCredential,
   StoredAgentEnrollment,
@@ -45,8 +47,19 @@ import type {
 } from "@/types/agent-control-plane";
 import { insertAuthorityReceipt } from "@/repositories/postgres-agent/authority-receipt-store";
 import type { SecurityAuditEvent } from "@/types/insider-risk";
-import { findDeviceCredentialByFingerprint, updateDeviceCredentialUsage } from "@/repositories/postgres-agent/device-credential-store";
-import { withAgentCredentialRls, withAgentDeviceCredentialRls, withAgentDeviceFingerprintRls, withAgentEnrollmentRls, withAgentIdentityRls, withAgentKeyRls, withRlsScope } from "@/repositories/postgres-insider-risk/rls";
+import {
+  findDeviceCredentialByFingerprint,
+  updateDeviceCredentialUsage,
+} from "@/repositories/postgres-agent/device-credential-store";
+import {
+  withAgentCredentialRls,
+  withAgentDeviceCredentialRls,
+  withAgentDeviceFingerprintRls,
+  withAgentEnrollmentRls,
+  withAgentIdentityRls,
+  withAgentKeyRls,
+  withRlsScope,
+} from "@/repositories/postgres-insider-risk/rls";
 import type { EntityScope } from "@/types/tenancy";
 
 export class PostgresAgentControlPlaneRepository implements AgentControlPlaneRepository {
@@ -110,8 +123,8 @@ export class PostgresAgentControlPlaneRepository implements AgentControlPlaneRep
     return withRlsScope(this.sql, scope, (tx) => getLatestCredentialForAgent(tx, scope, agentId));
   }
 
-  updateCredentialUsage(credentialId: string, usedAt: string, renewedExpiresAt?: string) {
-    return withAgentCredentialRls(this.sql, credentialId, (tx) => updateCredentialUsage(tx, credentialId, usedAt, renewedExpiresAt));
+  updateCredentialUsage(credentialId: string, usedAt: string) {
+    return withAgentCredentialRls(this.sql, credentialId, (tx) => updateCredentialUsage(tx, credentialId, usedAt));
   }
 
   revokeCredential(scope: EntityScope, agentId: string, revokedAt: string) {
@@ -119,7 +132,9 @@ export class PostgresAgentControlPlaneRepository implements AgentControlPlaneRep
   }
 
   findDeviceCredentialByFingerprint(fingerprintSha256: string) {
-    return withAgentDeviceFingerprintRls(this.sql, fingerprintSha256, (tx) => findDeviceCredentialByFingerprint(tx, fingerprintSha256));
+    return withAgentDeviceFingerprintRls(this.sql, fingerprintSha256, (tx) =>
+      findDeviceCredentialByFingerprint(tx, fingerprintSha256),
+    );
   }
 
   updateDeviceCredentialUsage(credentialId: string) {
@@ -154,13 +169,10 @@ export class PostgresAgentControlPlaneRepository implements AgentControlPlaneRep
     return withRlsScope(this.sql, scope, (tx) => listCommands(tx, scope, agentId, limit));
   }
 
-  listDeliverableCommands(
-    agentId: string,
-    after?: string,
-    limit?: number,
-    deliveryLeaseSeconds?: number,
-  ) {
-    return withAgentIdentityRls(this.sql, agentId, (tx) => listDeliverableCommands(tx, agentId, after, limit, deliveryLeaseSeconds));
+  listDeliverableCommands(agentId: string, after?: string, limit?: number, deliveryLeaseSeconds?: number) {
+    return withAgentIdentityRls(this.sql, agentId, (tx) =>
+      listDeliverableCommands(tx, agentId, after, limit, deliveryLeaseSeconds),
+    );
   }
 
   transitionCommand(input: {
@@ -171,6 +183,13 @@ export class PostgresAgentControlPlaneRepository implements AgentControlPlaneRep
     event: AgentCommandTimelineEvent;
   }) {
     return withAgentIdentityRls(this.sql, input.agentId, (tx) => transitionCommand(tx, input));
+  }
+
+  commitCommandResult(input: AgentCommandResultCommit) {
+    return withRlsScope(this.sql, input.initial, async (tx) => {
+      await tx`select set_config('app.agent_id', ${input.initial.agentId}, true)`;
+      return commitCommandResult(tx, input);
+    });
   }
 
   listCommandEvents(scope: EntityScope, commandId?: string, agentId?: string) {
