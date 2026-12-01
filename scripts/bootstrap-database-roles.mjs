@@ -14,12 +14,68 @@ export function validateBootstrapPasswords(passwords) {
   if (new Set(values).size !== values.length) throw new Error("Database roles require distinct passwords.");
 }
 
+class BootstrapBoundaryError extends Error {
+  constructor(gate) {
+    super(gate);
+    this.gate = gate;
+  }
+}
+
+async function verifyRoleAttributes(transaction) {
+  const roles = await transaction.unsafe(
+    "select rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolinherit, rolreplication, rolbypassrls from pg_roles where rolname in ('insideer_runtime','insideer_scheduler','insideer_provider_admin')",
+  );
+  const expected = {
+    insideer_runtime: { rolinherit: true, rolbypassrls: false },
+    insideer_scheduler: { rolinherit: false, rolbypassrls: true },
+    insideer_provider_admin: { rolinherit: true, rolbypassrls: false },
+  };
+  if (!Array.isArray(roles) || roles.length !== 3 || new Set(roles.map((role) => role.rolname)).size !== 3) {
+    throw new BootstrapBoundaryError("ROLE_ROSTER_CONTRACT");
+  }
+  for (const role of roles) {
+    const attributes = expected[role.rolname];
+    if (
+      !attributes ||
+      role.rolcanlogin !== true ||
+      role.rolsuper !== false ||
+      role.rolcreatedb !== false ||
+      role.rolcreaterole !== false ||
+      role.rolreplication !== false ||
+      role.rolinherit !== attributes.rolinherit ||
+      role.rolbypassrls !== attributes.rolbypassrls
+    ) {
+      throw new BootstrapBoundaryError("ROLE_ATTRIBUTE_CONTRACT");
+    }
+  }
+}
+
+function requireZeroPrivilegeCount(rows, field, gate) {
+  if (!Array.isArray(rows) || rows.length !== 1 || typeof rows[0][field] !== "number" || rows[0][field] !== 0) {
+    throw new BootstrapBoundaryError(gate);
+  }
+}
+
+async function verifyGrantBoundaries(transaction) {
+  await verifyRoleAttributes(transaction);
+  const unexpected = await transaction.unsafe(
+    "select count(*)::int as scheduler_unexpected from information_schema.role_table_grants where grantee='insideer_scheduler' and (table_schema <> 'public' or table_name not in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index','remediation_provider_identities','remediation_provider_identity_events'))",
+  );
+  requireZeroPrivilegeCount(unexpected, "scheduler_unexpected", "SCHEDULER_UNEXPECTED_TABLE_PRIVILEGES");
+  const overprivileged = await transaction.unsafe(
+    "select count(*)::int as scheduler_overprivileged from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index') and privilege_type not in ('SELECT','UPDATE')",
+  );
+  requireZeroPrivilegeCount(overprivileged, "scheduler_overprivileged", "SCHEDULER_ROUTING_OVERPRIVILEGED");
+}
+
 export function bootstrapFailure(error) {
-  return {
+  const failure = {
     event: "database.role_bootstrap_failed",
     status: "failed",
     sqlstate: /^[0-9A-Z]{5}$/u.test(error?.code ?? "") ? error.code : null,
   };
+  if (error instanceof BootstrapBoundaryError) failure.gate = error.gate;
+  return failure;
 }
 
 export async function bootstrapDatabaseRoles(
@@ -58,6 +114,7 @@ export async function bootstrapDatabaseRoles(
         end
         $insideer$;
       `);
+      await verifyRoleAttributes(transaction);
     });
     return { event: "database.roles_bootstrapped", status: "ok" };
   }
@@ -66,6 +123,7 @@ export async function bootstrapDatabaseRoles(
     for (const filename of ["runtime-role-grants.sql", "scheduler-role-grants.sql", "provider-admin-role-grants.sql"]) {
       await transaction.unsafe(await readGrant(filename));
     }
+    await verifyGrantBoundaries(transaction);
   });
   return { event: "database.role_grants_applied", status: "ok" };
 }

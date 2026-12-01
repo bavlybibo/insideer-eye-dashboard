@@ -4,15 +4,15 @@
 
 The authenticated control plane and operator interface for the Windows Agent: scoped endpoint telemetry, policy, signed commands, durable outcomes and independent audit evidence backed by PostgreSQL.
 
-**[Private Development Preview](https://github.com/bavlybibo/insideer-eye-dashboard/releases/tag/windows-dev-preview-20261201.1) · source deployment · Windows installation acceptance pending**
+**Development Preview revision2 source snapshot · source deployment · fresh native installation acceptance pending**
 
 [Downloads](#downloads) · [Setup](#installation) · [Architecture](#architecture) · [Database](#database-and-authority) · [Capabilities](#capability-maturity) · [Windows Agent](https://github.com/bavlybibo/insideer-eye-agent)
 
 | Identity | Exact release scope |
 |---|---|
 | Dashboard / Backend |0.63.3-r13.5-product-language-states |
-| Coordinated release |windows-dev-preview-20261201.1 |
-| Tagged source |[9b749e6282477b0e9c429353993b334782dab9cb](https://github.com/bavlybibo/insideer-eye-dashboard/commit/9b749e6282477b0e9c429353993b334782dab9cb) · tree df6e694cecf616f34f3c4340c133afcb8c59ab21 |
+| Coordinated release |windows-dev-preview-20261201.2 |
+| Tagged source | Exact commit/tree is bound in the generated source manifest and Release provenance; documentation advances separately |
 | Compatible Agent |0.20.0-beta.5 · [000fe6c0c39b985d7d6d4736e457d87d553bdec0](https://github.com/bavlybibo/insideer-eye-agent/commit/000fe6c0c39b985d7d6d4736e457d87d553bdec0) · qualified EXE SHA-2561ca6358c8e44e72597e4963e6b7c7a92880b6be9846652b16ae931a2d0740fcd |
 | Toolchain |Node 22.16.0 · npm 10.9.2 · PostgreSQL 16.16; PowerShell7 for Windows procedures |
 
@@ -37,16 +37,7 @@ flowchart LR
 
 ## Downloads
 
-Private repository access is required. Every listed release asset was downloaded under the authorized owner account and its size/SHA-256 independently matched. Teammate access remains separately unverified.
-
-| Asset | Platform | Purpose / version | Size | Integrity |
-|---|---|---|---|---|
-| [insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-df6e694cecf6.zip](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.1/insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-df6e694cecf6.zip) | Node source | Complete Backend/Dashboard deployment source · 0.63.3-r13.5-product-language-states | 2,594,349 B | [SHA-256](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.1/SHA256SUMS.txt) |
-| [insideer-eye-windows-development-preview-wininstall-20261201-42dd8134bd.zip](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.1/insideer-eye-windows-development-preview-wininstall-20261201-42dd8134bd.zip) | Windows development | Compatible Agent + Backend + setup/acceptance kit · 2026.12.01.1 | 11,094,354 B | [SHA-256](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.1/SHA256SUMS.txt) |
-
-[Manifest](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.1/RELEASE_MANIFEST.json) · [Committed provenance](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.1/COMMITTED_RELEASE_PROVENANCE.json) · [SHA256SUMS](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.1/SHA256SUMS.txt) · [Compatible Agent assets](https://github.com/bavlybibo/insideer-eye-agent/releases/tag/windows-dev-preview-20261201.1)
-
-A source ZIP is not a standalone prebuilt application. No portable prebuilt runtime or Docker image is claimed by this release. Immutable archives retain creation-time local-snapshot metadata; the current Release/manifest maps them to committed source and current publication status. Documentation advances separately on this branch; source tags are not moved.
+This immutable source snapshot contains the corrected revision2 bootstrap. Use the [repository Releases page](https://github.com/bavlybibo/insideer-eye-dashboard/releases) and current preview-branch README for actual version-specific assets/checksums after publication. Revision1 is preserved for historical evidence and is superseded for fresh bootstrap. The final web README download table is updated only after actual asset URLs and hashes are verified. No source ZIP is a standalone application.
 
 ## Installation
 
