@@ -8,3 +8,7 @@ Classification: private internal engineering pre-release. Agent0.20.0-beta.5 and
 - [Release notes and limitations](RELEASE_NOTES.md)
 
 Current version-specific downloads, sizes and checksums are in the repository README and private GitHub Release. Private repository authorization is required. Do not treat historical qualification counts, creation-time unpublished labels in imported immutable archives, or a version string as a production claim. The release provenance maps those original snapshots to their identical committed Git trees.
+
+## Pre-publication README snapshot
+
+The [previous README](https://github.com/bavlybibo/insideer-eye-dashboard/blob/9b749e6282477b0e9c429353993b334782dab9cb/README.md) is preserved by its immutable reviewed source commit. Use the current Development Preview guide for installation and publication status; historical instructions are not current acceptance.

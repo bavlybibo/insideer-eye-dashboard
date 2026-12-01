@@ -4,7 +4,7 @@ Use the version-specific private Release and its SHA256SUMS.txt. Review [release
 
 ## Endpoint-only Windows users
 
-You need Windows x64, PowerShell7, the Agent payload, an authorized Backend origin/scope and separately approved device enrollment. You do not need PostgreSQL or database credentials. Do not expose the owner's loopback server to a LAN. Production service mode needs HTTPS/mTLS and command/policy trust; no fallback is added.
+You need Windows x64, PowerShell7, the supported Microsoft Visual C++ v14 x64 Redistributable (see [runtime prerequisites](RUNTIME_PREREQUISITES.md)), the Agent payload, an authorized Backend origin/scope and separately approved device enrollment. You do not need PostgreSQL or database credentials. Do not expose the owner's loopback server to a LAN. Production service mode needs HTTPS/mTLS and command/policy trust; no fallback is added.
 
 Verify the archive and executable against the Release checksums before extraction/use. Preserve scripts/, config/, deployment/ and docs/. Configure a separate site-config.json from the template, replacing all placeholders. Token/private-key values do not belong in it.
 
