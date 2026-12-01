@@ -53,9 +53,7 @@ export function AgentSectionHeading({
     <div className="agent-section-heading flex items-start justify-between gap-4">
       <div className="min-w-0">
         {eyebrow ? <TextEyebrow>{eyebrow}</TextEyebrow> : null}
-        <h2 className="mt-1.5 text-[1.08rem] font-semibold tracking-[-0.025em] text-foreground">
-          {title}
-        </h2>
+        <h2 className="mt-1.5 text-[1.08rem] font-semibold tracking-[-0.025em] text-foreground">{title}</h2>
         {description ? <TextSecondary className="mt-1.5 max-w-3xl">{description}</TextSecondary> : null}
       </div>
       {action ? <div className="agent-section-action shrink-0">{action}</div> : null}
@@ -97,20 +95,37 @@ export function AgentCommandLifecycle({ state }: { state: AgentCommandState }) {
   const current = commandOrder.get(state) ?? -1;
   const terminalFailure = ["failed", "cancelled", "expired", "rolled_back"].includes(state);
 
+  if (terminalFailure) {
+    return (
+      <div
+        className="agent-command-lifecycle-terminal flex items-center gap-2 text-danger"
+        role="status"
+        aria-label={"Command state: " + state.replaceAll("_", " ")}
+      >
+        <CircleAlert />
+        <span>{state.replaceAll("_", " ")}</span>
+        <span className="text-sm text-muted-foreground">Use the recorded timeline for confirmed execution stages.</span>
+      </div>
+    );
+  }
+
   return (
     <div className="agent-command-lifecycle" aria-label={`Command state: ${state.replaceAll("_", " ")}`}>
       {lifecycleSteps.map((step, index) => {
-        const mode = terminalFailure
-          ? index === Math.max(0, Math.floor(current))
-            ? "failed"
-            : index < current
-              ? "complete"
-              : "future"
-          : index < current
+        const mode =
+          state === "completed"
             ? "complete"
-            : index === Math.floor(current)
-              ? "current"
-              : "future";
+            : terminalFailure
+              ? index === Math.max(0, Math.floor(current))
+                ? "failed"
+                : index < current
+                  ? "complete"
+                  : "future"
+              : index < current
+                ? "complete"
+                : index === Math.floor(current)
+                  ? "current"
+                  : "future";
 
         return (
           <div className="agent-command-step" data-mode={mode} key={step.id}>
@@ -125,17 +140,12 @@ export function AgentCommandLifecycle({ state }: { state: AgentCommandState }) {
   );
 }
 
-export function AgentIntegrityNotice({
-  integrity,
-  message,
-}: {
-  integrity: AgentIntegrityState;
-  message?: string;
-}) {
+export function AgentIntegrityNotice({ integrity, message }: { integrity: AgentIntegrityState; message?: string }) {
   const Icon = integrity === "verified" ? ShieldCheck : integrity === "failed" ? CircleAlert : CircleDashed;
-  const defaultMessage = integrity === "verified"
-    ? "The most recent integrity state is provider-observed."
-    : "The interface does not claim cryptographic assurance for this state.";
+  const defaultMessage =
+    integrity === "verified"
+      ? "The most recent integrity state is provider-observed."
+      : "The interface does not claim cryptographic assurance for this state.";
 
   return (
     <div
