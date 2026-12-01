@@ -14,6 +14,9 @@ $RuntimeEnvironment = Join-Path $Root 'deployment\runtime.env'
 $MigrationEnvironment = Join-Path $Root 'deployment\migration.env'
 $LegacyAppEnvironment = Join-Path $Root 'deployment\app.env'
 $SetupMarker = Join-Path $Root 'deployment\.setup-complete'
+# Provider-admin provisioning must be injected from the operator's approved secret store.
+# Never persist this dedicated credential in generated deployment environment files.
+if ($env:DATABASE_PROVIDER_ADMIN_PASSWORD -notmatch '^[0-9a-f]{64}$') { throw 'Inject DATABASE_PROVIDER_ADMIN_PASSWORD as a unique 256-bit hex value from an approved protected store before setup.' }
 $Diagnostics = Join-Path $Root '_diagnostics'
 $Package = Get-Content (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json
 $ReleaseVersion = [string]$Package.version
@@ -75,48 +78,10 @@ function Wait-PostgresReady {
 }
 
 function Ensure-LocalRuntimeRole {
-    $runtimePassword = Get-EnvironmentValue $MigrationEnvironment 'DATABASE_RUNTIME_PASSWORD'
-    if ([string]::IsNullOrWhiteSpace($runtimePassword)) { throw 'DATABASE_RUNTIME_PASSWORD is missing.' }
-    if ($runtimePassword -notmatch '^[0-9a-f]{48,128}$') { throw 'DATABASE_RUNTIME_PASSWORD has an unexpected format.' }
-    $schedulerPassword = Get-EnvironmentValue $MigrationEnvironment 'DATABASE_SCHEDULER_PASSWORD'
-    if ([string]::IsNullOrWhiteSpace($schedulerPassword)) { throw 'DATABASE_SCHEDULER_PASSWORD is missing.' }
-    if ($schedulerPassword -notmatch '^[0-9a-f]{48,128}$') { throw 'DATABASE_SCHEDULER_PASSWORD has an unexpected format.' }
-
-    $roleSql = @"
-DO `$`$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='insideer_runtime') THEN
-    CREATE ROLE insideer_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOREPLICATION NOBYPASSRLS PASSWORD '$runtimePassword';
-  ELSE
-    ALTER ROLE insideer_runtime WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOREPLICATION NOBYPASSRLS PASSWORD '$runtimePassword';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='insideer_scheduler') THEN
-    CREATE ROLE insideer_scheduler LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION BYPASSRLS PASSWORD '$schedulerPassword';
-  ELSE
-    ALTER ROLE insideer_scheduler WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION BYPASSRLS PASSWORD '$schedulerPassword';
-  END IF;
-END
-`$`$;
-"@
-    $roleSql | & docker compose exec -T postgres psql -U insideer -d postgres -v ON_ERROR_STOP=1
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to create/update the least-privilege runtime database role.' }
-
-    Get-Content (Join-Path $Root 'database\runtime-role-grants.sql') -Raw |
-        & docker compose exec -T postgres psql -U insideer -d insideer_eye -v ON_ERROR_STOP=1
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to apply runtime database grants.' }
-    Get-Content (Join-Path $Root 'database\scheduler-role-grants.sql') -Raw |
-        & docker compose exec -T postgres psql -U insideer -d insideer_eye -v ON_ERROR_STOP=1
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to apply scheduler routing-role grants.' }
-
-    $flags = (& docker compose exec -T postgres psql -U insideer -d postgres -Atc "select rolsuper::int||':'||rolbypassrls::int from pg_roles where rolname='insideer_runtime';" | Select-Object -First 1).Trim()
-    if ($flags -ne '0:0') { throw "insideer_runtime is not least-privilege (flags=$flags)." }
-    $schedulerFlags = (& docker compose exec -T postgres psql -U insideer -d postgres -Atc "select rolsuper::int||':'||rolbypassrls::int from pg_roles where rolname='insideer_scheduler';" | Select-Object -First 1).Trim()
-    if ($schedulerFlags -ne '0:1') { throw "insideer_scheduler must be NOSUPERUSER / BYPASSRLS routing-only (flags=$schedulerFlags)." }
-    $schedulerUnexpected = (& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc "select count(*) from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name not in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index','remediation_provider_identities','remediation_provider_identity_events');" | Select-Object -First 1).Trim()
-    if ($schedulerUnexpected -ne '0') { throw "insideer_scheduler has unexpected table privileges ($schedulerUnexpected)." }
-    $schedulerOverprivileged = (& docker compose exec -T postgres psql -U insideer -d insideer_eye -Atc "select count(*) from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index') and privilege_type not in ('SELECT','UPDATE');" | Select-Object -First 1).Trim()
-    if ($schedulerOverprivileged -ne '0') { throw "insideer_scheduler has routing privileges beyond SELECT/UPDATE ($schedulerOverprivileged)." }
-    Write-Host 'Database roles are ready: runtime=NOBYPASSRLS; scheduler=BYPASSRLS routing-only.' -ForegroundColor Green
+    # migrate depends on bootstrap-roles; use the canonical reviewed grants rather than a second SQL implementation.
+    & docker compose run --rm --no-deps grant-roles
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to apply the reviewed runtime, scheduler and provider-admin role grants.' }
+    Write-Host 'Database role grants are ready: insideer_runtime, insideer_scheduler, insideer_provider_admin.' -ForegroundColor Green
 }
 
 function Assert-ProductionEnvironment {

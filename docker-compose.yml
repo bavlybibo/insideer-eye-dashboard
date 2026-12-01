@@ -29,6 +29,8 @@ services:
         condition: service_healthy
     env_file:
       - ./deployment/migration.env
+    environment:
+      DATABASE_PROVIDER_ADMIN_PASSWORD: ${DATABASE_PROVIDER_ADMIN_PASSWORD:?Inject the protected provider-admin password into the setup process}
     command:
       [
         "sh",
