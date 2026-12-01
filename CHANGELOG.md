@@ -1,3 +1,7 @@
+## Windows Development Preview — 2026-12-01
+
+Reviewed durable-result, installation/bootstrap and command-UI corrections are delivered as an unsigned private engineering pre-release. Native service, fresh provisioning, clean-machine and independent historical action-effect gates remain open. See docs/development-preview/RELEASE_NOTES.md and the version-specific Release for exact committed source and assets.
+
 ## Pass13 — Detection efficacy
 
 - Added FORCE-RLS `detection_efficacy_runs` persistence for hash-bound ATT&CK efficacy reports.
