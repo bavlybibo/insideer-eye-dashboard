@@ -1,152 +1,147 @@
-# INSIDEER EYE Dashboard
+<p align="center"><img src="docs/readme/system-overview.svg" width="100%" alt="Control plane architecture: authenticated ingress, scoped services, PostgreSQL and operator workspace"></p>
 
-INSIDEER EYE Dashboard is the governed web control plane for endpoint security, SOC investigation, IT operations, response, identity and access administration, and employee support.
+# INSIDEER EYE / Control Plane
 
-## Status
+A PostgreSQL-backed security control plane and operator workspace for endpoint visibility, policy, governed response and audit. INSIDEER EYE separates what an endpoint reports, what an operator requests and what the server actually verifies.
 
-**QUALIFIED DEVELOPMENT SAFETY SNAPSHOT**
+**Windows Development Preview · 2026.12.01.2** — private engineering release
 
-- **Current integrated Dashboard:** `0.63.3-r13.5-product-language-states`
-- **Current Agent baseline:** `0.20.0-beta.4`
-- **A2D3.2:** COMPLETE
-- **Snapshot tag:** `snapshot-a2d3.2-2026-10-13`
+[**Download complete kit**](https://github.com/bavlybibo/insideer-eye-agent/releases/download/windows-dev-preview-20261201.2/insideer-eye-windows-development-preview-20261201.2.zip) &nbsp;·&nbsp; [Backend releases](https://github.com/bavlybibo/insideer-eye-dashboard/releases/tag/windows-dev-preview-20261201.2) &nbsp;·&nbsp; [Quick start](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/TEAM_QUICK_START.md) &nbsp;·&nbsp; [Acceptance evidence](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/PUBLISHED_ACCEPTANCE.md)
 
-This is not a production release and does not by itself establish deployment readiness. The Windows Agent is an external product, and Dashboard authorization is capability-led; it does not grant behavior from an Agent version string alone.
+> [!IMPORTANT]
+> This is the current published engineering preview, not a production release. The default branch retains historical source; use the tagged release or the [current preview source](https://github.com/bavlybibo/insideer-eye-dashboard/tree/1cd5e8edd423941643f84793ecbf4aaf27123627) for development. The Windows Agent is unsigned; native Service, clean-machine and remote deployment acceptance are still open.
 
-## What It Is
+## Release center
 
-INSIDEER EYE connects endpoint telemetry and health with:
+| Package | Version / format | Size |
+| :--- | :--- | ---: |
+| [Complete Windows kit](https://github.com/bavlybibo/insideer-eye-agent/releases/download/windows-dev-preview-20261201.2/insideer-eye-windows-development-preview-20261201.2.zip) | Agent + Backend source + setup guides | 10.61 MiB |
+| [Windows Agent x64](https://github.com/bavlybibo/insideer-eye-agent/releases/download/windows-dev-preview-20261201.2/insideer-eye-agent-0.20.0-beta.5-windows-x64-development-preview.zip) | 0.20.0-beta.5 · unsigned ZIP | 6.08 MiB |
+| [Agent source](https://github.com/bavlybibo/insideer-eye-agent/releases/download/windows-dev-preview-20261201.2/insideer-eye-agent-0.20.0-beta.5-engineering-096c66affa69.zip) | Rust · exact release source | 2.20 MiB |
+| [Backend & Dashboard source](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-a24d8271c955.zip) | 0.63.3-r13.5 · Node / Next.js | 2.56 MiB |
 
-- SOC alert triage, detection engineering, hunting, graph investigation, and incidents;
-- fleet visibility, endpoint operations, exposure analysis, and governed response;
-- authoritative removable-device current inventory, history, response, policy, and readiness;
-- role-aware operator, administrator, support, and Employee Companion experiences;
-- scoped identity, role, permission, policy, audit, and access administration;
-- attended support and verified operational workflows.
+[Agent SHA-256 checksums](https://github.com/bavlybibo/insideer-eye-agent/releases/download/windows-dev-preview-20261201.2/SHA256SUMS.txt) · [Backend SHA-256 checksums](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/SHA256SUMS.txt) · [Release manifest](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/RELEASE_MANIFEST.json) · [Build provenance](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/COMMITTED_RELEASE_PROVENANCE.json) · [Dependency audit review](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/DEPENDENCY_AUDIT_REVIEW.md)
 
-The product keeps observation, inference, requested action, execution, and verification as distinct states. Provider unavailability is represented directly rather than silently replaced with demo data.
+Sign in with a collaborator account. All 18 revision-2 assets were downloaded again and checked by SHA-256 in the release delivery. The Backend archive is source, not a standalone executable or published Docker image.
 
-## Architecture
+## Product workspace
 
-```mermaid
-flowchart LR
-  A[Windows Agent] -->|Authenticated telemetry and control plane| S[Dashboard Services]
-  S --> D[(PostgreSQL)]
-  S --> W[Operator Workspaces]
-  S --> E[Employee Workspace]
-  I[External Identity Provider] -->|OIDC / SCIM boundary| S
-  P[External Security and IT Providers] <--> S
-```
+[![Actual running INSIDEER EYE fleet workspace](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/assets/fresh-preview-fleet.png?raw=true)](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/PUBLISHED_ACCEPTANCE.md)
 
-- Browser clients use same-origin API routes and role-aware workspace registration.
-- Service and repository layers validate contracts, scope, freshness, and provider truth.
-- PostgreSQL is authoritative for production operational state and uses tenant, organization, and environment scoping with RLS.
-- Agent APIs are versioned under the dedicated control-plane boundary; Agent source is not shipped in this repository.
-- Identity providers retain authentication authority. The Dashboard maps verified identity into scoped application authorization.
+*Actual running published Backend and Dashboard, with a dedicated synthetic development operator. No endpoint was enrolled; “Not collected” reflects the real empty-fleet state.*
 
-See `docs/README.md`, `docs/architecture/`, `docs/AGENT-CONTROL-PLANE-INTEGRATION.md`, and `docs/VALIDATION.md` for maintained detail.
+<details>
+<summary>Inspect the completed command lifecycle</summary>
 
-## Security Model
+![Actual command component with labeled synthetic offline fixture](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/assets/command-lifecycle-fixture-desktop.png?raw=true)
 
-- Least-privilege service and database roles.
-- Tenant, organization, and environment-scoped authorization.
-- PostgreSQL row-level security and explicit repository boundaries.
-- Typed endpoint actions; no arbitrary remote shell.
-- Exact process targeting for process response.
-- Idempotency, approval, audit, response receipts, and post-action verification.
-- Explicit privacy, consent, retention, and sensitive-evidence boundaries.
-- External identity-provider ownership with OIDC verification and scoped SCIM provisioning.
+*Actual React component and production CSS using synthetic offline data, not a live command capture.* [Screenshot provenance](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/SCREENSHOTS.md)
 
-Production readiness additionally requires deployment-specific TLS, identity-provider trust, secret management, backup/restore evidence, immutable audit export, and operational monitoring.
+</details>
 
-## Repository Layout
+## What the control plane does
 
-```text
-src/             Next.js application, workspaces, services, repositories
-database/        Ordered PostgreSQL migrations
-contracts/       Versioned Agent, identity, evidence, and platform contracts
-tests/           Unit, integration, and browser tests
-tools/           Architecture, security, product, and qualification audits
-scripts/         Build, runtime, migration, and verification tooling
-docs/            Product, architecture, security, and operations documentation
-qualification/   Sanitized qualification summaries and source-safe records
-```
+| Workspace / layer | Responsibility |
+| :--- | :--- |
+| Fleet and activity | Device identity, heartbeat, native telemetry, health and evidence-aware coverage. |
+| Security operations | Investigation, alerts, incidents and governed response surfaces; provider-specific readiness varies. |
+| Policy and commands | Validate authority, scope, signatures and command transitions; receive immutable results and acknowledge committed outcomes. |
+| Identity and governance | Operator and device authority, role-aware workspaces, tenant/organization/environment boundaries, independent audits. |
+| Persistence and scheduling | PostgreSQL transactions and RLS; a separately configured scheduler for governed internal work. |
 
-## Getting Started
+### Database authority
 
-Required toolchain:
+| Principal | Boundary |
+| :--- | :--- |
+| Bootstrap owner | One-shot database creation, migration and grants. Never application runtime. |
+| `insideer_runtime` | Restricted normal requests; authenticated transaction-local scope and RLS. |
+| `insideer_scheduler` | Separate governed internal principal with reviewed routing privileges. |
+| `insideer_provider_admin` | Restricted identity administration; append-only identity history. |
 
-- Node.js `22.16.0`
-- npm `10.9.2`
-- PostgreSQL 16 for database-backed workflows
-- Docker for the reproducible container gate
+**47 migrations · 115 FORCE-RLS tables · 131 policies · 20 helper definitions** were checked in the fresh same-host native bootstrap. These counts describe the observed catalog; they do not substitute for privilege and behavior verification.
 
-Install from the committed lockfile and create a local-only environment file:
+## Start here — local development
+
+Prerequisites: Node.js **22.16.0**, npm **10.9.2**, PostgreSQL **16.16**, PowerShell 7. Use a new authorized database and independent secrets. Never copy the retained developer cluster or a teammate's identity.
 
 ```powershell
-npm ci --no-audit --no-fund
-Copy-Item .env.example .env.local
+$zip = '.\insideer-eye-dashboard-0.63.3-r13.5-product-language-states-engineering-a24d8271c955.zip'
+$sha = '26a18fc9a00b8c7ff337e4ec2ce155b8e4f6ae63ae2943150b64a50e751c3874'
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -cne $sha) {
+    throw 'Package checksum mismatch'
+}
+Expand-Archive -LiteralPath $zip -DestinationPath '.\backend-preview'
+Set-Location .\backend-preview\source
+npm ci
 ```
 
-Replace placeholders only in `.env.local`; it is ignored by Git. Do not put real OIDC, SCIM, database, Agent enrollment, signing, session, or break-glass credentials in repository files.
-
-For a PostgreSQL-backed local runtime, provision the database and least-privilege roles through the documented setup workflow, then apply migrations:
+**1 / Provision PostgreSQL.** Follow the [database guide](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/DATABASE_SETUP.md) to prepare the database, setup administrator and distinct protected role credentials. Under that setup authority:
 
 ```powershell
-npm run db:migrate
-npm run dev
+node scripts/bootstrap-database-roles.mjs create
+node scripts/migrate-database.mjs
+node scripts/bootstrap-database-roles.mjs grant
 ```
 
-The development server defaults to the configured `APP_ORIGIN`. Local break-glass authentication is development-only and must remain disabled outside an explicitly configured local runtime.
-
-## Validation
-
-Canonical source and build gates:
+**2 / Configure and start the application.** Close the setup process and inject the documented runtime-only environment. No owner credential belongs in the app.
 
 ```powershell
-npm ci --no-audit --no-fund
-npm run typecheck
-npm run test:unit
-npm run verify:quality
+npm run runtime:check
+npm run config:check:production
 npm run build
-docker build --tag insideer-eye-dashboard:dev .
+npm run start -- -H 127.0.0.1 -p 3162
 ```
 
-Additional database and browser gates:
+**3 / Start the separate scheduler** with its documented four URLs and protected token. See [deployment](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/PRODUCTION_DEPLOYMENT.md). Require the first successful cycle, then check both endpoints:
 
 ```powershell
-npm run test:integration
-npm run test:e2e
+Invoke-WebRequest -Uri http://127.0.0.1:3162/api/health/live -TimeoutSec 10
+Invoke-WebRequest -Uri http://127.0.0.1:3162/api/health/ready -TimeoutSec 10
 ```
 
-Integration and browser tests require their documented isolated PostgreSQL and browser prerequisites. CI pins the exact Node/npm toolchain and uses the committed lockfile.
+Open the local Dashboard and authenticate through the configured authorized operator workflow. The qualified local Development login is not production SSO/MFA certification. Stop owned processes and the database cleanly when finished. Remote ingress/TLS acceptance is separate.
 
-## Configuration
+[Full setup and database guide](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/DATABASE_SETUP.md) · [Backup and restore](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/BACKUP_RESTORE.md) · [Operations](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/OPERATIONS_RUNBOOK.md) · [Compatible endpoint Agent](https://github.com/bavlybibo/insideer-eye-agent)
 
-`.env.example` documents local and optional variables. `.env.production.example` documents deployment placeholders. Generate all secrets outside Git and inject them through the local runtime or deployment secret manager.
+## Engineering evidence
 
-Important boundaries:
+| Verification | Observed result |
+| :--- | :--- |
+| [Windows Agent CI](https://github.com/bavlybibo/insideer-eye-agent/actions/runs/46864054005) | 212 passed / 4 ignored on corrected preview source |
+| [Backend preview CI](https://github.com/bavlybibo/insideer-eye-dashboard/actions/runs/46859893406) | All four jobs passed; production and Docker build gates |
+| Native command durability | Historical exact-source PostgreSQL 30/30; actual result COMMIT/retry/ACK and Dashboard completion verified |
+| Published Backend distribution | Fresh locked install, canonical database bootstrap, scheduler, HTTP 200 readiness, authenticated login and foreign-scope HTTP 403 verified on the same host |
+| Native Windows Service / signed MSI / clean machine | Not verified; unsigned engineering ZIP |
+| Independent exactly-once external action effects | Not verified; database idempotency is a distinct guarantee |
 
-- `NEXT_PUBLIC_*` values are browser-visible and must never contain secrets.
-- Database owner credentials belong only to migration jobs.
-- Runtime and scheduler use separate least-privilege database roles.
-- Agent command-signing private keys remain server-side.
-- Enrollment tokens, device credentials, cookies, and local auth hashes are runtime material.
+[Published acceptance and preserved failure history](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/PUBLISHED_ACCEPTANCE.md) · [Source and artifact provenance](https://github.com/bavlybibo/insideer-eye-dashboard/releases/download/windows-dev-preview-20261201.2/COMMITTED_RELEASE_PROVENANCE.json)
 
-## Current Boundaries
+The Cargo advisory remains open at the dependency-version level; the published executable has a scoped build-specific applicability review. No claim of a patched library, production certification or complete end-to-end qualification is made.
 
-- A2D4 behavior and file-provenance expansion has not started.
-- IAM-C.1 remains deferred.
-- Physical USB-port enforcement is not provided; current USB controls apply at supported device, media, policy, and provider boundaries.
-- External provider capability depends on configured, verified integrations.
-- Accepted development qualification does not by itself establish public release readiness.
+## Developer reference
 
-## Repository Safety
+| Topic | Guide |
+| :--- | :--- |
+| Architecture and recovery semantics | [Architecture](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/ARCHITECTURE.md) |
+| Setup and onboarding | [Team quick start](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/TEAM_QUICK_START.md) |
+| Acceptance and known limits | [Acceptance checklist](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/ACCEPTANCE.md) |
+| Release history | [Release notes](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/RELEASE_NOTES.md) |
+| Security and authorization | [Security model](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/SECURITY_MODEL.md) · [RBAC](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/RBAC.md) |
+| Database and persistence | [Database setup](https://github.com/bavlybibo/insideer-eye-dashboard/blob/1cd5e8edd423941643f84793ecbf4aaf27123627/docs/development-preview/DATABASE_SETUP.md) · [Migrations](https://github.com/bavlybibo/insideer-eye-dashboard/tree/1cd5e8edd423941643f84793ecbf4aaf27123627/database/migrations) |
 
-GitHub backs up source, lockfiles, migrations, contracts, tests, CI, and sanitized documentation. The source snapshot excludes runtime state, production databases, runtime session exports, browser cookies, endpoint identities, enrollment material, private signing keys, deployment secrets, and raw operational evidence.
+<details>
+<summary>Exact source lineage, historical engineering and review</summary>
 
-The A2D3.2 snapshot tag is annotated but unsigned and remains immutable. Future qualified snapshots and releases should prefer signed commits and tags where operationally practical.
+- Immutable Agent release source: [000fe6c](https://github.com/bavlybibo/insideer-eye-agent/commit/000fe6c0c39b985d7d6d4736e457d87d553bdec0).
+- Immutable Backend release source: [6122142](https://github.com/bavlybibo/insideer-eye-dashboard/commit/6122142fd80e896c01ae026cd41891b3c13fc83f).
+- Current reviewed preview: [source](https://github.com/bavlybibo/insideer-eye-dashboard/tree/1cd5e8edd423941643f84793ecbf4aaf27123627) · [PR #2](https://github.com/bavlybibo/insideer-eye-dashboard/pull/2).
+- [Previous main README at its original commit](https://github.com/bavlybibo/insideer-eye-dashboard/blob/04aa64c2a54f380797318a11f77696cf0f66d518/README.md). Historical release labels are not current acceptance evidence.
+- [Main integration/legacy CI review PR #3](https://github.com/bavlybibo/insideer-eye-dashboard/pull/3); this landing page does not merge its product or lockfile changes.
 
-The current GitHub account plan does not provide repository rulesets or protected-`main` policy for these private repositories. The repositories remain private, and branch protection is not claimed as enabled.
+</details>
 
-See `SECURITY.md` and `CONTRIBUTING.md` before opening a change.
+---
+
+**INSIDEER EYE** · Windows engineering preview · Private team development
+
+Linux and integration of the existing AI work remain separate development tracks. Service, signing, independent installation, team operational acceptance and production release remain open. Keep credentials, personal telemetry, private keys and raw evidence out of Git.
