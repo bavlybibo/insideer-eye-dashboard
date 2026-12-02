@@ -2,7 +2,7 @@ import type { RuntimeModuleHealth } from "@/platform/module-health/types";
 import type { ShellProviderMode } from "@/services/provider-mode";
 import type { NavigationCountState } from "@/types/navigation";
 import type { ControlPlaneServiceSummary } from "@/types/provider";
-import type { Environment } from "@/types/tenancy";
+import type { ControlPlaneContext, Environment } from "@/types/tenancy";
 
 export type OperationalTruthState =
   | "live"
@@ -48,6 +48,7 @@ export type ShellProviderState = {
 };
 
 export type ShellData = {
+  context: ControlPlaneContext;
   environments: Environment[];
   defaultEnvironmentId: string;
   notifications: ShellNotification[];

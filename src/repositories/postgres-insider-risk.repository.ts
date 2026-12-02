@@ -39,6 +39,7 @@ import {
   createDetection,
   createRiskAssessment,
   getTelemetryEvent,
+  getLatestDeviceTelemetryEvent,
   insertTelemetryEvent,
   listCurrentProcessesForDevice,
   listTelemetryEvents,
@@ -70,6 +71,10 @@ export class PostgresInsiderRiskRepository implements InsiderRiskRepository {
 
   insertTelemetryEvent(event: NormalizedTelemetryEvent) {
     return withRlsScope(this.sql, event, (tx) => insertTelemetryEvent(tx, event));
+  }
+
+  getLatestDeviceTelemetryEvent(scope: EntityScope, deviceId: string) {
+    return withRlsScope(this.sql, scope, (tx) => getLatestDeviceTelemetryEvent(tx, scope, deviceId));
   }
 
   listTelemetryEvents(scope: EntityScope, limit?: number) {

@@ -98,6 +98,18 @@ export async function getTelemetryEvent(sql: Sql, scope: EntityScope, eventId: s
   return (rows[0]?.record as NormalizedTelemetryEvent | undefined) ?? null;
 }
 
+export async function getLatestDeviceTelemetryEvent(sql: Sql, scope: EntityScope, deviceId: string) {
+  const rows = await sql<RecordRow[]>`
+    select record from telemetry_events
+    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId}
+      and environment_id=${scope.environmentId} and record->>'deviceId'=${deviceId}
+      and truth_state <> 'simulated'
+    order by record->>'ingestedAt' desc, id desc
+    limit 1
+  `;
+  return (rows[0]?.record as NormalizedTelemetryEvent | undefined) ?? null;
+}
+
 export async function listTelemetryEvents(sql: Sql, scope: EntityScope, limit = 100) {
   const rows = await sql<RecordRow[]>`
     select record from telemetry_events

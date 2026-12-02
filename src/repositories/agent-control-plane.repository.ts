@@ -2,6 +2,7 @@ import type {
   AgentAuthorityReceiptRecord,
   AgentCommand,
   AgentCommandTimelineEvent,
+  AgentCommandResultCommit,
   AgentControlPlaneProviderMode,
   AgentPolicyDocument,
   ManagedAgentRecord,
@@ -35,7 +36,7 @@ export interface AgentControlPlaneRepository {
 
   findCredentialByKeyId(keyId: string): Promise<StoredAgentCredential | null>;
   getLatestCredentialForAgent(scope: EntityScope, agentId: string): Promise<StoredAgentCredential | null>;
-  updateCredentialUsage(credentialId: string, usedAt: string, renewedExpiresAt?: string): Promise<void>;
+  updateCredentialUsage(credentialId: string, usedAt: string): Promise<boolean>;
   revokeCredential(scope: EntityScope, agentId: string, revokedAt: string): Promise<void>;
   findDeviceCredentialByFingerprint(fingerprintSha256: string): Promise<StoredAgentDeviceCredential | null>;
   updateDeviceCredentialUsage(credentialId: string): Promise<void>;
@@ -46,7 +47,10 @@ export interface AgentControlPlaneRepository {
 
   getPolicy(scope: EntityScope, agentId: string): Promise<AgentPolicyDocument | null>;
 
-  createCommand(command: AgentCommand, event: AgentCommandTimelineEvent): Promise<{ created: boolean; command: AgentCommand }>;
+  createCommand(
+    command: AgentCommand,
+    event: AgentCommandTimelineEvent,
+  ): Promise<{ created: boolean; command: AgentCommand }>;
   getCommand(scope: EntityScope, commandId: string): Promise<AgentCommand | null>;
   listCommands(scope: EntityScope, agentId?: string, limit?: number): Promise<AgentCommand[]>;
   listDeliverableCommands(
@@ -62,6 +66,7 @@ export interface AgentControlPlaneRepository {
     next: AgentCommand;
     event: AgentCommandTimelineEvent;
   }): Promise<AgentCommand>;
+  commitCommandResult(input: AgentCommandResultCommit): Promise<AgentCommand>;
   listCommandEvents(scope: EntityScope, commandId?: string, agentId?: string): Promise<AgentCommandTimelineEvent[]>;
 
   createAuditEvent(event: SecurityAuditEvent): Promise<SecurityAuditEvent>;

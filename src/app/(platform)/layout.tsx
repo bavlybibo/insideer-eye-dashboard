@@ -19,6 +19,6 @@ export default async function PlatformLayout({ children }: { children: ReactNode
   // Shell data is server-local configuration/provider state. Calling the service
   // directly avoids a loopback HTTP request + second API authentication pass on
   // every client navigation while preserving the /api/shell contract for callers.
-  const shell = await getShellData();
+  const shell = await getShellData(user);
   return <AppShell effectivePermissions={effectivePermissions} user={user} shell={shell}>{children}</AppShell>;
 }

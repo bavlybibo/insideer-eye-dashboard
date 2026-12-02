@@ -1,3 +1,4 @@
+import { resolveEnvironmentScope } from "@/lib/scoped-shell-context";
 import { CONTROL_PLANE_ENVIRONMENTS } from "@/config/tenant-defaults";
 import { hasPermission } from "@/config/rbac";
 import { getCurrentAuthSession } from "@/lib/auth/session";
@@ -9,22 +10,7 @@ import type { EntityScope } from "@/types/tenancy";
 import type { SessionUser } from "@/types/user";
 
 function resolveAuthorizedScope(user: SessionUser, request?: Request): EntityScope | null {
-  const requestedEnvironmentId = request?.headers.get("x-environment-id");
-  if (!requestedEnvironmentId) return user;
-
-  const environment = CONTROL_PLANE_ENVIRONMENTS.find(
-    (item) =>
-      item.id === requestedEnvironmentId &&
-      item.tenantId === user.tenantId &&
-      item.organizationId === user.organizationId,
-  );
-  if (!environment) return null;
-
-  return {
-    tenantId: user.tenantId,
-    organizationId: user.organizationId,
-    environmentId: environment.id,
-  };
+  return resolveEnvironmentScope(user, request?.headers.get("x-environment-id"), CONTROL_PLANE_ENVIRONMENTS);
 }
 
 export async function authenticateApi(request?: Request) {

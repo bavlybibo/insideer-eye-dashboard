@@ -139,7 +139,7 @@ export function AgentDetailWorkspace({
             </div>
             <h2>
               {agent.status === "healthy"
-                ? "Endpoint signals are current and response-ready."
+                ? "Agent health is current. Response availability, authorization and verified outcomes are reported separately."
                 : "Endpoint confidence is reduced and needs review."}
             </h2>
             <TextSecondary>

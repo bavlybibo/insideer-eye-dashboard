@@ -21,6 +21,10 @@ const schedulerGrants = await read("database/scheduler-role-grants.sql");
 const rls = await read("src/repositories/postgres-insider-risk/rls.ts");
 const dbClient = await read("src/repositories/postgres-insider-risk/client.ts");
 const setup = await read("SETUP-LIVE.ps1");
+const roleBootstrap = await read("scripts/bootstrap-database-roles.mjs");
+const delegatedRoleVerification =
+  setup.includes("docker compose run --rm --no-deps grant-roles") &&
+  roleBootstrap.includes("await verifyGrantBoundaries(transaction)");
 const config = await read("scripts/check-production-config.mjs");
 const runtimeConfig = await read("src/config/runtime.ts");
 const backup = await read("BACKUP-DATABASE.ps1");
@@ -147,8 +151,20 @@ check(
   ].every((v) => rls.includes(v)),
 );
 
-check("runtime role is documented NOBYPASSRLS", setup.includes("insideer_runtime") && setup.includes("NOBYPASSRLS"));
-check("scheduler role is deliberately BYPASSRLS", setup.includes("insideer_scheduler") && setup.includes("BYPASSRLS"));
+check(
+  "runtime role is documented NOBYPASSRLS",
+  delegatedRoleVerification &&
+    roleBootstrap.includes(
+      "create role insideer_runtime login nosuperuser nocreatedb nocreaterole inherit noreplication nobypassrls",
+    ),
+);
+check(
+  "scheduler role is deliberately BYPASSRLS",
+  delegatedRoleVerification &&
+    roleBootstrap.includes(
+      "create role insideer_scheduler login nosuperuser nocreatedb nocreaterole noinherit noreplication bypassrls",
+    ),
+);
 check(
   "runtime and scheduler DB URLs are separate",
   dbClient.includes("DATABASE_RUNTIME_URL") &&
@@ -179,11 +195,16 @@ check("scheduler grant file does not name telemetry", !schedulerGrants.includes(
 check("scheduler grant file does not name audit", !schedulerGrants.includes("security_audit_events"));
 check(
   "setup verifies scheduler has no unexpected table privileges",
-  setup.includes("information_schema.role_table_grants") && setup.includes("schedulerUnexpected"),
+  delegatedRoleVerification &&
+    roleBootstrap.includes("information_schema.role_table_grants") &&
+    roleBootstrap.includes("table_name not in") &&
+    roleBootstrap.includes("SCHEDULER_UNEXPECTED_TABLE_PRIVILEGES"),
 );
 check(
   "setup rejects scheduler INSERT/DELETE routing privileges",
-  setup.includes("schedulerOverprivileged") && setup.includes("SELECT/UPDATE"),
+  delegatedRoleVerification &&
+    roleBootstrap.includes("privilege_type not in ('SELECT','UPDATE')") &&
+    roleBootstrap.includes("SCHEDULER_ROUTING_OVERPRIVILEGED"),
 );
 check(
   "runtime security chronology is append-only",

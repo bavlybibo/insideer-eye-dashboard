@@ -1,5 +1,7 @@
 import "server-only";
 
+import { projectAgentTelemetry } from "@/domain/truth/agent-telemetry";
+
 import { DEFAULT_ENTITY_SCOPE } from "@/config/tenant-defaults";
 import { getAgentControlPlaneConfig } from "@/lib/agents/config";
 import { calculateAgentStatus } from "@/lib/agents/status";
@@ -28,8 +30,10 @@ export async function listManagedAgents(scope: EntityScope) {
   const output: ManagedAgentRecord[] = [];
   for (const agent of agents) {
     const status = calculateAgentStatus(agent, now);
-    if (status !== agent.status) {
-      const next = { ...agent, status, updatedAt: now.toISOString() };
+    const event = await getInsiderRiskRepository().getLatestDeviceTelemetryEvent(scope, agent.deviceId);
+    const telemetryState = projectAgentTelemetry(agent, event, now, getAgentControlPlaneConfig().heartbeatOfflineSeconds);
+    if (status !== agent.status || telemetryState !== agent.telemetryState) {
+      const next = { ...agent, status, telemetryState, updatedAt: now.toISOString() };
       await repository.updateAgent(next);
       output.push(next);
       if (status === "offline" && agent.status !== "offline") {
@@ -104,7 +108,11 @@ export async function getAgentDetail(scope: EntityScope, agentId: string): Promi
   if (!policy) return null;
   const events = allEvents.filter((event) => event.deviceId === agent.deviceId).slice(0, 100);
   return {
-    agent,
+    agent: {
+      ...agent,
+      status: calculateAgentStatus(agent),
+      telemetryState: projectAgentTelemetry(agent, await getInsiderRiskRepository().getLatestDeviceTelemetryEvent(scope, agent.deviceId), new Date(), getAgentControlPlaneConfig().heartbeatOfflineSeconds),
+    },
     heartbeats,
     events,
     policy,

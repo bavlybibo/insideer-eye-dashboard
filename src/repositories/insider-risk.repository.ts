@@ -28,6 +28,7 @@ export type DeviceTelemetryPage = {
 
 export interface InsiderRiskRepository {
   insertTelemetryEvent(event: NormalizedTelemetryEvent): Promise<{ created: boolean; event: NormalizedTelemetryEvent }>;
+  getLatestDeviceTelemetryEvent(scope: EntityScope, deviceId: string): Promise<NormalizedTelemetryEvent | null>;
   listTelemetryEvents(scope: EntityScope, limit?: number): Promise<NormalizedTelemetryEvent[]>;
   listTelemetryEventsForDevice(
     scope: EntityScope,

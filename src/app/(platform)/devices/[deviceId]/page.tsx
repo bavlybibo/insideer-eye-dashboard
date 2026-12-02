@@ -43,7 +43,7 @@ export default async function DeviceDetailPage({
     throw error;
   }
 
-  const [shell, directory] = await Promise.all([getShellData(), getUserManagementData(user)]);
+  const [shell, directory] = await Promise.all([getShellData(user), getUserManagementData(user)]);
   const linkedPerson = directory.users.find((person) => person.devices.some((device) => device.id === deviceId));
   const canManageIdentity = hasPermission(user.role, "users.manage");
   const identityCandidates = canManageIdentity ? directory.users

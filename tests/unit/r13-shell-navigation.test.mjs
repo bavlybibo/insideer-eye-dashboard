@@ -7,7 +7,7 @@ const read = (file) => fs.readFileSync(new URL(`../../${file}`, import.meta.url)
 test("employee shell bypasses operator shell data and operator controls", () => {
   const layout = read("src/app/(platform)/layout.tsx");
   const shell = read("src/components/layout/employee-shell.tsx");
-  assert.ok(layout.indexOf('user.role === "employee"') < layout.indexOf("getShellData()"));
+  assert.ok(layout.indexOf('user.role === "employee"') < layout.indexOf("getShellData(user)"));
   assert.match(shell, /getNavigationGroupsForRole\("employee", \{ capabilities \}\)/);
   assert.doesNotMatch(shell, /CommandMenu|EnvironmentSelector|ProviderStatusPopover|ContextNavigation|<Sidebar|<Topbar/);
 });

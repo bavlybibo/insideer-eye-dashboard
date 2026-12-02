@@ -28,28 +28,17 @@ export async function getLatestCredentialForAgent(
   return readRecord<StoredAgentCredential>(rows[0]);
 }
 
-export async function updateCredentialUsage(
-  sql: Sql,
-  credentialId: string,
-  usedAt: string,
-  renewedExpiresAt?: string,
-) {
-  const rows = await sql<{ record: unknown }[]>`
-    select record from agent_credentials where id = ${credentialId} limit 1
-  `;
-  const current = readRecord<StoredAgentCredential>(rows[0]);
-  if (!current) return;
-
-  const next = {
-    ...current,
-    lastUsedAt: usedAt,
-    expiresAt: renewedExpiresAt ?? current.expiresAt,
-  };
-  await sql`
+export async function updateCredentialUsage(sql: Sql, credentialId: string, usedAt: string) {
+  // Patch the current row atomically: never copy an earlier record over a
+  // concurrent revocation, and never extend expiry as a side effect of use.
+  const rows = await sql<{ id: string }[]>`
     update agent_credentials
-    set last_used_at = ${usedAt}, expires_at = ${next.expiresAt}, record = ${sql.json(next)}
-    where id = ${credentialId}
+    set last_used_at = greatest(last_used_at, ${usedAt}::timestamptz),
+        record = jsonb_set(record, '{lastUsedAt}', to_jsonb(greatest(last_used_at, ${usedAt}::timestamptz)), true)
+    where id = ${credentialId} and revoked_at is null and expires_at > ${usedAt}::timestamptz
+    returning id
   `;
+  return rows.length === 1;
 }
 
 export async function revokeCredential(

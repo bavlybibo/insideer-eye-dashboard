@@ -1,0 +1,29 @@
+{
+  "schema": "insideer-windows-development-preview-compatibility-v1",
+  "releaseIdentity": "wininstall-20261201-42dd8134bd",
+  "channel": "development-preview",
+  "agent": {
+    "version": "0.20.0-beta.5",
+    "compiledSourceTree": "1408be34571111c601f9d4320fab50da88fd62ea",
+    "executableSha256": "1ca6358c8e44e72597e4963e6b7c7a92880b6be9846652b16ae931a2d0740fcd",
+    "authenticode": "NotSigned"
+  },
+  "dashboardBackend": {
+    "version": "0.63.3-r13.5-product-language-states",
+    "qualifiedCommandRecoverySourceTree": "db62ff5d6ec745a71af556283c763109bdbbd841",
+    "installationCandidate": "Exact source tree and complete inventory in the companion source manifest"
+  },
+  "compatibility": "Production heartbeat/result/auth/RLS contracts unchanged by installation and UI corrections; new fresh-install workflow has offline qualification only",
+  "operatingTarget": "Windows x64; native service and clean-machine acceptance pending",
+  "teamReady": false,
+  "releaseReady": false,
+  "remoteConnectivityQualified": false,
+  "linuxScope": "suspended",
+  "minimumTools": {
+    "node": "22.16.0",
+    "npm": "10.9.2",
+    "postgresql": "16.16",
+    "powershell": "7"
+  },
+  "productionRequirements": "Signed artifact, HTTPS/mTLS, authorized scope and policy/command trust; no security-control bypass"
+}

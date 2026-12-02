@@ -1,3 +1,13 @@
+## Revision 2 — fail-closed bootstrap verification
+
+Hosted CI identified that the earlier removal of duplicated setup SQL also removed role/scheduler privilege read-back checks. The canonical bootstrap now verifies all three native role contracts and scheduler table/routing privileges before COMMIT; any mismatch or malformed observation rolls back. Audit checks follow the delegated canonical implementation instead of requiring duplicate inline SQL. Grant SQL, migrations, RLS and command-result production contracts are unchanged.
+
+24 focused bootstrap tests and the complete source-quality chain pass. Thirteen adverse-readback cases fail against the original implementation. These use a recording SQL transport, not native database execution. Fresh native provisioning acceptance remains NOT_EXECUTED. Revision1 is preserved but superseded for fresh bootstrap.
+
+## Windows Development Preview — 2026-12-01
+
+Reviewed durable-result, installation/bootstrap and command-UI corrections are delivered as an unsigned private engineering pre-release. Native service, fresh provisioning, clean-machine and independent historical action-effect gates remain open. See docs/development-preview/RELEASE_NOTES.md and the version-specific Release for exact committed source and assets.
+
 ## Pass13 — Detection efficacy
 
 - Added FORCE-RLS `detection_efficacy_runs` persistence for hash-bound ATT&CK efficacy reports.
