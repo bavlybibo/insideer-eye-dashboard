@@ -19,7 +19,7 @@ if ((Get-FileHash -Algorithm SHA256 -LiteralPath $kit).Hash.ToLowerInvariant() -
 Expand-Archive -LiteralPath $kit -DestinationPath '.\\insideer-preview'
 ```
 
-The Windows executable is **unsigned**. Managed service installation retains production HTTPS/mTLS, command trust and ACL requirements. Do not disable Windows security protections. The Backend is a **source deployment**, requiring Node 22.16.0, npm 10.9.2 and PostgreSQL 16.16. Fresh native database/bootstrap acceptance is still pending; locked installation from the actual published distribution has passed without owner npm configuration.
+The Windows executable is **unsigned**. Managed service installation retains production HTTPS/mTLS, command trust and ACL requirements. Do not disable Windows security protections. The Backend is a **source deployment**, requiring Node 22.16.0, npm 10.9.2 and PostgreSQL 16.16. Fresh same-host PostgreSQL bootstrap, Backend/scheduler readiness, authorized Dashboard login and environment denial have now passed from the actual published distribution. Windows Service and independent clean-machine acceptance remain open.
 
 ## Implemented architecture
 
@@ -46,6 +46,14 @@ The Agent persists an immutable command result before delivery, recovers pending
 | Linux / existing AI integration | Separate planned tracks after Windows acceptance |
 
 [Architecture and recovery](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/ARCHITECTURE.md) · [Acceptance checklist](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/ACCEPTANCE.md) · [Current documentation](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/README.md)
+
+## Published-package acceptance
+
+[Native acceptance, preserved failures and exact limitations](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/PUBLISHED_ACCEPTANCE.md).
+
+![Actual published Dashboard with an empty endpoint fleet](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/assets/fresh-preview-fleet.png?raw=true)
+
+*Actual running product with a dedicated synthetic Development operator. No endpoint was enrolled; “Not collected” is the truthful fleet state. This image is not native telemetry or clean-machine acceptance.*
 
 ## Source history and review
 
