@@ -1,5 +1,9 @@
 # INSIDEER EYE Documentation
 
+## Current product entrypoints
+
+[Latest preview onboarding](readme/ONBOARDING.md) · [Shared architecture](readme/ARCHITECTURE.md) · [Current evidence and source lineage](readme/ENGINEERING_STATUS.md) · [Product views](readme/VISUALS.md). Historical sections below describe their original source snapshots.
+
 The source tree keeps current operational documentation here and uses the root `CHANGELOG.md` as the canonical cumulative release history. Standalone historical release reports/verifiers are generated artifacts, not maintained source files.
 
 ## Start here
