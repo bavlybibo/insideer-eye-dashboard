@@ -1,6 +1,7 @@
 import "server-only";
 
-import { getAgentControlPlaneConfig } from "@/lib/agents/config";
+import { getAgentControlPlaneConfig, getAgentTargetVersion } from "@/lib/agents/config";
+import { hasIncompatiblePlatformCapability } from "@/lib/agents/platform-capabilities";
 import {
   createAgentCredential,
   createEnrollmentToken,
@@ -136,11 +137,13 @@ export async function listAgentEnrollments(scope: EntityScope, limit = 100) {
   const now = new Date();
   const output: Array<ReturnType<typeof publicAgentEnrollment>> = [];
   for (const record of records) {
-    if (
-      new Date(record.expiresAt) <= now &&
-      !["connected", "cancelled", "failed", "expired"].includes(record.state)
-    ) {
-      const expired = { ...record, state: "expired" as const, lastTransitionAt: now.toISOString(), updatedAt: now.toISOString() };
+    if (new Date(record.expiresAt) <= now && !["connected", "cancelled", "failed", "expired"].includes(record.state)) {
+      const expired = {
+        ...record,
+        state: "expired" as const,
+        lastTransitionAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      };
       await repository.updateEnrollment(expired);
       await auditAgentControlPlaneEvent({
         ...scope,
@@ -195,7 +198,10 @@ export async function cancelAgentEnrollment(input: {
   return publicAgentEnrollment(next);
 }
 
-export async function exchangeAgentEnrollment(input: AgentEnrollmentExchangeInput, correlationId: string): Promise<AgentEnrollmentExchange> {
+export async function exchangeAgentEnrollment(
+  input: AgentEnrollmentExchangeInput,
+  correlationId: string,
+): Promise<AgentEnrollmentExchange> {
   const config = getAgentControlPlaneConfig();
   const normalizedVersion = input.agent.version.toLowerCase();
   if (normalizedVersion.includes("simulator") || normalizedVersion.includes("demo")) {
@@ -226,9 +232,20 @@ export async function exchangeAgentEnrollment(input: AgentEnrollmentExchangeInpu
     throw new AgentControlPlaneError("AUTHENTICATION_FAILED", "Enrollment token is invalid.", 401);
   }
   if (input.device.os !== enrollment.os || input.device.architecture !== enrollment.architecture) {
-    throw new AgentControlPlaneError("SCOPE_MISMATCH", "Endpoint platform does not match the enrollment contract.", 403);
+    throw new AgentControlPlaneError(
+      "SCOPE_MISMATCH",
+      "Endpoint platform does not match the enrollment contract.",
+      403,
+    );
   }
 
+  if (hasIncompatiblePlatformCapability(enrollment.os, input.agent.capabilities)) {
+    throw new AgentControlPlaneError(
+      "CAPABILITY_PLATFORM_MISMATCH",
+      "Provider capability does not match the enrolled platform.",
+      422,
+    );
+  }
   const now = new Date();
   const existingAgent = await repository.getAgentByDeviceId(enrollment, input.device.deviceId);
   const agentId = existingAgent?.id ?? createAgentControlPlaneId("agent");
@@ -278,7 +295,7 @@ export async function exchangeAgentEnrollment(input: AgentEnrollmentExchangeInpu
     architecture: input.device.architecture,
     channel: input.agent.channel,
     version: input.agent.version,
-    latestVersion: config.latestAgentVersion,
+    latestVersion: getAgentTargetVersion(enrollment.os),
     status: "enrolling",
     enabled: true,
     healthScore: 0,

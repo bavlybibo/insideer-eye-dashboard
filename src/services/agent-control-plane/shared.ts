@@ -49,14 +49,15 @@ export function agentControlPlaneBaseUrl() {
   return process.env.INSIDEER_EYE_PUBLIC_BASE_URL ?? "http://127.0.0.1:3000";
 }
 
-export function createBootstrapCommand(contract: {
-  id: string;
-  os: StoredAgentEnrollment["os"];
-}) {
+export function createBootstrapCommand(contract: { id: string; os: StoredAgentEnrollment["os"] }) {
   if (contract.os === "windows") {
     const enrollmentId = contract.id.replaceAll("'", "''");
     const baseUrl = agentControlPlaneBaseUrl().replaceAll("'", "''");
     return `$token = Read-Host 'One-time enrollment token' -AsSecureString; & "$env:ProgramFiles\\INSIDEER EYE\\Agent\\ENROLL-WINDOWS-AGENT.ps1" -EnrollmentId '${enrollmentId}' -EnrollmentToken $token -BaseUrl '${baseUrl}' -RequireAuthenticode`;
+  }
+  if (contract.os === "linux") {
+    const enrollmentId = contract.id.replaceAll("'", "'\"'\"'");
+    return `insideer-eye-linux-agent --config /absolute/path/to/config.json enroll --enrollment-id '${enrollmentId}'`;
   }
   return `Native Endpoint Agent ${DEFAULT_TESTED_AGENT_VERSION} is the current tested Windows endpoint generation. Enrollment ID: ${contract.id}`;
 }

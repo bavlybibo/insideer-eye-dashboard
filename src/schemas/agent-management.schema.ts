@@ -17,16 +17,9 @@ const agentCommandTypeSchema = z.enum(agentCommandTypes);
 const agentCommandStateSchema = z.enum(agentCommandStates);
 const agentJsonPrimitiveSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const agentJsonValueSchema: z.ZodType<AgentJsonValue> = z.lazy(() =>
-  z.union([
-    agentJsonPrimitiveSchema,
-    z.array(agentJsonValueSchema),
-    z.record(z.string(), agentJsonValueSchema),
-  ]),
+  z.union([agentJsonPrimitiveSchema, z.array(agentJsonValueSchema), z.record(z.string(), agentJsonValueSchema)]),
 );
-const agentJsonObjectSchema: z.ZodType<AgentJsonObject> = z.record(
-  z.string(),
-  agentJsonValueSchema,
-);
+const agentJsonObjectSchema: z.ZodType<AgentJsonObject> = z.record(z.string(), agentJsonValueSchema);
 
 export const agentOperatingSystemSchema = z.enum(["windows", "linux", "macos"]);
 export const agentArchitectureSchema = z.enum(["x64", "arm64"]);
@@ -58,23 +51,22 @@ export const agentServiceStateSchema = z.enum([
   "authentication_failed",
 ]);
 
-export const agentFleetSummarySchema = entityScopeSchema
-  .merge(providerRuntimeMetadataSchema)
-  .extend({
-    installed: z.number().int().nonnegative(),
-    healthy: z.number().int().nonnegative(),
-    attention: z.number().int().nonnegative(),
-    offline: z.number().int().nonnegative(),
-    outdated: z.number().int().nonnegative(),
-    enrolling: z.number().int().nonnegative(),
-    coveragePercent: z.number().min(0).max(100),
-    latestStableVersion: z.string().min(1),
-    heartbeatFreshnessSeconds: z.number().int().nonnegative(),
-    policyAcknowledgementPercent: z.number().min(0).max(100),
-    telemetryCoveragePercent: z.number().min(0).max(100),
-    serviceState: agentServiceStateSchema,
-    calculatedAt: z.string().min(1),
-  });
+export const agentFleetSummarySchema = entityScopeSchema.merge(providerRuntimeMetadataSchema).extend({
+  installed: z.number().int().nonnegative(),
+  healthy: z.number().int().nonnegative(),
+  attention: z.number().int().nonnegative(),
+  offline: z.number().int().nonnegative(),
+  outdated: z.number().int().nonnegative(),
+  enrolling: z.number().int().nonnegative(),
+  coveragePercent: z.number().min(0).max(100),
+  latestStableVersion: z.string().min(1),
+  latestStableVersions: z.object({ windows: z.string().min(1), linux: z.string().min(1) }).optional(),
+  heartbeatFreshnessSeconds: z.number().int().nonnegative(),
+  policyAcknowledgementPercent: z.number().min(0).max(100),
+  telemetryCoveragePercent: z.number().min(0).max(100),
+  serviceState: agentServiceStateSchema,
+  calculatedAt: z.string().min(1),
+});
 
 export const managedAgentSchema = entityScopeSchema.extend({
   id: routeEntityIdSchema,
@@ -237,20 +229,18 @@ export const agentBackendReadinessItemSchema = entityScopeSchema.extend({
   requiredBeforeProduction: z.array(z.string()),
 });
 
-export const agentBackendReadinessSchema = entityScopeSchema
-  .merge(providerRuntimeMetadataSchema)
-  .extend({
-    overall: z.enum(["ready", "partial", "blocked", "external_dependency"]),
-    contractVersion: z.string().min(1),
-    apiGatewayReady: z.boolean(),
-    runtimeValidationReady: z.boolean(),
-    auditPreparationReady: z.boolean(),
-    externalAgentServiceConnected: z.boolean(),
-    items: z.array(agentBackendReadinessItemSchema),
-    blockers: z.array(z.string()),
-    nextIntegrationSteps: z.array(z.string()),
-    generatedAt: z.string().min(1),
-  });
+export const agentBackendReadinessSchema = entityScopeSchema.merge(providerRuntimeMetadataSchema).extend({
+  overall: z.enum(["ready", "partial", "blocked", "external_dependency"]),
+  contractVersion: z.string().min(1),
+  apiGatewayReady: z.boolean(),
+  runtimeValidationReady: z.boolean(),
+  auditPreparationReady: z.boolean(),
+  externalAgentServiceConnected: z.boolean(),
+  items: z.array(agentBackendReadinessItemSchema),
+  blockers: z.array(z.string()),
+  nextIntegrationSteps: z.array(z.string()),
+  generatedAt: z.string().min(1),
+});
 
 export const agentEnrollmentConfigurationSchema = entityScopeSchema.extend({
   supportedOs: z.array(agentOperatingSystemSchema),
@@ -267,26 +257,24 @@ export const agentEnrollmentConfigurationSchema = entityScopeSchema.extend({
   secureStorageNotice: z.string().min(1),
 });
 
-export const agentManagementWorkspaceDataSchema = entityScopeSchema
-  .merge(providerRuntimeMetadataSchema)
-  .extend({
-    summary: agentFleetSummarySchema,
-    agents: z.array(managedAgentSchema),
-    enrollments: z.array(agentEnrollmentRecordSchema),
-    releases: z.array(agentReleaseSchema),
-    commands: z.array(agentCommandSchema),
-    activeProviderMode: z.enum(["api", "postgres"]),
-    environmentLabel: z.string(),
-    readiness: agentBackendReadinessSchema,
-    enrollment: agentEnrollmentConfigurationSchema,
-    service: z.object({
-      state: agentServiceStateSchema,
-      label: z.string().min(1),
-      contractVersion: z.string().min(1),
-      capabilities: z.array(z.string()),
-      lastObservedAt: z.string().min(1),
-    }),
-  });
+export const agentManagementWorkspaceDataSchema = entityScopeSchema.merge(providerRuntimeMetadataSchema).extend({
+  summary: agentFleetSummarySchema,
+  agents: z.array(managedAgentSchema),
+  enrollments: z.array(agentEnrollmentRecordSchema),
+  releases: z.array(agentReleaseSchema),
+  commands: z.array(agentCommandSchema),
+  activeProviderMode: z.enum(["api", "postgres"]),
+  environmentLabel: z.string(),
+  readiness: agentBackendReadinessSchema,
+  enrollment: agentEnrollmentConfigurationSchema,
+  service: z.object({
+    state: agentServiceStateSchema,
+    label: z.string().min(1),
+    contractVersion: z.string().min(1),
+    capabilities: z.array(z.string()),
+    lastObservedAt: z.string().min(1),
+  }),
+});
 
 export const agentEnrollmentActionRequestSchema = z.object({
   action: z.enum(["cancel", "check_status", "regenerate_contract"]),

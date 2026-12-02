@@ -1,17 +1,17 @@
 import type { ProviderRuntimeMetadata } from "@/types/provider";
 import type { EntityScope } from "@/types/tenancy";
-import type { AgentCommand, AgentControlPlaneProviderMode, AgentDetail, AgentIntegrityState, AgentSensorSnapshot } from "@/types/agent-control-plane";
+import type {
+  AgentCommand,
+  AgentControlPlaneProviderMode,
+  AgentDetail,
+  AgentIntegrityState,
+  AgentSensorSnapshot,
+} from "@/types/agent-control-plane";
 
 export type AgentOperatingSystem = "windows" | "linux" | "macos";
 export type AgentArchitecture = "x64" | "arm64";
 export type AgentChannel = "stable" | "preview" | "extended";
-export type AgentFleetStatus =
-  | "healthy"
-  | "attention"
-  | "offline"
-  | "outdated"
-  | "enrolling"
-  | "unenrolled";
+export type AgentFleetStatus = "healthy" | "attention" | "offline" | "outdated" | "enrolling" | "unenrolled";
 export type AgentTelemetryState = "streaming" | "delayed" | "disabled" | "not_available";
 export type AgentPolicyState = "acknowledged" | "pending" | "failed" | "unassigned";
 export type AgentEnrollmentState =
@@ -32,21 +32,23 @@ export type AgentServiceState =
   | "not_configured"
   | "authentication_failed";
 
-export type AgentFleetSummary = EntityScope & ProviderRuntimeMetadata & {
-  installed: number;
-  healthy: number;
-  attention: number;
-  offline: number;
-  outdated: number;
-  enrolling: number;
-  coveragePercent: number;
-  latestStableVersion: string;
-  heartbeatFreshnessSeconds: number;
-  policyAcknowledgementPercent: number;
-  telemetryCoveragePercent: number;
-  serviceState: AgentServiceState;
-  calculatedAt: string;
-};
+export type AgentFleetSummary = EntityScope &
+  ProviderRuntimeMetadata & {
+    installed: number;
+    healthy: number;
+    attention: number;
+    offline: number;
+    outdated: number;
+    enrolling: number;
+    coveragePercent: number;
+    latestStableVersion: string;
+    latestStableVersions?: Partial<Record<AgentOperatingSystem, string>>;
+    heartbeatFreshnessSeconds: number;
+    policyAcknowledgementPercent: number;
+    telemetryCoveragePercent: number;
+    serviceState: AgentServiceState;
+    calculatedAt: string;
+  };
 
 export type ManagedAgent = EntityScope & {
   id: string;
@@ -171,18 +173,19 @@ export type AgentBackendReadinessItem = EntityScope & {
   requiredBeforeProduction: string[];
 };
 
-export type AgentBackendReadiness = EntityScope & ProviderRuntimeMetadata & {
-  overall: BackendReadinessStatus;
-  contractVersion: string;
-  apiGatewayReady: boolean;
-  runtimeValidationReady: boolean;
-  auditPreparationReady: boolean;
-  externalAgentServiceConnected: boolean;
-  items: AgentBackendReadinessItem[];
-  blockers: string[];
-  nextIntegrationSteps: string[];
-  generatedAt: string;
-};
+export type AgentBackendReadiness = EntityScope &
+  ProviderRuntimeMetadata & {
+    overall: BackendReadinessStatus;
+    contractVersion: string;
+    apiGatewayReady: boolean;
+    runtimeValidationReady: boolean;
+    auditPreparationReady: boolean;
+    externalAgentServiceConnected: boolean;
+    items: AgentBackendReadinessItem[];
+    blockers: string[];
+    nextIntegrationSteps: string[];
+    generatedAt: string;
+  };
 
 export type AgentEnrollmentConfiguration = EntityScope & {
   supportedOs: AgentOperatingSystem[];
@@ -199,24 +202,25 @@ export type AgentEnrollmentConfiguration = EntityScope & {
   secureStorageNotice: string;
 };
 
-export type AgentManagementWorkspaceData = EntityScope & ProviderRuntimeMetadata & {
-  summary: AgentFleetSummary;
-  agents: ManagedAgent[];
-  enrollments: AgentEnrollmentRecord[];
-  releases: AgentRelease[];
-  commands: AgentCommand[];
-  activeProviderMode: AgentControlPlaneProviderMode;
-  environmentLabel: string;
-  readiness: AgentBackendReadiness;
-  enrollment: AgentEnrollmentConfiguration;
-  service: {
-    state: AgentServiceState;
-    label: string;
-    contractVersion: string;
-    capabilities: string[];
-    lastObservedAt: string;
+export type AgentManagementWorkspaceData = EntityScope &
+  ProviderRuntimeMetadata & {
+    summary: AgentFleetSummary;
+    agents: ManagedAgent[];
+    enrollments: AgentEnrollmentRecord[];
+    releases: AgentRelease[];
+    commands: AgentCommand[];
+    activeProviderMode: AgentControlPlaneProviderMode;
+    environmentLabel: string;
+    readiness: AgentBackendReadiness;
+    enrollment: AgentEnrollmentConfiguration;
+    service: {
+      state: AgentServiceState;
+      label: string;
+      contractVersion: string;
+      capabilities: string[];
+      lastObservedAt: string;
+    };
   };
-};
 
 export type AgentEnrollmentActionRequest = {
   action: "cancel" | "check_status" | "regenerate_contract";

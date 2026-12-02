@@ -3,7 +3,7 @@ import "server-only";
 import { projectAgentTelemetry } from "@/domain/truth/agent-telemetry";
 
 import { DEFAULT_ENTITY_SCOPE } from "@/config/tenant-defaults";
-import { getAgentControlPlaneConfig } from "@/lib/agents/config";
+import { getAgentControlPlaneConfig, getAgentTargetVersion } from "@/lib/agents/config";
 import { calculateAgentStatus } from "@/lib/agents/status";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
 import { getInsiderRiskRepository } from "@/repositories/insider-risk.repository.factory";
@@ -29,11 +29,12 @@ export async function listManagedAgents(scope: EntityScope) {
   const now = new Date();
   const output: ManagedAgentRecord[] = [];
   for (const agent of agents) {
-    const status = calculateAgentStatus(agent, now);
+    const latestVersion = getAgentTargetVersion(agent.os);
+    const status = calculateAgentStatus({ ...agent, latestVersion }, now);
     const event = await getInsiderRiskRepository().getLatestDeviceTelemetryEvent(scope, agent.deviceId);
     const telemetryState = projectAgentTelemetry(agent, event, now, getAgentControlPlaneConfig().heartbeatOfflineSeconds);
-    if (status !== agent.status || telemetryState !== agent.telemetryState) {
-      const next = { ...agent, status, telemetryState, updatedAt: now.toISOString() };
+    if (status !== agent.status || telemetryState !== agent.telemetryState || latestVersion !== agent.latestVersion) {
+      const next = { ...agent, latestVersion, status, telemetryState, updatedAt: now.toISOString() };
       await repository.updateAgent(next);
       output.push(next);
       if (status === "offline" && agent.status !== "offline") {
@@ -110,7 +111,8 @@ export async function getAgentDetail(scope: EntityScope, agentId: string): Promi
   return {
     agent: {
       ...agent,
-      status: calculateAgentStatus(agent),
+      latestVersion: getAgentTargetVersion(agent.os),
+      status: calculateAgentStatus({ ...agent, latestVersion: getAgentTargetVersion(agent.os) }),
       telemetryState: projectAgentTelemetry(agent, await getInsiderRiskRepository().getLatestDeviceTelemetryEvent(scope, agent.deviceId), new Date(), getAgentControlPlaneConfig().heartbeatOfflineSeconds),
     },
     heartbeats,
@@ -168,7 +170,9 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
       outdated,
       enrolling,
       coveragePercent: agents.length ? 100 : 0,
-      latestStableVersion: config.latestAgentVersion,
+      latestStableVersion: agents.length > 0 && agents.every((agent) => agent.os === "linux")
+        ? config.latestLinuxAgentVersion : config.latestAgentVersion,
+      latestStableVersions: { windows: config.latestAgentVersion, linux: config.latestLinuxAgentVersion },
       heartbeatFreshnessSeconds: config.heartbeatHealthySeconds,
       policyAcknowledgementPercent: agents.length ? Math.round((policyAcknowledged / agents.length) * 100) : 0,
       telemetryCoveragePercent: agents.length ? Math.round((telemetryCurrent / agents.length) * 100) : 0,
@@ -189,7 +193,7 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
     readiness: getAgentBackendReadiness(scope, repository.providerMode),
     enrollment: {
       ...scope,
-      supportedOs: ["windows"],
+      supportedOs: ["windows", "linux"],
       supportedArchitectures: ["x64"],
       supportedChannels: ["stable", "preview", "extended"],
       policies: [{ ...scope, id: "policy_default", label: "Default privacy-first endpoint policy" }],

@@ -13,3 +13,9 @@ Agent `aiGovernance` is endpoint application/data-governance evidence and policy
 Older Agent 0.9.1 and 0.14.5 behavior remains regression-tested only at the API/database compatibility layer. New product behavior must not branch on `version >= ...`; capability negotiation is authoritative.
 
 R7 introduced a richer Service Desk lifecycle. The Dashboard boundary is ready for a separate A2 Agent compatibility release that can present the new employee-facing lifecycle/SLA fields without importing Agent source back into this repository.
+
+## Windows and Linux development targets
+
+The enrolled OS selects target metadata: `AGENT_LATEST_VERSION` retains the Windows baseline; `AGENT_LATEST_LINUX_VERSION` defaults to the documented Linux source baseline `0.38.0`. Neither version value authorizes actions, establishes a signed catalog entry or proves native qualification. Mixed-fleet summaries retain the legacy Windows scalar for older clients and expose `latestStableVersions` for explicit platform targets. Linux-only summaries use the Linux target.
+
+Linux is an existing development API target and now appears alongside Windows in enrollment options. Its bootstrap text uses the actual CLI and a placeholder config path; configure an independent private non-root installation before running it. Enrollment and heartbeat reject OS-incompatible native provider claims using the stored enrolled OS. Unknown capabilities remain schema-invalid. Linux-specific metadata is not a promise of provider availability or broad OS enforcement. Current Kali native/service acceptance and simultaneous Windows/Linux operation are still unverified. No migration, role, grant or credential change is part of this source correction.
