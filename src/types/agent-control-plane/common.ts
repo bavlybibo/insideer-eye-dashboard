@@ -1,5 +1,19 @@
 export const agentCapabilityIds = [
   "health",
+  // Reported Linux provider metadata; acceptance does not establish native availability.
+  "linux_persistence_activity_v1",
+  "linux_local_rules_v2",
+  "linux_sensitive_data_guard_metadata_v1",
+  "linux_inotify_file_activity_v1",
+  "linux_gnome_shell_metadata_v1",
+  "linux_logind_lock_v1",
+  "linux_hash_pidfd_response_v1",
+  "linux_pidfd_response_v1",
+  "linux_nftables_response_v1",
+  "linux_usb_authorization_v1",
+  "linux_nft_cgroup_socket_v1",
+  "linux_usb_storage_driver_gate_v1",
+  "linux_removable_block_policy_v1",
   "process_activity",
   "data_movement",
   "network_attribution",
@@ -48,14 +62,7 @@ export const agentCapabilityIds = [
 
 export type AgentCapabilityId = (typeof agentCapabilityIds)[number];
 
-export const agentSensorStates = [
-  "starting",
-  "active",
-  "degraded",
-  "error",
-  "disabled",
-  "not_supported",
-] as const;
+export const agentSensorStates = ["starting", "active", "degraded", "error", "disabled", "not_supported"] as const;
 
 export type AgentSensorState = (typeof agentSensorStates)[number];
 
@@ -65,11 +72,7 @@ export type AgentIntegrityState = (typeof agentIntegrityStates)[number];
 
 export type AgentControlPlaneProviderMode = "api" | "postgres";
 
-export type AgentRuntimeTruthState =
-  | "provider_observed"
-  | "simulated"
-  | "delayed"
-  | "partial";
+export type AgentRuntimeTruthState = "provider_observed" | "simulated" | "delayed" | "partial";
 
 export type AgentSensorSnapshot = {
   id: AgentCapabilityId;

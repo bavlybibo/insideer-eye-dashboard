@@ -8,7 +8,8 @@ import {
   CONTRACT_AUTHORITY_VERSION,
   HEARTBEAT_RECEIPT_PROTOCOL,
 } from "@/config/connected-experience";
-import { getAgentControlPlaneConfig } from "@/lib/agents/config";
+import { getAgentControlPlaneConfig, getAgentTargetVersion } from "@/lib/agents/config";
+import { hasIncompatiblePlatformCapability } from "@/lib/agents/platform-capabilities";
 import { calculateAgentStatus, calculateHealthScore } from "@/lib/agents/status";
 import { getInsiderRiskRepository } from "@/repositories/insider-risk.repository.factory";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
@@ -39,9 +40,7 @@ async function authorityReceipt(
     authorityVersion: CONTRACT_AUTHORITY_VERSION,
     authorityBundleSha256: CONTRACT_AUTHORITY_BUNDLE_SHA256,
     receivedAt,
-    expiresAt: new Date(
-      new Date(receivedAt).getTime() + AUTHORITY_RECEIPT_LIFETIME_MINUTES * 60 * 1000,
-    ).toISOString(),
+    expiresAt: new Date(new Date(receivedAt).getTime() + AUTHORITY_RECEIPT_LIFETIME_MINUTES * 60 * 1000).toISOString(),
   };
   await getAgentControlPlaneRepository().insertAuthorityReceipt({
     ...identity,
@@ -60,10 +59,21 @@ async function authorityReceipt(
   return receipt;
 }
 
-export async function processAgentHeartbeat(identity: AgentIdentity, input: AgentHeartbeatInput, correlationId: string) {
+export async function processAgentHeartbeat(
+  identity: AgentIdentity,
+  input: AgentHeartbeatInput,
+  correlationId: string,
+) {
   const repository = getAgentControlPlaneRepository();
   const existing = await repository.getAgent(identity, identity.agentId);
   if (!existing) throw new AgentControlPlaneError("AGENT_NOT_FOUND", "Agent was not found.", 404);
+  if (hasIncompatiblePlatformCapability(existing.os, input.agent.capabilities ?? [])) {
+    throw new AgentControlPlaneError(
+      "CAPABILITY_PLATFORM_MISMATCH",
+      "Provider capability does not match the enrolled platform.",
+      422,
+    );
+  }
   const receivedAt = new Date().toISOString();
   const heartbeat: StoredAgentHeartbeat = {
     ...identity,
@@ -88,13 +98,15 @@ export async function processAgentHeartbeat(identity: AgentIdentity, input: Agen
   // Capability truth comes from the Agent contract, never from a version threshold.
   // Enrollment capabilities remain authoritative for older Agents; newer Agents may
   // explicitly refresh their advertised set in heartbeat after an in-place upgrade.
-  const reportedCapabilities = input.agent.capabilities?.filter((capability) => agentCapabilityIds.includes(capability));
-  const capabilities = input.agent.capabilities !== undefined
-    ? [...new Set(reportedCapabilities ?? [])]
-    : existing.capabilities;
+  const reportedCapabilities = input.agent.capabilities?.filter((capability) =>
+    agentCapabilityIds.includes(capability),
+  );
+  const capabilities =
+    input.agent.capabilities !== undefined ? [...new Set(reportedCapabilities ?? [])] : existing.capabilities;
   const next: ManagedAgentRecord = {
     ...existing,
     version: input.agent.version,
+    latestVersion: getAgentTargetVersion(existing.os),
     capabilities,
     lastHeartbeatAt: receivedAt,
     // lastEventAt is updated by ingestion only; a pending queue is not persistence evidence.
@@ -118,7 +130,12 @@ export async function processAgentHeartbeat(identity: AgentIdentity, input: Agen
     updatedAt: receivedAt,
   };
   const persistedEvent = await getInsiderRiskRepository().getLatestDeviceTelemetryEvent(identity, identity.deviceId);
-  next.telemetryState = projectAgentTelemetry(next, persistedEvent, new Date(receivedAt), getAgentControlPlaneConfig().heartbeatOfflineSeconds);
+  next.telemetryState = projectAgentTelemetry(
+    next,
+    persistedEvent,
+    new Date(receivedAt),
+    getAgentControlPlaneConfig().heartbeatOfflineSeconds,
+  );
   next.status = calculateAgentStatus(next, new Date(receivedAt));
   await repository.updateAgent(next);
 

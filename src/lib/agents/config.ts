@@ -3,6 +3,8 @@ import "server-only";
 import { z } from "zod";
 
 export const DEFAULT_TESTED_AGENT_VERSION = "0.20.0-beta.5";
+// Configuration baseline from the documented Linux source, not signed-release attestation.
+export const DEFAULT_LINUX_AGENT_TARGET_VERSION = "0.38.0";
 
 const configSchema = z.object({
   mode: z.literal("postgres").default("postgres"),
@@ -18,6 +20,7 @@ const configSchema = z.object({
   commandDeliveryLeaseSeconds: z.coerce.number().int().min(15).max(86_400).default(60),
   policyVersion: z.string().min(1).max(60).default("1"),
   latestAgentVersion: z.string().min(1).max(60).default(DEFAULT_TESTED_AGENT_VERSION),
+  latestLinuxAgentVersion: z.string().min(1).max(60).default(DEFAULT_LINUX_AGENT_TARGET_VERSION),
 });
 
 export function getAgentControlPlaneConfig() {
@@ -35,5 +38,12 @@ export function getAgentControlPlaneConfig() {
     commandDeliveryLeaseSeconds: process.env.AGENT_COMMAND_DELIVERY_LEASE_SECONDS,
     policyVersion: process.env.AGENT_POLICY_VERSION,
     latestAgentVersion: process.env.AGENT_LATEST_VERSION,
+    latestLinuxAgentVersion: process.env.AGENT_LATEST_LINUX_VERSION,
   });
+}
+
+/** Target metadata never authorizes a command or attests an artifact signature. */
+export function getAgentTargetVersion(os: string | undefined) {
+  const config = getAgentControlPlaneConfig();
+  return os === "linux" ? config.latestLinuxAgentVersion : config.latestAgentVersion;
 }
