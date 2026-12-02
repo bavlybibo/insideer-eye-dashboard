@@ -70,7 +70,7 @@ Start the [separate scheduler](https://github.com/bavlybibo/insideer-eye-dashboa
 | Workspaces | Fleet, Activity, investigations, policy and operations surfaces; provider readiness varies. |
 | Scheduling | A separate restricted principal for governed internal work, not owner authority. |
 
-Windows is the published preview. Existing Linux source is being reconciled with the current contract family; **simultaneous Windows/Linux operation is not yet qualified**. Unsupported capabilities must remain unavailable. AI integration is outside this milestone and is not a prerequisite for the non-AI baseline.
+Windows remains the published Windows preview. The [Linux Agent engineering preview](https://github.com/bavlybibo/insideer-eye-linux-agent/releases/tag/linux-engineering-preview-20261202.1) now provides reviewed Python source, an unsigned zipapp, locked dependencies and verified downloads. Hosted Linux CI passed on Python 3.10, 3.12 and 3.14; the [shared platform correction](https://github.com/bavlybibo/insideer-eye-dashboard/pull/5) remains under review. **Simultaneous Windows/Linux operation is not yet qualified**. Unsupported capabilities must remain unavailable. AI integration is outside this milestone and is not a prerequisite for the non-AI baseline.
 
 ## Reliability with evidence
 
@@ -92,4 +92,4 @@ That recovery path and Dashboard completion were observed in real Windows runtim
 | Inspect visual evidence | [Gallery and provenance](docs/readme/VISUALS.md) |
 | Follow qualification and history | [Engineering status](docs/readme/ENGINEERING_STATUS.md) |
 
-[Windows Agent](https://github.com/bavlybibo/insideer-eye-agent) · [Backend & Dashboard](https://github.com/bavlybibo/insideer-eye-dashboard) · Private internal engineering preview
+[Windows Agent](https://github.com/bavlybibo/insideer-eye-agent) · [Backend & Dashboard](https://github.com/bavlybibo/insideer-eye-dashboard) · [Linux Agent](https://github.com/bavlybibo/insideer-eye-linux-agent) · Private internal engineering preview
