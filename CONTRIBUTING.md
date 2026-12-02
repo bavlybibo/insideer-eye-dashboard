@@ -1,56 +1,48 @@
-# Contributing
+# Contributing to INSIDEER EYE
 
-## Branches
+This is private engineering software. Repository access does not grant a public redistribution license. Keep credentials, endpoint data, private keys and raw qualification receipts out of Git and review attachments.
 
-- `main`: release candidates that have passed the complete release gate
-- `develop`: integrated staging work
-- `feature/<ticket>-<description>`: feature branches
-- `fix/<ticket>-<description>`: fixes
+## Choose the right source
 
-## Commit convention
+Use the immutable `windows-dev-preview-20261201.2` tag to reproduce the published artifact. The reviewed product continuation is `codex/windows-development-preview-20261201`; inspect its current commit and actual PR base before branching. Default `main` still contains historical source and current discovery documentation. Dashboard's preview lineage and historical main are unrelated histories: do not combine them by force or retarget a PR without reconciliation.
 
-Use Conventional Commits:
+Create a narrowly scoped `codex/<change>` branch from the appropriate inspected base. Use clear commits such as `fix(storage): preserve pending result after restart` or `docs(install): clarify runtime prerequisites`. Never force-push a shared branch, replace a release tag, bypass required CI or silently substitute old source for a corrected candidate.
 
-```text
-feat(shell): add responsive navigation
-fix(auth): reject untrusted mutation origins
-refactor(ui): extract status badge variants
-```
+## Ownership and toolchains
 
-## Architecture rules
+- HTTP boundary: `src/app/api/`; schemas: `src/schemas/`; authorization: `src/lib/auth/` and `src/lib/api/`.
+- Domain orchestration: `src/services/`; persistence and transactions: existing repository modules under `src/lib/`.
+- UI: existing workspace components, shared primitives and design-system CSS. Keep domain logic out of presentational components.
+- Setup and migrations: `scripts/` and `database/migrations/`; tests: `tests/unit/`, `tests/integration/`, `tests/e2e/`.
+- Pinned Backend toolchain: Node 22.16.0, npm 10.9.2; reviewed database baseline PostgreSQL 16.16.
 
-- Keep pages and workspace components dependent on canonical domain types, not provider-specific payloads.
-- Put external system translation in server-only adapters under `src/services`.
-- Validate external input and provider output with Zod at the boundary.
-- Keep credentials and provider tokens out of `NEXT_PUBLIC_*` variables.
-- Do not silently replace a failed live provider with demo data.
-- Keep browser mutations behind authentication, authorization, input validation, and mutation-origin validation.
-- Long-running operations must become durable jobs rather than blocking HTTP requests.
-- Preserve tenant, environment, correlation, idempotency, approval, audit, and verification context.
+The Windows Agent and existing Linux implementation share Backend contracts, not OS implementation code. Preserve genuine platform/provider limitations. AI integration is excluded from the present baseline.
 
-## UI rules
+## Make and verify a change
 
-- Use shared Button, Card, Input, Select, DataTable, dialog, state, and typography primitives.
-- Do not introduce arbitrary font sizes when a shared typography scale fits.
-- Do not hide primary behavior behind row double-click, hover-only controls, color alone, or pointer-only interaction.
-- Every interactive control needs an accessible name, visible focus, keyboard behavior, and disabled explanation where relevant.
-- Preserve full detail on mobile through progressive disclosure or detail cards rather than deleting important fields.
-- Keep live, stale, demo, inferred, unavailable, prepared, approved, executed, and verified states visually distinct.
-- Keep React components at or below 365 lines and TypeScript support modules at or below 380 lines; extract responsibilities before raising a limit.
-- Keep source lines at or below 900 characters and CSS ownership modules below 15 KB / 700 lines.
+After `npm ci`, use `npm run typecheck`, `npm run lint:ci`, `npm run test:unit` and the affected existing source audits. `npm run audit:source` is the canonical source-audit aggregate. `npm run build` validates the production build. Database integration and browser suites require their documented isolated environment and preflights; do not point them at a retained developer database. There is no `verify:full` or `release:gate` command in this source snapshot.
 
-## Pull request checklist
+Do not weaken an assertion to accommodate a defective fixture. Record the exact source, test command, actual exit code, ignored tests and environmental limits. Keep original failures; later independent passes are separate evidence. Re-run affected gates when a change invalidates prior results, rather than reusing historical counts.
 
-- Public APIs, contracts, and component props are typed.
-- Business logic is outside presentational components.
-- Loading, empty, error, stale, permission, and provider-unavailable states are covered.
-- Mutations have authorization, idempotency, audit, and verification behavior.
-- Keyboard-only and screen-reader behavior is verified.
-- Responsive behavior is checked at 320, 375, 768, 1024, 1366, and 1920 widths.
-- Chromium, Firefox, WebKit, Mobile Chrome, and Mobile Safari coverage is considered.
-- Dark, light, reduced-motion, and forced-colors behavior is considered.
-- New provider payloads include schemas and sanitized contract fixtures.
-- `npm run audit:source` passes.
-- Dependency-backed `npm run verify:full` passes before release.
-- Production changes pass `npm run release:gate` from a clean checkout.
-- At least one reviewer approves.
+## Shared contracts and security review
+
+Changes to enrollment, credentials, scope, signatures, nonce/replay history, journal format, command/result binding, capabilities, telemetry, policy or ACK semantics need positive and denied-path fixtures. Check Windows and Linux independently. Preserve atomic terminal-state/result/audit persistence and RLS. Never use owner/superuser credentials as application runtime, infer identity from spoofable proxy headers or silently fall back to simulated telemetry.
+
+External effects and result delivery are separate events. Preserve explicit indeterminate outcomes; database idempotency alone cannot establish exactly-once action execution. Upgrades must retain valid identity, pending results and replay state.
+
+## UI and documentation
+
+Use shared controls, typography and truthful loading/empty/error/stale/unavailable states. Accessible names, keyboard operation, visible focus and meaningful text labels are required. Review narrow layouts, zoom, light/dark presentation, reduced motion and screen-reader behavior; report what was actually tested. See [Accessibility](ACCESSIBILITY.md).
+
+Screenshots must come from the actual product; label synthetic fixtures and sanitize at capture. Diagrams are architecture explanations, not runtime evidence. Keep README concise and link stable historical records from the engineering-status page.
+
+## Pull request and release review
+
+- State the concrete trigger, previous behavior, correction and affected trust boundary.
+- List tests actually executed and unresolved risks; include sanitized fixtures or visuals where useful.
+- Preserve module ownership, least privilege, authorization, local privacy and artifact provenance.
+- At least one reviewer approves before merge. Required CI and branch protections remain in force.
+- Identify the exact source commit, locked dependencies, build flags, executable/package SHA-256 and signing status for artifact changes.
+- Publish changed artifacts under a new immutable release identity. Documentation-only changes do not justify replacing an existing asset.
+
+Service installation, enrollment, database provisioning, credential changes, privileged providers, signing and ingress need their actual authorized environment and explicit scope. Repository publication authority does not imply runtime authority.
