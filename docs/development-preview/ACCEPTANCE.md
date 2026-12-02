@@ -1,4 +1,4 @@
-# Coordinated Windows acceptance — not yet executed
+# Coordinated Windows acceptance — scoped same-host evidence
 
 CLEAN_MACHINE_ACCEPTANCE_VERIFIED=NO. No clean Windows machine is available. This package is an unsigned internal development candidate, not a qualified production installer. No live operation is authorized by this checklist.
 
@@ -8,7 +8,7 @@ Before scheduling, bind one approval to the exact machine/OS/SID, artifact hashe
 |---|---|---|
 | Private access/download | Authorized teammate access; actual approved version-specific assets and independently checked digests | NOT_EXECUTED |
 | Dependencies/config | Windows x64, PowerShell7, approved signing/PKI; Node22.16/npm10.9.2/PostgreSQL16.16 only on full-local developer host; no hidden author paths | NOT_EXECUTED |
-| Database bootstrap | Dedicated owner; exact runtime/scheduler/provider roles, ordered47 migrations, reviewed grants/RLS and denied mutations; owner absent from app runtime | NOT_EXECUTED for new bootstrap |
+| Database bootstrap | Dedicated owner; exact runtime/scheduler/provider roles, ordered47 migrations, reviewed grants/RLS and denied mutations; owner absent from app runtime | PASS same-host from published distribution; independent host still unverified |
 | Package admission | Check ZIP and payload manifests before mutation; reject tamper, foreign destination, bad config, wrong publisher and existing foreign service | Offline checks PASS; native install pending |
 | Installation | Standard-user denial; authorized admin install; exact LocalSystem SCM path/DACL and protected state; no automatic enrollment or Companion bridge | NOT_EXECUTED |
 | First start/enrollment | Expected fail-closed pre-enrollment state; one separately approved fresh-device enrollment through secure input and origin pin; correct DPAPI scope | NOT_EXECUTED |
@@ -23,3 +23,7 @@ Before scheduling, bind one approval to the exact machine/OS/SID, artifact hashe
 Employee Companion is not a separate qualified installer. Managed session bridge remains disabled. A VM-only privileged/SID/ETW suite must not be replaced by administrator approximations.
 
 Historical independent action-effect attribution remains NOT_VERIFIED. A separate future harmless disposable-action test must produce an independently attributed execution witness across interruption; database idempotency or unchanged policy-cache bytes cannot prove exactly-once effects. Do not reopen the delivered historical command.
+
+## Published-package evidence
+
+Fresh download/inventory, owner-independent locked dependency install, canonical native bootstrap, roles/grants/catalog/RLS, production Backend/scheduler readiness, real authorized UI login, foreign-environment403 and independent read-back are now verified on the same host. [Staged evidence and limits](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/PUBLISHED_ACCEPTANCE.md). The table's independent-host/SCM/second-user requirements remain open. No installed service or enrolled Agent was activated during this acceptance.

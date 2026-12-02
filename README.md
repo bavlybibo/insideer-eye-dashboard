@@ -4,7 +4,7 @@
 
 The authenticated control plane and operator interface for the Windows Agent: scoped endpoint telemetry, policy, signed commands, durable outcomes and independent audit evidence backed by PostgreSQL.
 
-**[Private Development Preview](https://github.com/bavlybibo/insideer-eye-dashboard/releases/tag/windows-dev-preview-20261201.2) · source deployment · Windows installation acceptance pending**
+**[Private Development Preview](https://github.com/bavlybibo/insideer-eye-dashboard/releases/tag/windows-dev-preview-20261201.2) · source deployment · same-host Backend acceptance verified; Windows service acceptance pending**
 
 [Downloads](#downloads) · [Setup](#installation) · [Architecture](#architecture) · [Database](#database-and-authority) · [Capabilities](#capability-maturity) · [Windows Agent](https://github.com/bavlybibo/insideer-eye-agent)
 
@@ -111,7 +111,7 @@ The complete source archive includes package-lock.json, all47 migrations, three 
 
 [Fresh setup](docs/development-preview/DATABASE_SETUP.md) · [Migrations](database/migrations) · [Runtime grants](database/runtime-role-grants.sql) · [Scheduler grants](database/scheduler-role-grants.sql) · [Provider grants](database/provider-admin-role-grants.sql) · [Tenancy/RLS](docs/DATABASE-TENANCY-CLASSIFICATION-0.63.md)
 
-The provider-admin bootstrap correction is offline-qualified; **fresh native provisioning acceptance remains NOT_EXECUTED**. The historical native PostgreSQL30/30 transaction/authentication/RLS suite remains qualified on its exact earlier implementation tree. It is not a PASS for a newly installed database. Synthetic records are optional, explicitly approved and labeled; they are never presented as native endpoint events.
+The provider-admin bootstrap correction is now **native-verified from the published distribution on the same host**; see [the staged acceptance evidence](docs/development-preview/PUBLISHED_ACCEPTANCE.md). The historical native PostgreSQL30/30 transaction/authentication/RLS suite remains qualified on its exact earlier implementation tree. It is not a PASS for a newly installed database. Synthetic records are optional, explicitly approved and labeled; they are never presented as native endpoint events.
 
 ## Capability maturity
 
@@ -122,7 +122,7 @@ The provider-admin bootstrap correction is offline-qualified; **fresh native pro
 | Signed command execution and durable result recovery |Real execution, restart survival, COMMIT, lost response, natural identical retry, genuine ACK and completed Dashboard state verified |
 | Transaction/RLS/audit semantics |30/30 native PostgreSQL cases PASS on documented exact source |
 | Command timeline/metadata UI |Affected rendering tests and3 file-only actual-component browser viewports PASS |
-| Fresh bootstrap / service / clean installation |Prepared and partially offline-qualified; native acceptance pending |
+| Fresh bootstrap / service / clean installation |Fresh same-host bootstrap and Backend startup verified; Windows service and clean installation remain pending |
 | Employee Companion/session bridge |Integrated implementation; managed bridge disabled pending native matrix |
 | Linux and existing AI integration |Planned separate tracks; not activated here |
 
@@ -165,7 +165,11 @@ Stop owned foreground app/scheduler processes cleanly and stop PostgreSQL only i
 
 ## Remaining release gates
 
-Native fresh provisioning, same-host SCM/upgrade/uninstall, privileged/genuine second-user/session/ETW coverage, remote TLS/mTLS, independent clean-machine installation, independent teammate installation and signing/MSI acceptance remain open. WINDOWS_BASELINE_QUALIFIED, INTEGRATION_READY, TEAM_READY and RELEASE_READY remain **NO**. [Release notes](docs/development-preview/RELEASE_NOTES.md) describe the preserved successful database/recovery dimensions separately.
+Same-host SCM/upgrade/uninstall, privileged/genuine second-user/session/ETW coverage, remote TLS/mTLS, independent clean-machine installation, independent teammate installation and signing/MSI acceptance remain open. WINDOWS_BASELINE_QUALIFIED, INTEGRATION_READY, TEAM_READY and RELEASE_READY remain **NO**. [Release notes](docs/development-preview/RELEASE_NOTES.md) describe the preserved successful database/recovery dimensions separately.
 
 
-Revision2 restores canonical transactional role-attribute and scheduler-privilege readbacks before COMMIT. The24 focused bootstrap cases and123 security assertions pass;13 adverse cases reproduce the omission in revision1. Migrations, grant SQL and the Agent binary remain unchanged. Fresh native Windows provisioning is still NOT_EXECUTED.
+Revision2 restores canonical transactional role-attribute and scheduler-privilege readbacks before COMMIT. The24 focused bootstrap cases and123 security assertions pass;13 adverse cases reproduce the omission in revision1. Migrations, grant SQL and the Agent binary remain unchanged. Fresh native provisioning and same-host Backend startup are now verified by the separately scoped published-distribution acceptance.
+
+## Published-distribution acceptance — 2 December 2026
+
+The actual revision2 kit was downloaded and checksum-verified, its locked dependencies installed with empty owner-independent npm configuration, and its canonical fresh PostgreSQL setup and production Backend/scheduler/authentication operated successfully. [Staged native evidence, genuine empty-fleet screenshot and remaining limits](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/PUBLISHED_ACCEPTANCE.md). The original failed full-window cleanup and separate successful completion remain distinct receipts. Agent/service, clean-machine and team installation are not inferred.

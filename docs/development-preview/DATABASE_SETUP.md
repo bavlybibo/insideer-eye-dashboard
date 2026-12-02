@@ -101,3 +101,7 @@ Use Ctrl+C in the owned scheduler/application terminals and wait for their exact
 Verify clean shut down, closed owned listeners and protected-state preservation. Do not delete the data root as an automatic rollback. A failed partial migration needs the migrator ledger and authorized repair/restore, not silent rerun or schema downgrade. See [operations](../OPERATIONS_RUNBOOK.md), [backup/restore](../BACKUP_RESTORE.md), [security configuration](../SECURITY_CONFIGURATION.md), and [database tenancy](../DATABASE-TENANCY-CLASSIFICATION-0.63.md).
 
 Common failures: missing provider password fails before connection; duplicate passwords fail closed; wrong role/grants require the canonical grant step with setup authority; stale scheduler readiness requires a successful cycle; rejected scope or signature requires the correct authority, not permissive defaults. Keep raw logs/private data out of support exports.
+
+## Published distribution acceptance update
+
+Canonical provisioning, all47 migrations, runtime/scheduler/provider-admin flags and grants, native catalog/RLS checks and restricted-role Backend startup passed same-host acceptance on2 December2026. [Exact scope, staged failures, completion and remaining limits](PUBLISHED_ACCEPTANCE.md). The original failed full-window cleanup is preserved; a separately authorized clone completion verified clean stop. This is not independent clean-machine or Agent service acceptance.
