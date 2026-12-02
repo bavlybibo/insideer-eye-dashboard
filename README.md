@@ -1,3 +1,67 @@
+# INSIDEER EYE · Dashboard & Backend
+
+**Windows Development Preview · `windows-dev-preview-20261201.2` · 0.63.3-r13.5-product-language-states**
+
+Authenticated Windows endpoint telemetry, policy and signed commands connect to a scoped PostgreSQL control plane and operator Dashboard. This private engineering preview includes durable command-result recovery; production certification, clean-machine acceptance and full Windows Service qualification remain open.
+
+[Download this preview](https://github.com/bavlybibo/insideer-eye-dashboard/releases/tag/windows-dev-preview-20261201.2) · [Current installation guide](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/README.md) · [Exact release source](https://github.com/bavlybibo/insideer-eye-dashboard/tree/6122142fd80e896c01ae026cd41891b3c13fc83f) · [Source review PR #2](https://github.com/bavlybibo/insideer-eye-dashboard/pull/2)
+
+## Start with the published kit
+
+1. Download [the complete Windows Development Preview kit](https://github.com/bavlybibo/insideer-eye-agent/releases/download/windows-dev-preview-20261201.2/insideer-eye-windows-development-preview-20261201.2.zip) using your private-repository access.
+2. Verify SHA-256 `87f5edfee1e333810203fd788849078a0047fceddc4f57a63ccd42c1f92e7d0d` before extraction.
+3. Follow the [current Quick Start](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/TEAM_QUICK_START.md). Endpoint-only users connect an Agent to an approved central Backend; full-local developers provision their own PostgreSQL and Backend. Never copy another computer's identity, database or DPAPI ciphertext.
+
+```powershell
+$kit = '.\\insideer-eye-windows-development-preview-20261201.2.zip'
+$expected = '87f5edfee1e333810203fd788849078a0047fceddc4f57a63ccd42c1f92e7d0d'
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $kit).Hash.ToLowerInvariant() -cne $expected) { throw 'Checksum mismatch' }
+Expand-Archive -LiteralPath $kit -DestinationPath '.\\insideer-preview'
+```
+
+The Windows executable is **unsigned**. Managed service installation retains production HTTPS/mTLS, command trust and ACL requirements. Do not disable Windows security protections. The Backend is a **source deployment**, requiring Node 22.16.0, npm 10.9.2 and PostgreSQL 16.16. Fresh same-host PostgreSQL bootstrap, Backend/scheduler readiness, authorized Dashboard login and environment denial have now passed from the actual published distribution. Windows Service and independent clean-machine acceptance remain open.
+
+## Implemented architecture
+
+```mermaid
+flowchart LR
+  A[Windows Agent] -->|Authenticated telemetry and result| B[Backend control plane]
+  B -->|Policy and signed command| A
+  B -->|Scoped transactions and RLS| P[(PostgreSQL)]
+  U[Authorized Dashboard] --> B
+  S[Separate scheduler] --> B
+```
+
+The Agent persists an immutable command result before delivery, recovers pending results after restart and validates the genuine Backend acknowledgement. Lost-response retry and one authoritative terminal result were verified. Database idempotency does not prove exactly-once external action effects; that independent historical witness remains unverified.
+
+## Verified scope and installation limits
+
+| Gate | Evidence / boundary |
+|---|---|
+| Current source CI | [Successful exact-source workflow](https://github.com/bavlybibo/insideer-eye-dashboard/actions/runs/46755560341); scoped tests and skips remain visible in the job receipts |
+| Native PostgreSQL command-result durability | 30/30 historical exact-source native cases passed; preserved, not repeated for this preview acceptance |
+| Real Agent recovery and Dashboard completion | Verified within the recorded integration scope; no historical command should be replayed |
+| Fresh installation / Windows Service / clean machine | Acceptance remains open; unsigned ZIP is not a qualified MSI |
+| Remote connectivity | Local loopback evidence does not qualify LAN/internet deployment |
+| Linux / existing AI integration | Separate planned tracks after Windows acceptance |
+
+[Architecture and recovery](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/ARCHITECTURE.md) · [Acceptance checklist](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/ACCEPTANCE.md) · [Current documentation](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/README.md)
+
+## Published-package acceptance
+
+[Native acceptance, preserved failures and exact limitations](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/development-preview/PUBLISHED_ACCEPTANCE.md).
+
+![Actual published Dashboard with an empty endpoint fleet](https://github.com/bavlybibo/insideer-eye-dashboard/blob/codex/windows-development-preview-20261201/docs/assets/fresh-preview-fleet.png?raw=true)
+
+*Actual running product with a dedicated synthetic Development operator. No endpoint was enrolled; “Not collected” is the truthful fleet state. This image is not native telemetry or clean-machine acceptance.*
+
+## Source history and review
+
+This `main` branch is a historical snapshot. The current corrected product is on `codex/windows-development-preview-20261201` and the immutable preview tag above. PR #2 targets its reviewed qualification base, **not main**. Dashboard main and the preview have unrelated histories; this documentation-only update does not merge them.
+
+<details>
+<summary>Historical main snapshot documentation — use the preview links above for current installation</summary>
+
 # INSIDEER EYE Dashboard
 
 INSIDEER EYE Dashboard is the governed web control plane for endpoint security, SOC investigation, IT operations, response, identity and access administration, and employee support.
@@ -150,3 +214,6 @@ The A2D3.2 snapshot tag is annotated but unsigned and remains immutable. Future 
 The current GitHub account plan does not provide repository rulesets or protected-`main` policy for these private repositories. The repositories remain private, and branch protection is not claimed as enabled.
 
 See `SECURITY.md` and `CONTRIBUTING.md` before opening a change.
+
+
+</details>
