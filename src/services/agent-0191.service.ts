@@ -1,3 +1,4 @@
+import { endpointActionSupportedOnPlatform } from "@/lib/agents/platform-actions";
 import "server-only";
 
 import { endpointExecutionTruth } from "@/domain/truth/execution-outcome";
@@ -287,6 +288,8 @@ export async function createEndpointOperationsAction(input: {
       { id: string; device_id: string; record: unknown }[]
     >`select id,device_id,record from managed_agents where id=${input.agentId} limit 1`;
     if (!agents[0]) throw new AgentControlPlaneError("AGENT_NOT_FOUND", "Managed Agent was not found.", 404);
+    if(!endpointActionSupportedOnPlatform((agents[0].record as {os?:unknown}).os,input.action))
+      throw new AgentControlPlaneError("ENDPOINT_PLATFORM_ACTION_UNSUPPORTED","This operation is not supported by the stored endpoint platform.",422);
     const capabilities = (agents[0].record as { capabilities?: string[] }).capabilities ?? [];
     if (!capabilities.includes("endpoint_operations_v1"))
       throw new AgentControlPlaneError(

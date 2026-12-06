@@ -82,8 +82,8 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
             <Field label="Enrollment" value={agent.enrollmentId} mono />
             <Field label="First connected" value={agent.firstConnectedAt} />
             <Field label="Last heartbeat" value={agent.lastHeartbeatAt ?? "Not received"} />
-            <Field label="Platform" value={`${agent.os} · ${agent.architecture} · v${agent.version}`} />
-            <Field label="Policy" value={`${agent.policyId} · v${agent.policyVersion}`} />
+            <Field label="Platform" value={`${agent.os} Ã‚Â· ${agent.architecture} Ã‚Â· v${agent.version}`} />
+            <Field label="Policy" value={`${agent.policyId} Ã‚Â· v${agent.policyVersion}`} />
             <Field label="Department" value={agent.departmentName} />
             <Field label="Site" value={agent.siteName} />
             <Field label="Installation" value={agent.installationSource} />
@@ -100,18 +100,27 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
         <Section className="px-5 sm:px-6">
           <AgentSectionHeading
             eyebrow="Session presence"
-            title="Console and RDP truth"
-            description="Windows SCM transitions reconciled with WTS state. Agent connectivity and user presence remain separate facts."
+            title={agent.os === "windows" ? "Console and RDP truth" : "Native session observations"}
+            description={
+              agent.os === "windows"
+                ? "Windows SCM transitions reconciled with WTS state. Agent connectivity and user presence remain separate facts."
+                : "Platform-reported session observations. Unsupported desktop and presence providers are not inferred from Agent connectivity."
+            }
           />
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {latestHeartbeat?.sessionPresence?.map((session) => (
               <div className="border-l-2 border-primary/40 py-1 pl-3" key={session.sessionId}>
                 <div className="flex items-center gap-2">
-                  {session.lockState === "locked" ? <LockKeyhole className="size-4 text-warning" /> : <UserRoundCheck className="size-4 text-success" />}
+                  {session.lockState === "locked" ? (
+                    <LockKeyhole className="size-4 text-warning" />
+                  ) : (
+                    <UserRoundCheck className="size-4 text-success" />
+                  )}
                   <strong className="text-sm">{session.resolvedUser ?? "Identity unresolved"}</strong>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Session {session.sessionId} · {session.sessionType.toUpperCase()} · {session.connectionState} · {session.lockState}
+                  Session {session.sessionId} Ã‚Â· {session.sessionType.toUpperCase()} Ã‚Â· {session.connectionState} Ã‚Â·{" "}
+                  {session.lockState}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">Transition {session.lastTransitionAt}</p>
               </div>
@@ -119,7 +128,8 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
           </div>
           {!latestHeartbeat?.sessionPresence?.length ? (
             <p className="mt-4 text-sm text-muted-foreground">
-              No authoritative session presence is available. Heartbeat and process ownership are not used as substitutes.
+              No authoritative session presence is available. Heartbeat and process ownership are not used as
+              substitutes.
             </p>
           ) : null}
         </Section>
@@ -127,7 +137,11 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
           <AgentSectionHeading
             eyebrow="Authoritative current state"
             title="USB device inventory"
-            description="The latest bounded Windows device-inventory reconciliation. Transition events and transfer correlations are intentionally separate evidence sources."
+            description={
+              agent.os === "windows"
+                ? "The latest bounded Windows device-inventory reconciliation. Transition events and transfer correlations are intentionally separate evidence sources."
+                : "The platform-reported device inventory, when supported. Native transitions, inventory and enforcement remain separate evidence sources."
+            }
           />
           {latestHeartbeat?.usbInventory ? (
             <>
@@ -135,23 +149,28 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
                 <StatusLabel tone="success">CURRENT SNAPSHOT</StatusLabel>
                 <span>{latestHeartbeat.usbInventory.provider.replaceAll("_", " ")}</span>
                 <span>Observed {latestHeartbeat.usbInventory.observedAt}</span>
-                <span>{latestHeartbeat.usbInventory.devices.filter((device) => device.connected).length} connected</span>
+                <span>
+                  {latestHeartbeat.usbInventory.devices.filter((device) => device.connected).length} connected
+                </span>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {latestHeartbeat.usbInventory.devices.filter((device) => device.connected).map((device) => (
-                  <div className="border-l-2 border-primary/40 py-1 pl-3" key={device.deviceHash}>
-                    <div className="flex items-center gap-2">
-                      <Usb className="size-4 text-primary" />
-                      <strong className="min-w-0 truncate text-sm">{device.label}</strong>
+                {latestHeartbeat.usbInventory.devices
+                  .filter((device) => device.connected)
+                  .map((device) => (
+                    <div className="border-l-2 border-primary/40 py-1 pl-3" key={device.deviceHash}>
+                      <div className="flex items-center gap-2">
+                        <Usb className="size-4 text-primary" />
+                        <strong className="min-w-0 truncate text-sm">{device.label}</strong>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {device.deviceClass} Ã‚Â· {device.isStorage ? "storage" : "non-storage"} Ã‚Â·{" "}
+                        {device.effectiveAccess.replaceAll("_", " ")}
+                      </p>
+                      <p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={device.deviceHash}>
+                        {device.deviceHash}
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {device.deviceClass} · {device.isStorage ? "storage" : "non-storage"} · {device.effectiveAccess.replaceAll("_", " ")}
-                    </p>
-                    <p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={device.deviceHash}>
-                      {device.deviceHash}
-                    </p>
-                  </div>
-                ))}
+                  ))}
               </div>
               {!latestHeartbeat.usbInventory.devices.some((device) => device.connected) ? (
                 <p className="mt-4 text-sm text-muted-foreground">
@@ -161,7 +180,7 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
             </>
           ) : (
             <p className="mt-4 text-sm text-muted-foreground">
-              The Agent has not reported the versioned current USB inventory contract. Historical connect/remove events are not used to reconstruct current state.
+              {"The Agent has not reported the versioned current USB inventory contract. Historical connect/remove events are not used to reconstruct current state."}
             </p>
           )}
         </Section>
@@ -286,7 +305,7 @@ export function AgentSensorsTab({ detail }: { detail: AgentDetail }) {
           />
           <Field
             label="Coverage"
-            value={quality ? `${formatAgentLabel(quality.coverage)} · ${quality.coverageScopeId}` : "Not reported"}
+            value={quality ? `${formatAgentLabel(quality.coverage)} Ã‚Â· ${quality.coverageScopeId}` : "Not reported"}
           />
           <Field label="Last observed" value={sensor?.lastObservedAt ?? "Not observed"} />
           <Field label="Last provider signal" value={quality?.lastProviderAt ?? "Not reported"} />
@@ -296,12 +315,12 @@ export function AgentSensorsTab({ detail }: { detail: AgentDetail }) {
           <Field label="Edge drops" value={loss?.edgeChannelDropped ?? quality?.droppedEvents ?? "Not reported"} />
           <Field
             label="Native event loss"
-            value={loss ? `${loss.nativeEventsLost} · ${formatAgentLabel(loss.nativeLossTelemetry)}` : "Not reported"}
+            value={loss ? `${loss.nativeEventsLost} Ã‚Â· ${formatAgentLabel(loss.nativeLossTelemetry)}` : "Not reported"}
           />
           <Field
             label="Native buffer loss"
             value={
-              loss ? `${loss.nativeRealtimeBuffersLost} realtime · ${loss.nativeLogBuffersLost} log` : "Not reported"
+              loss ? `${loss.nativeRealtimeBuffersLost} realtime Ã‚Â· ${loss.nativeLogBuffersLost} log` : "Not reported"
             }
           />
           <Field label="Provider restarts" value={quality?.restartCount ?? "Not reported"} />
@@ -317,13 +336,13 @@ export function AgentSensorsTab({ detail }: { detail: AgentDetail }) {
                 <span>
                   <strong>{provider.provider}</strong>
                   <small>
-                    {provider.required ? "Required" : "Optional"} · {formatAgentLabel(provider.collectionMode)}
+                    {provider.required ? "Required" : "Optional"} Ã‚Â· {formatAgentLabel(provider.collectionMode)}
                   </small>
                 </span>
                 <span>
                   <strong>{formatAgentLabel(provider.state)}</strong>
                   <small>
-                    {formatAgentLabel(provider.coverage)} · generation {provider.providerGeneration}
+                    {formatAgentLabel(provider.coverage)} Ã‚Â· generation {provider.providerGeneration}
                   </small>
                 </span>
                 {provider.detail || provider.state === "error" ? (
