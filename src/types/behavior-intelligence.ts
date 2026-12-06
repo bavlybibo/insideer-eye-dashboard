@@ -1,0 +1,68 @@
+export type BehaviorAnalysisView = {
+  id: string;
+  state: string;
+  user_id: string;
+  analysis_date: string;
+  updated_at: string;
+  record: {
+    userId?: string;
+    date?: string;
+    endpointIds?: string[];
+    evidenceIds?: string[];
+    evidenceCount?: number;
+    evidenceTruncated?: boolean;
+    coverage?: Record<string, string>;
+    observedCounts?: Record<string, number>;
+    limitations?: string[];
+    uncertainty?: string;
+    prediction?: {
+      rawScore: number;
+      threshold: number;
+      alert: boolean;
+      engineVersion: string;
+      scoreMeaning: string;
+      modelSha256: string;
+    };
+    features?: {
+      status: string;
+      historyRows: number;
+      historyStatus?: string;
+      historyDates?: string[];
+      vector?: number[];
+      missing?: string[];
+    };
+    failure?: { reason: string; at: string };
+  };
+};
+export type BehaviorWorkspaceView = {
+  status: "available" | "unavailable";
+  reason?: string;
+  model: {
+    id: string;
+    modelSha256: string;
+    runSha256: string;
+    schemaSha256: string;
+    threshold: number;
+    enabled: boolean;
+    configured: boolean;
+    analysisEnabled: boolean;
+  };
+  analyses: BehaviorAnalysisView[];
+  bindings: { device_id: string; local_actor: string; user_id: string; verified_by: string }[];
+  reviews: {
+    id: string;
+    analysis_id: string;
+    reviewer_id: string;
+    disposition: string;
+    note: string;
+    created_at: string;
+  }[];
+  endpoints: {
+    id: string;
+    deviceId: string;
+    platform: string;
+    status: string;
+    lastHeartbeatAt?: string;
+    telemetryState: string;
+  }[];
+};

@@ -35,6 +35,10 @@ flowchart LR
 
 *Actual source component and production CSS, synthetic offline UI fixture. No command was issued for this image; it is not live endpoint telemetry or a full Dashboard runtime acceptance.* [Mobile rendering](docs/assets/command-lifecycle-fixture-mobile.png) · [Screenshot provenance](docs/development-preview/SCREENSHOTS.md)
 
+## Current engineering candidate
+
+Source version **0.63.3-r13.6-behavior-intelligence-preview** adds [opt-in end-of-day Behavior Intelligence](docs/development-preview/BEHAVIOR_INTELLIGENCE.md) and platform-aware endpoint controls. Model inference and the new database/UI flow await their separately authorized runtime acceptance; the immutable downloads below retain their original versions.
+
 ## Downloads
 
 Private repository access is required. Every listed release asset was downloaded under the authorized owner account and its size/SHA-256 independently matched. Repository pull/write access was verified for the four existing collaborators; their independent downloads and installation remain unverified.

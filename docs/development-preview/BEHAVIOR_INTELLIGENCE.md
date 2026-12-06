@@ -1,0 +1,59 @@
+# Behavior Intelligence engineering preview
+
+This opt-in workspace extends the existing shared Windows/Linux Backend and PostgreSQL database. It is source implementation pending native database, model-inference and concurrent endpoint acceptance. Existing immutable Windows and Linux releases remain unchanged. Backend source version: **0.63.3-r13.6-behavior-intelligence-preview**.
+
+## What is implemented
+
+The `/behavior-intelligence` workspace shows scoped endpoint platforms, retained user-day analyses, source coverage, behavioral baselines, raw scores, evidence references and append-only analyst reviews. `risk.view` controls reads; `detections.manage` controls prepare/run; `users.manage` controls explicit actor bindings; `incidents.manage` controls review. Existing environment authorization and CSRF protection apply. A provider or database failure renders unavailable; missing data never appears as genuine zero activity.
+
+Preparation and inference have independent, default-off switches. No model dependency is required for ordinary Agent, Backend, scheduler or Dashboard operation. No score triggers an endpoint action or employment decision.
+
+## Frozen model contract
+
+| Input | Identity |
+|---|---|
+| Model | `5708b979154a3ad92570d073535411a53246d3391d0cfa74a1c8267fc099a708` |
+| run.json | `254c4604e8e34f6862ad567da4aec810386468f7c2875924228a88411f3bab09` |
+| Ordered feature schema | `a0fb9c6e152422e61138fd804485ea8b069fec16dce2a6077bbb4d0fd7c08c7c` |
+| Engine | XGBoost 2.1.4, CPU, 200 trees, binary:logistic |
+| Fixed raw-score threshold | `0.9703136060237885` |
+
+The worker verifies both artifact hashes, run metadata and model feature names. For logon, file and device events, in that order, the vector contains count, previous-30-observed-row mean, sample standard deviation (`ddof=1`), z-score and cold indicator; Monday-zero weekday and weekend follow. Current-day observations are excluded from history. Five prior observations are required for non-cold statistics. Cold mean/std/z are zero; zero-variance z is zero. The final matrix is Float32. The little-endian vector hash, schema, model, date, scope, source IDs and uncertainty are retained.
+
+The decision unit is a closed observed user-day. Version 1 accepts UTC days explicitly. It refuses unqualified timezone substitution. Raw `Booster.predict` scores are **not calibrated probabilities**, real-time detections or proof of misconduct.
+
+## Real telemetry mapping and coverage gaps
+
+| Model category | Existing normalized events | Acceptance boundary |
+|---|---|---|
+| logon_events | user_login, session_logon, session_logoff | Actual OS actor, native event provenance and scoped directory binding; session snapshots excluded |
+| file_events | file_created, file_modified, file_copied, file_moved, file_deleted, file_uploaded | Actual acting user; foreground-process context or unresolved source process does not establish file ownership |
+| device_events | usb_connected, usb_removed | Actual acting user; endpoint device inventories and machine owners do not establish the actor |
+
+Bindings map an observed endpoint-local SID/identity to an active IAM user within the same tenant, organization and environment. No raw user identifier enters the predictor. Conflicting duplicate events and ambiguous bindings fail closed. Genuine partial observations are retained as partial; a partial observation invalidates complete coverage for that category.
+
+A complete count, including zero, needs independently retained full-day provider coverage for every bound endpoint. The browser cannot assert completeness. Current Windows/Linux providers do **not yet establish universal gap-free user-attributed coverage**, especially for file/device actions. The preview therefore blocks scoring where that evidence is absent. Do not insert complete coverage records merely to obtain scores. The training day union included email and HTTP in addition to the three predictor sources; this endpoint-only union is an explicit distribution difference. Missing telemetry, cold history and inference failure remain separate states.
+
+## Setup in an authorized disposable environment
+
+1. Follow [database setup](DATABASE_SETUP.md). This source adds migration `047_behavior_intelligence.sql` after the historical 47 migrations: **48 total**. Reapply the canonical runtime/scheduler grants with setup authority. Never migrate the retained qualification database for this feature.
+2. Create a private inference virtual environment using Python 3.12. Install the hash-locked Windows CPython3.12 dependencies from `deployment/behavior-intelligence/requirements-win312.lock`. The three wheels are `xgboost-cpu==2.1.4`, NumPy and SciPy. Use `pip install --require-hashes -r ...`; offline deployment also supplies `--no-index --find-links <verified-wheel-directory>`. Other OS/Python wheel sets need their own verified lock before installation. No training stack, pandas, scikit-learn or joblib is required.
+3. In a private, administrator-owned model directory, copy only the canonical `runs/time_endpoint_s42/xgboost.json` and `run.json` from the owner's supplied archive. Verify the hashes above. Do not import duplicate runs, held-out data, private paths, pickle/joblib files or signing keys. Keep the directory read-only to the worker account.
+4. Contract inspection performs no inference:
+
+```text
+<private-venv-python> -I -B deployment/behavior-intelligence/inference_worker.py --model-dir <absolute-private-model-directory> --inspect-contract
+```
+
+5. Inject absolute `BEHAVIOR_PYTHON` and `BEHAVIOR_MODEL_DIR` through the protected runtime configuration. Keep both switches zero until the appropriate data-processing and inference authorization. Enable `BEHAVIOR_ANALYSIS_ENABLED=1` only for approved closed-day aggregation; independently enable `BEHAVIOR_INFERENCE_ENABLED=1` only after model evaluation is authorized. Preparation, inference and ordinary product startup are distinct operations.
+6. The existing scheduler, when enabled for inference, calls `/api/internal/behavior-intelligence/run` with its existing scheduler token. It processes one due prepared job per cycle, under a database-clock lease. Concurrent calls cannot commit two outcomes; stale attempt tokens cannot finalize. Day preparation is currently an explicit operator step, **not automatic discovery of every user-day**. Failed results require investigation; no automatic retry silently changes a completed outcome.
+
+The fixed Python worker receives only the 17-feature vector and digests; database URLs, bearer tokens and user identifiers are not forwarded. Requests, stdout and stderr are bounded, CPU threads are limited and execution has a 15-second deadline. Child failures never become successful scores.
+
+## Qualification and interpretation
+
+Pure feature, actor/coverage, platform-control and worker-transport tests use clearly synthetic fixtures; they establish contracts, not actual model or native endpoint performance. The supplied historical run reports validation ROC-AUC 0.9961289279186064, average precision 0.556408536386563, precision 0.43646408839779005 and recall 0.3910891089108911. ROC-AUC is not detection accuracy. No final held-out test evaluation was supplied. No retraining, held-out evaluation or production generalization claim is made.
+
+Pending acceptance: real frozen-model loading/prediction and deterministic evaluation; migration/grant/RLS and queue transaction tests; authorized real telemetry aggregation; authenticated UI/analyst review; simultaneous dedicated Windows/Linux identities against the same Backend; failure/reconnection and independent cleanup. Hosted CI and development CLI integration do not qualify Windows Service installation or independent clean-machine deployment.
+
+See [architecture](ARCHITECTURE.md), [operations](../OPERATIONS_RUNBOOK.md), [security](../../SECURITY.md) and [the existing published acceptance evidence](PUBLISHED_ACCEPTANCE.md).

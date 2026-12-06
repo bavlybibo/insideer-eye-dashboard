@@ -1,9 +1,9 @@
 {
   "name": "insideer-eye",
-  "version": "0.63.3-r13.5-product-language-states",
+  "version": "0.63.3-r13.6-behavior-intelligence-preview",
   "private": true,
   "type": "module",
-  "description": "INSIDEER EYE 0.63.3 R12: cumulative R1-R11/A1/A2/A4 Dashboard with production runtime evidence, split migration/runtime credentials, OIDC trust hardening, and HA readiness.",
+  "description": "INSIDEER EYE shared Windows/Linux control plane with opt-in end-of-day Behavior Intelligence engineering preview.",
   "engines": {
     "node": "22.16.0",
     "npm": "10.9.2"

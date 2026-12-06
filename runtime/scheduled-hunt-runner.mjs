@@ -5,6 +5,7 @@ const token = process.env.PLATFORM_SCHEDULER_TOKEN?.trim() || process.env.HUNT_S
 const huntEndpoint = process.env.HUNT_SCHEDULER_URL?.trim() || "http://console:3000/api/internal/hunts/scheduled/run";
 const integrationEndpoint = process.env.INTEGRATION_SCHEDULER_URL?.trim() || "http://console:3000/api/internal/integrations/scheduled/run";
 const telemetryRecoveryEndpoint = process.env.TELEMETRY_RECOVERY_SCHEDULER_URL?.trim() || "http://console:3000/api/internal/telemetry/recovery/run";
+const behaviorEndpoint = process.env.BEHAVIOR_SCHEDULER_URL?.trim() || "http://console:3000/api/internal/behavior-intelligence/run";
 const heartbeatEndpoint = process.env.PLATFORM_SCHEDULER_HEARTBEAT_URL?.trim() || "http://console:3000/api/internal/platform/runtime-heartbeat";
 const instanceId = process.env.PLATFORM_INSTANCE_ID?.trim() || "scheduler-unidentified";
 const releaseVersion = process.env.NEXT_PUBLIC_APP_VERSION?.trim() || "unknown";
@@ -45,6 +46,7 @@ async function runOnce() {
       post(integrationEndpoint, "scheduled integrations"),
       post(telemetryRecoveryEndpoint, "telemetry recovery"),
     ]);
+    if (process.env.BEHAVIOR_INFERENCE_ENABLED === "1") await post(behaviorEndpoint, "behavior inference queue");
     const executed = soc?.data?.executed ?? soc?.executed ?? 0;
     const synced = integrations?.data?.integrations?.claimed ?? integrations?.integrations?.claimed ?? 0;
     const recovered = telemetry?.data?.recovery?.claimed ?? telemetry?.recovery?.claimed ?? 0;

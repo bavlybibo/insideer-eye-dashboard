@@ -12,3 +12,7 @@ Current version-specific downloads, sizes and checksums are in the repository RE
 ## Pre-publication README snapshot
 
 The [previous README](https://github.com/bavlybibo/insideer-eye-dashboard/blob/9b749e6282477b0e9c429353993b334782dab9cb/README.md) is preserved by its immutable reviewed source commit. Use the current Development Preview guide for installation and publication status; historical instructions are not current acceptance.
+
+## Current engineering branch
+
+[Behavior Intelligence setup and limitations](BEHAVIOR_INTELLIGENCE.md) covers the opt-in shared-control-plane extension. It is not part of the immutable December 1 preview and does not inherit unexecuted model or cross-platform acceptance.

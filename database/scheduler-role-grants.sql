@@ -1,4 +1,4 @@
--- INSIDEER EYE 0.63 — dedicated cross-scope routing role.
+-- INSIDEER EYE 0.63 â€” dedicated cross-scope routing role.
 -- insideer_scheduler intentionally has BYPASSRLS, but receives privileges ONLY on minimal routing indexes.
 -- It must never receive customer-content table access.
 grant connect on database insideer_eye to insideer_scheduler;
@@ -15,3 +15,6 @@ grant select, update (last_authenticated_at) on table remediation_provider_ident
 
 -- Qualification closure pass 2: provider workload authentication/use attribution.
 grant insert on table remediation_provider_identity_events to insideer_scheduler;
+
+-- Behavior scheduler reads only opaque job/scope routing metadata.
+grant select,update on table behavior_schedule_index to insideer_scheduler;
