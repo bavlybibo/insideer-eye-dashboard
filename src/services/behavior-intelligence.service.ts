@@ -1,4 +1,5 @@
 import "server-only";
+import { getTenantAuthRegistry } from "@/lib/auth/tenant-context";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
 import { calculateAgentStatus } from "@/lib/agents/status";
 import { createHash } from "node:crypto";
@@ -83,6 +84,7 @@ export async function prepareBehaviorDay(scope: BehaviorScope, userId: string, d
       ...scope,
       userId,
       date,
+      provenance: "native_telemetry",
       model: behaviorModel,
       features,
       coverage: daily.row.coverage,
@@ -132,4 +134,27 @@ export async function executeBehaviorJob(scope: BehaviorScope, id: string) {
     );
     return { id, status: "failed", reason };
   }
+}
+
+export async function prepareScheduledBehaviorDays() {
+  if (process.env.BEHAVIOR_ANALYSIS_ENABLED !== "1" || process.env.BEHAVIOR_AUTO_PREPARE_ENABLED !== "1")
+    return { status: "disabled", prepared: 0 };
+  const scopes = [
+    ...new Map(
+      getTenantAuthRegistry().map((s) => [
+        JSON.stringify([s.tenantId, s.organizationId, s.environmentId]),
+        {
+          tenantId: s.tenantId,
+          organizationId: s.organizationId,
+          environmentId: s.environmentId,
+        },
+      ]),
+    ).values(),
+  ];
+  if (!scopes.length) return { status: "no_authorized_scopes", prepared: 0 };
+  // One configured scope per minute and one subject per call; later cycles rotate fairly.
+  const scope = scopes[Math.floor(Date.now() / 60000) % scopes.length];
+  const due = await repository.eligibleBehaviorUserDays(scope);
+  for (const row of due) await prepareBehaviorDay(scope, row.user_id, row.analysis_date);
+  return { status: "observed", prepared: due.length };
 }

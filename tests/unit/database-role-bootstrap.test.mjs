@@ -225,3 +225,19 @@ test("failure gate cannot be spoofed into secret-bearing diagnostics", () => {
   const error = Object.assign(new Error("synthetic-secret"), { gate: "synthetic-secret", code: "42501" });
   assert(!JSON.stringify(bootstrapFailure(error)).includes("synthetic-secret"));
 });
+
+test("behavior routing is allowed without widening scheduler content access", async () => {
+  const { calls, sql } = recordingSql();
+  await bootstrapDatabaseRoles(sql, "grant", {}, async () => "select 1;");
+  const roster = calls.find((c) => c.text?.includes("as scheduler_unexpected"));
+  const bounds = calls.find((c) => c.text?.includes("as scheduler_overprivileged"));
+  assert.ok(roster.text.includes("'behavior_schedule_index'"));
+  assert.ok(bounds.text.includes("'behavior_schedule_index'"));
+  for (const table of [
+    "behavior_analyses",
+    "behavior_daily_inputs",
+    "behavior_actor_bindings",
+    "behavior_coverage_evidence",
+  ])
+    assert.equal(roster.text.includes("'" + table + "'"), false);
+});

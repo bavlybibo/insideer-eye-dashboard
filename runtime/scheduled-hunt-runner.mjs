@@ -46,7 +46,7 @@ async function runOnce() {
       post(integrationEndpoint, "scheduled integrations"),
       post(telemetryRecoveryEndpoint, "telemetry recovery"),
     ]);
-    if (process.env.BEHAVIOR_INFERENCE_ENABLED === "1") await post(behaviorEndpoint, "behavior inference queue");
+    if (process.env.BEHAVIOR_INFERENCE_ENABLED === "1" || process.env.BEHAVIOR_AUTO_PREPARE_ENABLED === "1") await post(behaviorEndpoint, "behavior inference queue");
     const executed = soc?.data?.executed ?? soc?.executed ?? 0;
     const synced = integrations?.data?.integrations?.claimed ?? integrations?.integrations?.claimed ?? 0;
     const recovered = telemetry?.data?.recovery?.claimed ?? telemetry?.recovery?.claimed ?? 0;

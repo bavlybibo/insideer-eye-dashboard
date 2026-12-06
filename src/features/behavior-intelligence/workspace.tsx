@@ -321,6 +321,12 @@ export function BehaviorIntelligenceWorkspace({
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <main className="min-w-0 space-y-6">
+          {analyses.some((row) => row.record.provenance === "controlled_test_input") ? (
+            <div role="note" className="rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm">
+              <strong>Controlled test inputs.</strong> These model results exercise the actual inference engine using
+              explicitly synthetic user-day facts. They are not native endpoint telemetry or validated detections.
+            </div>
+          ) : null}
           <section className={panel}>
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -356,6 +362,9 @@ export function BehaviorIntelligenceWorkspace({
               <p className="text-xs uppercase tracking-widest text-muted-foreground">Selected evidence</p>
               <h2 className="mt-2 break-all text-xl font-semibold">{current.user_id}</h2>
               <p className="mt-2 text-xs text-muted-foreground">
+                {current.record.provenance === "controlled_test_input"
+                  ? "Controlled test input / "
+                  : "Native telemetry / "}
                 {current.analysis_date} / {current.record.features?.historyRows ?? "Unavailable"} previous observed rows
                 / {label(current.record.features?.historyStatus ?? "history_unavailable")}
               </p>

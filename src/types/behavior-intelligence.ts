@@ -5,6 +5,7 @@ export type BehaviorAnalysisView = {
   analysis_date: string;
   updated_at: string;
   record: {
+    provenance?: "native_telemetry" | "controlled_test_input";
     userId?: string;
     date?: string;
     endpointIds?: string[];

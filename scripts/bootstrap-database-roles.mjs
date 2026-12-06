@@ -59,11 +59,11 @@ function requireZeroPrivilegeCount(rows, field, gate) {
 async function verifyGrantBoundaries(transaction) {
   await verifyRoleAttributes(transaction);
   const unexpected = await transaction.unsafe(
-    "select count(*)::int as scheduler_unexpected from information_schema.role_table_grants where grantee='insideer_scheduler' and (table_schema <> 'public' or table_name not in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index','remediation_provider_identities','remediation_provider_identity_events'))",
+    "select count(*)::int as scheduler_unexpected from information_schema.role_table_grants where grantee='insideer_scheduler' and (table_schema <> 'public' or table_name not in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index','remediation_provider_identities','remediation_provider_identity_events','behavior_schedule_index'))",
   );
   requireZeroPrivilegeCount(unexpected, "scheduler_unexpected", "SCHEDULER_UNEXPECTED_TABLE_PRIVILEGES");
   const overprivileged = await transaction.unsafe(
-    "select count(*)::int as scheduler_overprivileged from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index') and privilege_type not in ('SELECT','UPDATE')",
+    "select count(*)::int as scheduler_overprivileged from information_schema.role_table_grants where grantee='insideer_scheduler' and table_name in ('detection_rule_schedule_index','remediation_provider_queue_index','integration_schedule_index','hunting_schedule_index','telemetry_processing_recovery_index','behavior_schedule_index') and privilege_type not in ('SELECT','UPDATE')",
   );
   requireZeroPrivilegeCount(overprivileged, "scheduler_overprivileged", "SCHEDULER_ROUTING_OVERPRIVILEGED");
 }

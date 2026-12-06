@@ -207,3 +207,27 @@ export async function getBehaviorAnalysis(scope: BehaviorScope, id: string) {
     return rows[0] ?? null;
   });
 }
+
+/** Only closed UTC days with native observations, active identities and full provider coverage are eligible. */
+export async function eligibleBehaviorUserDays(scope: BehaviorScope) {
+  return withRlsScope(getPostgresClient(), scope, async (tx) => {
+    const rows = await tx<
+      { user_id: string; analysis_date: string }[]
+    >`with day as (select ((clock_timestamp() at time zone 'UTC')::date-1) as d)
+   select distinct b.user_id,day.d::text as analysis_date from behavior_actor_bindings b cross join day
+   join iam_users u on u.id=b.user_id and u.tenant_id=b.tenant_id and u.organization_id=b.organization_id and u.environment_id=b.environment_id and u.active
+   where b.tenant_id=${scope.tenantId} and b.organization_id=${scope.organizationId} and b.environment_id=${scope.environmentId}
+   and exists(select 1 from telemetry_events e where e.tenant_id=b.tenant_id and e.organization_id=b.organization_id and e.environment_id=b.environment_id
+    and e.record->>'deviceId'=b.device_id and e.record->>'userId'=b.local_actor
+    and e.truth_state='provider_observed' and e.occurred_at>=day.d at time zone 'UTC' and e.occurred_at<(day.d+1) at time zone 'UTC')
+   and not exists(select 1 from behavior_actor_bindings all_b cross join unnest(array['logon_events','file_events','device_events']) category
+    where all_b.tenant_id=b.tenant_id and all_b.organization_id=b.organization_id and all_b.environment_id=b.environment_id and all_b.user_id=b.user_id
+    and not exists(select 1 from behavior_coverage_evidence c where c.tenant_id=b.tenant_id and c.organization_id=b.organization_id and c.environment_id=b.environment_id
+     and c.user_id=b.user_id and c.device_id=all_b.device_id and c.category=category and c.state='complete'
+     and c.start_utc<=day.d at time zone 'UTC' and c.end_utc>=(day.d+1) at time zone 'UTC' and jsonb_array_length(c.record->'evidenceIds')>0))
+   and not exists(select 1 from behavior_daily_inputs prior where prior.tenant_id=b.tenant_id and prior.organization_id=b.organization_id and prior.environment_id=b.environment_id
+    and prior.user_id=b.user_id and prior.analysis_date=day.d)
+   order by b.user_id limit 1`;
+    return Array.from(rows);
+  });
+}
