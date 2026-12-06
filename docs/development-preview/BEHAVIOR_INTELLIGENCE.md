@@ -36,7 +36,7 @@ A complete count, including zero, needs independently retained full-day provider
 
 ## Setup in an authorized disposable environment
 
-1. Follow [database setup](DATABASE_SETUP.md). This source adds migration `047_behavior_intelligence.sql` after the historical 47 migrations: **48 total**. Reapply the canonical runtime/scheduler grants with setup authority. Never migrate the retained qualification database for this feature.
+1. Follow [database setup](DATABASE_SETUP.md). This source adds migration `048_behavior_intelligence.sql` after the historical 47 migrations: **48 total**. Reapply the canonical runtime/scheduler grants with setup authority. Never migrate the retained qualification database for this feature.
 2. Create a private inference virtual environment using Python 3.12. Install the hash-locked Windows CPython3.12 dependencies from `deployment/behavior-intelligence/requirements-win312.lock`. The three wheels are `xgboost-cpu==2.1.4`, NumPy and SciPy. Use `pip install --require-hashes -r ...`; offline deployment also supplies `--no-index --find-links <verified-wheel-directory>`. Other OS/Python wheel sets need their own verified lock before installation. No training stack, pandas, scikit-learn or joblib is required.
 3. In a private, administrator-owned model directory, copy only the canonical `runs/time_endpoint_s42/xgboost.json` and `run.json` from the owner's supplied archive. Verify the hashes above. Do not import duplicate runs, held-out data, private paths, pickle/joblib files or signing keys. Keep the directory read-only to the worker account.
 4. Contract inspection performs no inference:

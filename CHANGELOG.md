@@ -3,7 +3,7 @@
 - Add opt-in scoped end-of-day behavior aggregation, frozen XGBoost CPU worker contract, lease-based result persistence and analyst-review workspace. Model activation remains disabled by default and requires separate authorization.
 - Preserve missing coverage, actual user attribution, cold history, model identity and explicit development-validation uncertainty.
 - Enforce Windows-only endpoint maintenance restrictions in Backend and UI; render negative authorization/activity states accurately.
-- Add migration 047 (48 total), immutable evidence/review records and minimal scheduler routing grants. Native migration, model inference and simultaneous Windows/Linux acceptance remain pending.
+- Add migration 048 (48 total), immutable evidence/review records and minimal scheduler routing grants. Native migration, model inference and simultaneous Windows/Linux acceptance remain pending.
 
 ## Revision 2 — fail-closed bootstrap verification
 
