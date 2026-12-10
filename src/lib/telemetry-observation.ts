@@ -10,7 +10,7 @@ export function describeTelemetryObservation(event: {
   const audit = event.eventType === "file_write_access" || event.behavior?.operationSemantics === "AUDITED_ACCESS_USED";
   const correlation = event.behavior?.truthClass === "CORRELATED" || event.behavior?.operationSemantics === "CORRELATED_TRANSFER";
   const presence = m.observationMode === "presence_reconciliation" || event.eventType.startsWith("usb_");
-  const actorObserved = Boolean(event.userId) && !["not_observed", undefined].includes(m.actorAttribution as string | undefined) &&
+  const actorObserved = Boolean(event.userId) && ["native_audit_subject_sid", "verified_process_token_owner", "native_session_reconciled"].includes(String(m.actorAttribution)) &&
     m.processAttribution !== "foreground_context_only" && m.observationMode !== "snapshot" && !presence;
   const nonHuman = ["system", "service"].includes(String(m.actorKind));
   const actor = nonHuman ? "System / service principal" : actorObserved ? "OS principal observed" : "Actor unavailable";

@@ -110,10 +110,16 @@ requireText(
   "src/services/agent-control-plane/command.service.ts",
 );
 requireText(
+    "Public Agent schema retains live evidence validation",
+    await read("src/schemas/agent-control-plane.schema.ts"),
+    ['export { agentEventSchema } from "@/schemas/agent-telemetry-evidence.schema"'],
+    "src/schemas/agent-control-plane.schema.ts",
+  );
+  requireText(
   "Live telemetry only",
-  await read("src/schemas/agent-control-plane.schema.ts"),
+  await read("src/schemas/agent-telemetry-evidence.schema.ts"),
   ["Only live endpoint Agent events are accepted", "Simulated Agent telemetry is disabled"],
-  "src/schemas/agent-control-plane.schema.ts",
+  "src/schemas/agent-telemetry-evidence.schema.ts",
 );
 requireText(
   "Installed secure Agent enrollment",

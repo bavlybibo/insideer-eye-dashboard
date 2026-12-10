@@ -15,3 +15,9 @@ test("foreground context is not attribution and exact native generation is retai
   assert.equal(event.actorObserved, false); assert.equal(event.processGeneration, "134413956011234567");
   assert.equal(event.coverage, "Coverage not established");
 });
+
+test("unsupported actor claims never become operating-system attribution", () => {
+  const claim = describeTelemetryObservation({ ...base, userId: "endpoint-owner", metadata: { actorAttribution: "machine_owner" } });
+  assert.equal(claim.actorObserved, false);
+  assert.equal(claim.behaviorInput, "investigation_only");
+});

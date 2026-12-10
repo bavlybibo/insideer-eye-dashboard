@@ -16,7 +16,13 @@ export const agentEventSchema = telemetryEventBaseSchema.partial({
       value.metadata.actorAttribution !== "native_audit_subject_sid" || value.metadata.auditEventId !== 4663 ||
       value.metadata.observationMode !== "native_audit_record" || value.truthState !== "partial" ||
       !["security_principal", "system", "service"].includes(String(value.metadata.actorKind)) ||
-      typeof value.metadata.auditRecordId !== "string" || !/^[1-9][0-9]*$/.test(value.metadata.auditRecordId) ||
+      typeof value.metadata.auditRecordId !== "string" || !/^[1-9][0-9]{0,19}$/.test(value.metadata.auditRecordId) ||
+      BigInt(value.metadata.auditRecordId) > BigInt("18446744073709551615") ||
+      typeof value.metadata.accessMask !== "number" || !Number.isInteger(value.metadata.accessMask) ||
+      value.metadata.accessMask < 0 || value.metadata.accessMask > 0xffffffff || (value.metadata.accessMask & 0x6) === 0 ||
+      typeof value.metadata.observedProcessId !== "number" || !Number.isInteger(value.metadata.observedProcessId) ||
+      value.metadata.observedProcessId <= 0 || value.metadata.observedProcessId > 0xffffffff ||
+      !/^[a-f0-9]{64}$/.test(value.file?.pathHash ?? "") || value.behavior?.operationSemantics !== "AUDITED_ACCESS_USED" ||
       value.metadata.objectType !== "file_system_object" || value.metadata.pathStoredAsHash !== true ||
       value.metadata.rawFileContentCollected !== false || value.metadata.rawSubjectSidCollected !== false)) {
     context.addIssue({ code: "custom", path: ["metadata"], message: "Native file write access requires bounded, partial Windows audit subject evidence." });
