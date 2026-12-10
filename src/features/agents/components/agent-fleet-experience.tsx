@@ -4,7 +4,7 @@ import { Activity, ArrowRight, Filter, ListFilter, Search, ShieldCheck, Signal, 
 import Link from "next/link";
 import { useMemo, useState, type KeyboardEvent } from "react";
 
-import { BrandedState } from "@/components/experience/insideer-eye-system";
+import { DataState } from "@/components/ui/data-state";
 import { PageSurface } from "@/components/experience/surfaces";
 import { TextMetadata } from "@/components/experience/typography";
 import { StatusLabel } from "@/components/ui/badge";
@@ -211,8 +211,8 @@ export function AgentFleetView({
       <div className="agent-fleet-toolbar ie-divider-bottom p-5 sm:p-6">
         <AgentSectionHeading
           eyebrow="Fleet"
-          title="Endpoint control field"
-          description="Calculated health, freshness, policy and integrity in one operational queue. Expand a row before opening the full Agent anatomy."
+          title="Managed endpoints"
+          description="Filter by operating system and reported capability, then inspect heartbeat, policy and sensor evidence."
           action={
             clusterFilter ? (
               <Button onClick={onClearCluster} size="sm" variant="outline" title="Clear failure cluster filter">
@@ -364,22 +364,34 @@ export function AgentFleetView({
           />
         </div>
       ) : (
-        <BrandedState
-          action={{
-            label: "Reset filters",
-            onClick: () => {
-              setQuery("");
-              setStatus("all");
-              onClearCluster?.();
-            },
-          }}
-          className="m-5 min-h-72"
-          description="The current query and fleet-status filter returned no authorized Agent records."
-          impact="No fleet record is hidden behind a zero value; this view has no matching rows."
-          kind="no-results"
-          nextStep="Reset the view or create an enrollment from the Agents workspace when your role allows it."
-          title="No Agents match this operational view"
-        />
+        <div className="p-5">
+          <DataState
+            compact
+            state={data.agents.length ? "no-results" : "not-collected"}
+            title={data.agents.length ? "No Agents match these filters" : "No enrolled Agents"}
+            description={
+              data.agents.length
+                ? "Change the platform, capability, status or search filter to see retained endpoints."
+                : "Enroll a dedicated Windows or Linux endpoint to observe heartbeat, supported sensors and policy state."
+            }
+          />
+          {data.agents.length ? (
+            <Button
+              className="mt-3"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setQuery("");
+                setStatus("all");
+                setPlatform("all");
+                setCapability("all");
+                onClearCluster?.();
+              }}
+            >
+              Reset filters
+            </Button>
+          ) : null}
+        </div>
       )}
     </PageSurface>
   );

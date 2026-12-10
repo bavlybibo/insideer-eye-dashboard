@@ -22240,3 +22240,31 @@ max-width: 92%;
  .behavior-score-summary { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .analyst-shell-body { transition: none; } }
+
+/* Corrections from the actual maximized native review, productdemo-b81ca64f39. */
+.security-reality-shell::before, .security-reality-shell::after,
+.security-reality-shell #main-content::before,
+.analyst-page .signature-hero-atmosphere,
+.analyst-page .ie-workspace-signature,
+.analyst-page .endpoint-control-hero::before,
+.analyst-page .endpoint-control-hero::after,
+.analyst-page.endpoint-control-workspace::before { display: none; }
+.analyst-page .ie-workspace-header { background-image: none; min-height: 0; }
+.analyst-page .signature-hero-command-zone { min-height: 0; }
+.analyst-workspace-meta { margin-top: .6rem; font-size: .75rem; color: var(--muted-foreground); }
+.analyst-workspace-meta summary { cursor: pointer; width: fit-content; }
+.analyst-workspace-meta > div { display: flex; flex-wrap: wrap; gap: .35rem 1rem; padding-top: .5rem; }
+.analyst-page .agent-search-field, .analyst-page .agent-select-field { display: block; min-width: 0; }
+.analyst-page .agent-search-field > svg, .analyst-page .agent-select-field > svg { position: absolute; inset-inline-start: .65rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; pointer-events: none; }
+.analyst-page .agent-search-field input, .analyst-page .agent-select-field select { width: 100%; padding-inline-start: 2.15rem; }
+.analyst-page .command-center-grid { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.analyst-page .command-evidence-stream { border-right: 0; border-bottom: 1px solid var(--border); }
+.analyst-page .command-pivot-rail nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.analyst-page .command-pivot-rail nav a { min-width: 0; }
+.analyst-page .command-change-field { align-items: start; }
+.analyst-page .command-decision-queue { min-height: 0; }
+.analyst-page .command-boundary { border-top: 1px solid var(--border); }
+.analyst-page .soc-operations-grid > aside { align-self: start; }
+.analyst-page .ie-state dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .75rem 1.25rem; }
+.analyst-page .ie-state dl > div { min-width: 0; }
+@media (max-width: 767px) { .analyst-page .command-pivot-rail nav { grid-template-columns: minmax(0, 1fr); } }

@@ -13,6 +13,10 @@ function riskTone(score: number) {
   return score >= 75 ? ("danger" as const) : score >= 50 ? ("warning" as const) : ("success" as const);
 }
 
+function hasBehaviorEvidence(user: DirectoryUser) {
+  return (user.behaviorAssessment?.sampleSize ?? 0) > 0 && (user.behaviorAssessment?.dataCompleteness ?? 0) > 0;
+}
+
 export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
   const [selectedId, setSelectedId] = useState(users[0]?.id ?? "");
   const selected = users.find((user) => user.id === selectedId) ?? users[0];
@@ -47,8 +51,12 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
           },
           {
             key: "risk",
-            header: "Risk",
-            cell: (user) => <StatusLabel tone={riskTone(user.riskScore)}>{user.riskScore}</StatusLabel>,
+            header: "Context score",
+            cell: (user) => (
+              <StatusLabel tone={hasBehaviorEvidence(user) ? riskTone(user.riskScore) : "neutral"}>
+                {hasBehaviorEvidence(user) ? user.riskScore : "Not assessed"}
+              </StatusLabel>
+            ),
           },
           { key: "devices", header: "Devices", cell: (user) => user.devices.length },
           { key: "alerts", header: "Alerts", cell: (user) => user.endpointActivity?.counts.alerts ?? 0 },
@@ -102,7 +110,9 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
                 {selected.identityContext?.authority === "iam" ? "IAM authoritative" : "Endpoint-only identity"}
               </small>
             </div>
-            <StatusLabel tone={riskTone(selected.riskScore)}>{selected.riskLevel}</StatusLabel>
+            <StatusLabel tone={hasBehaviorEvidence(selected) ? riskTone(selected.riskScore) : "neutral"}>
+              {hasBehaviorEvidence(selected) ? selected.riskLevel : "Not assessed"}
+            </StatusLabel>
           </header>
           <dl>
             <div>
