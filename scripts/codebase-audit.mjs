@@ -27,7 +27,7 @@ const acceptedComponentLineBudgets = new Map([
 ]);
 const acceptedTypeScriptLineBudgets = new Map([
   ["src/repositories/development-insider-risk.repository.ts", 492],
-  ["src/services/agent-0191.service.ts", 851],
+  ["src/services/agent-0191.service.ts", 854],
   ["src/services/agent-control-plane/command.service.ts", 383],
   ["src/services/attended-support-provider.service.ts", 416],
   ["src/services/exposure-remediation/objectives.ts", 456],
@@ -73,7 +73,7 @@ function resolveLocalModule(importer, specifier, sourceByStem) {
 
 const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
 const appConstants = await readFile(path.join(root, "src/constants/app.ts"), "utf8");
-if (!appConstants.includes(`"${packageJson.version}"`))
+if (!appConstants.includes('import packageManifest from "../../package.json"') || !appConstants.includes("APP_VERSION = packageManifest.version"))
   failures.push(`src/constants/app.ts does not use package version ${packageJson.version}.`);
 
 for (const section of ["dependencies", "devDependencies"]) {

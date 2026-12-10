@@ -36,6 +36,8 @@ jobs:
           test "$(npm --version)" = "10.9.2"
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Verify authoritative release metadata
+        run: npm run release:check
       - name: Verify lockfile
         run: npm run lockfile:check
       - name: Biome lint

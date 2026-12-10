@@ -1,5 +1,5 @@
 import { apiError, apiOk } from "@/lib/api/response";
-import { dueBehaviorJobs } from "@/repositories/behavior-intelligence.repository";
+import { dueBehaviorJobs } from "@/repositories/behavior-intelligence-scheduler.repository";
 import { executeBehaviorJob, prepareScheduledBehaviorDays } from "@/services/behavior-intelligence.service";
 import { authenticatePlatformScheduler } from "@/services/platform/scheduler-auth";
 export async function POST(request: Request) {

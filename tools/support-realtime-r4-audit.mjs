@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs/promises";
 
 const checks = [];
@@ -20,7 +21,7 @@ const [pkgRaw, migration, route, service, repository, hook, workspace, overview,
 ]);
 const pkg = JSON.parse(pkgRaw);
 
-check("R4 release version is cumulative", ["0.63.3-r4-support-realtime", "0.63.3-r5-remote-support-state-machine", "0.63.3-r6-remote-rbac-step-up", "0.63.3-r8-dashboard-architecture-cleanup", "0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("R4 release version is cumulative", isCurrentProductRelease(pkg.version));
 check("R4 migration creates a durable replay table", migration.includes("create table if not exists support_realtime_events"));
 check("Realtime replay table is FORCE-RLS scoped", migration.includes("alter table support_realtime_events force row level security") && migration.includes("insideer_scope_matches"));
 check("Realtime payload stores identifiers rather than support message bodies", migration.includes("ticket_id text") && migration.includes("message_id text") && !migration.includes("body text"));

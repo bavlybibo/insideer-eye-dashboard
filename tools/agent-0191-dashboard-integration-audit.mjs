@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -5,21 +6,6 @@ import process from "node:process";
 const root = process.cwd();
 const failures = [];
 let checks = 0;
-const expectedVersions = new Set([
-  "0.63.2-agent-0191-dashboard-integration",
-  "0.63.3-r1-session-freshness",
-  "0.63.3-r2-multitenant-auth",
-  "0.63.3-r3-support-query-refactor",
-  "0.63.3-r4-support-realtime",
-  "0.63.3-r5-remote-support-state-machine",
-  "0.63.3-r6-remote-rbac-step-up",
-  "0.63.3-r8-dashboard-architecture-cleanup",
-  "0.63.3-r10-reproducible-builds",
-  "0.63.3-r11-persistence-normalization",
-  "0.63.3-r12-production-runtime-closure",
-  "0.63.3-r13.1-shell-navigation",
-  "0.63.3-r13.5-product-language-states",
-]);
 const expectedAgent = "0.20.0-beta.5";
 const expectedDocumentedAgent = "0.20.0-beta.5";
 
@@ -74,7 +60,7 @@ const readme = await read("README.md");
 const agentDocs = await read("docs/AGENT-CONTROL-PLANE-INTEGRATION.md");
 const checkLive = await read("CHECK-LIVE.ps1");
 
-check("release version is 0.63.2 Agent 0.19.1 integration", expectedVersions.has(packageJson.version));
+check("release version is 0.63.2 Agent 0.19.1 integration", isCurrentProductRelease(packageJson.version));
 check(
   "Docker image version matches release",
   dockerfile.includes(`org.opencontainers.image.version="${packageJson.version}"`),

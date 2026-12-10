@@ -1,4 +1,6 @@
 @import "tailwindcss";
 @import "../styles/design-system.css";
+@import "../styles/analyst-workspace.css";
+@import "../styles/operations.css";
 
 @custom-variant dark (&:is(.dark *));

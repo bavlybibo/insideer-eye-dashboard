@@ -2,13 +2,15 @@
 
 # INSIDEER EYE · Dashboard & Backend
 
-The authenticated control plane and operator interface for the Windows Agent: scoped endpoint telemetry, policy, signed commands, durable outcomes and independent audit evidence backed by PostgreSQL.
+The authenticated control plane and operator interface for Windows and Linux endpoints: scoped endpoint telemetry, policy, signed commands, durable outcomes and independent audit evidence backed by PostgreSQL.
 
 **[Private Development Preview](https://github.com/bavlybibo/insideer-eye-dashboard/releases/tag/windows-dev-preview-20261201.2) · source deployment · same-host Backend acceptance verified; Windows service acceptance pending**
 
 [Downloads](#downloads) · [Setup](#installation) · [Architecture](#architecture) · [Database](#database-and-authority) · [Capabilities](#capability-maturity) · [Windows Agent](https://github.com/bavlybibo/insideer-eye-agent)
 
-| Identity | Exact release scope |
+**Current engineering source: `0.63.3-r13.7-operations-preview`** — commercial analyst workflows and opt-in end-of-day Behavior Intelligence. [Current implementation and operating model](docs/development-preview/BEHAVIOR_INTELLIGENCE.md) · [Install, configure, start and stop](docs/DEPLOYMENT.md). This source is under review in [PR #7](https://github.com/bavlybibo/insideer-eye-dashboard/pull/7); it is not the immutable Windows download below. Simultaneous native Windows/Linux operation remains unverified.
+
+| Identity | Exact published release scope |
 |---|---|
 | Dashboard / Backend |0.63.3-r13.5-product-language-states |
 | Coordinated release |windows-dev-preview-20261201.2 |

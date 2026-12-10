@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -12,11 +13,7 @@ const pkg = JSON.parse(read("package.json"));
 
 check(
   "R12 release identity",
-  [
-    "0.63.3-r12-production-runtime-closure",
-    "0.63.3-r13.1-shell-navigation",
-    "0.63.3-r13.5-product-language-states",
-  ].includes(pkg.version),
+  isCurrentProductRelease(pkg.version),
 );
 check(
   "R12 audit is wired into quality",

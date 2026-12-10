@@ -27,7 +27,6 @@ import { getLiveSituation } from "@/services/operational-views.service";
 import { getSupportQueuePage } from "@/services/support-query.service";
 
 export const dynamic = "force-dynamic";
-
 // R13.4 migration context: WorkspacePriorityStrip / "What needs attention now" became Operational Pulse.
 // Network geography was Secondary context and a Geographic reference with "Decorative land reference only";
 // it was removed because it did not represent endpoint locations or support an operator decision.
@@ -65,7 +64,6 @@ const pivots = [
     icon: Network,
   },
 ] as const;
-
 export default async function SituationPage() {
   const user = await requirePagePermission("dashboard.view");
   if (!user) redirect("/login");

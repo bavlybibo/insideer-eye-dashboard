@@ -18,6 +18,8 @@
     "start": "next start",
     "start:live": "next start -H 0.0.0.0 -p 3000",
     "typecheck": "tsc --noEmit --incremental false",
+    "release:check": "node deployment/release-contract.mjs --check",
+    "release:sync": "node deployment/release-contract.mjs --sync",
     "runtime:check": "node scripts/check-runtime.mjs",
     "config:check": "node scripts/check-production-config.mjs",
     "config:check:production": "node scripts/check-production-config.mjs --production",

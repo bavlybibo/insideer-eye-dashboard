@@ -111,7 +111,7 @@ export async function apiRequest<T>(
       headers.set("x-api-version", options.apiVersion ?? API_VERSION);
       headers.set("x-correlation-id", options.correlationId ?? crypto.randomUUID());
       const environmentId = getEnvironmentContext();
-      if (environmentId) headers.set("x-environment-id", environmentId);
+      if (environmentId && !headers.has("x-environment-id")) headers.set("x-environment-id", environmentId);
       if (options.idempotencyKey) headers.set("idempotency-key", options.idempotencyKey);
 
       const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {

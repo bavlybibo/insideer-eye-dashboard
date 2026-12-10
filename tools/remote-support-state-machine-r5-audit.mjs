@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -13,7 +14,7 @@ const provider = read("src/services/attended-support-provider.service.ts");
 const machine = read("src/services/remote-support-state-machine.ts");
 const migration = read("database/migrations/028_remote_support_state_machine.sql");
 
-check("R5 cumulative release version is current", ["0.63.3-r5-remote-support-state-machine", "0.63.3-r6-remote-rbac-step-up", "0.63.3-r8-dashboard-architecture-cleanup", "0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(version));
+check("R5 cumulative release version is current", isCurrentProductRelease(version));
 check("R5 retains all previous closure migrations", ["024_auth_session_freshness.sql", "025_multitenant_auth_registration_rls.sql", "026_support_query_pagination.sql", "027_support_realtime_event_stream.sql"].every((name) => fs.existsSync(path.join(root, "database/migrations", name))));
 check("Remote-support transition rules are centralized", machine.includes("applyOperatorRemoteTransition") && machine.includes("applyEmployeeRemoteTransition"));
 check("State machine declares terminal and contended state sets", machine.includes("remoteSupportContendedStates") && machine.includes("remoteSupportTerminalStates"));

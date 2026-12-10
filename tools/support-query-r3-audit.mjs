@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -8,7 +9,7 @@ const has = (rel, ...needles) => { const text = read(rel); return needles.every(
 const check = (name, value) => checks.push({ name, ok: Boolean(value) });
 const version = JSON.parse(read("package.json")).version;
 
-check("R3 cumulative release version is current", ["0.63.3-r3-support-query-refactor", "0.63.3-r4-support-realtime", "0.63.3-r5-remote-support-state-machine", "0.63.3-r6-remote-rbac-step-up", "0.63.3-r8-dashboard-architecture-cleanup", "0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(version));
+check("R3 cumulative release version is current", isCurrentProductRelease(version));
 check("Support queue uses dedicated read service", has("src/services/support-query.service.ts", "getSupportQueuePage", "getSupportTicketDetail", "withRlsScope"));
 check("Legacy whole-workspace query was removed", !read("src/services/support.service.ts").includes("getSupportWorkspace") && !read("src/services/support-query.service.ts").includes("limit 5000"));
 check("Queue uses bounded server page sizes", has("src/persistence/support/row-mappers.ts", "DEFAULT_QUEUE_LIMIT = 50", "MAX_QUEUE_LIMIT = 100") && has("src/services/support-query.shared.ts", "@/persistence/support/row-mappers"));

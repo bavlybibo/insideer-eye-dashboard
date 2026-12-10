@@ -1,0 +1,78 @@
+/* Commercial operations workspace: one density preference, readable hierarchy and restrained surfaces. */
+.security-reality-shell {
+  --font-metadata: .8125rem;
+  --font-secondary: .875rem;
+  --page-max: 120rem;
+  --operation-row-pad: .875rem;
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+.security-reality-shell.density-compact { --font-metadata: .75rem; --operation-row-pad: .625rem; }
+.security-reality-shell.density-dense { --font-metadata: .75rem; --operation-row-pad: .4rem; }
+.security-reality-shell .analyst-page { max-width: var(--page-max); padding-block: 1.5rem 3rem; }
+.security-reality-shell .analyst-page h1 { font-size: clamp(1.75rem, 1.5rem + .45vw, 2.25rem); line-height: 1.16; letter-spacing: -.025em; font-weight: 600; }
+.security-reality-shell .analyst-page h2 { letter-spacing: -.015em; }
+.security-reality-shell .analyst-page p { text-wrap: pretty; }
+.security-reality-shell.density-comfortable .analyst-page .text-xs { font-size: .8125rem; line-height: 1.5; }
+.security-reality-shell .analyst-page .reality-table th { font-size: .8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; padding: .75rem; color: var(--muted-foreground); }
+.security-reality-shell .analyst-page .reality-table td,
+.security-reality-shell .analyst-page .soc-operations-table td,
+.security-reality-shell .analyst-page .identity-directory-table td { padding-block: var(--operation-row-pad); line-height: 1.5; font-size: .875rem; }
+.security-reality-shell.density-dense .analyst-page .reality-table td { font-size: .8125rem; }
+.security-reality-shell .analyst-page .reality-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 4%, var(--card)); }
+.security-reality-shell .analyst-page [aria-pressed="true"] { text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.security-reality-shell .analyst-page :is(a, button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.security-reality-shell .analyst-page :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 2.5rem; font-size: .875rem; }
+.security-reality-shell.density-compact .analyst-page :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 2.25rem; }
+.security-reality-shell .workspace-display-toggle { min-height: 2.25rem; font-size: .8125rem; }
+.security-reality-shell .command-center-header > div:first-child > p:last-child { max-width: 70ch; }
+.security-reality-shell .command-center-eyebrow { text-transform: none; letter-spacing: .025em; font-size: .8125rem; }
+.security-reality-shell .command-center-clock { border: 0; background: transparent; padding: 0; text-align: right; }
+.security-reality-shell .analyst-metric-strip { border-radius: 0; background: transparent; padding-block: 1rem; }
+.security-reality-shell .analyst-disclosure { border-radius: .375rem; }
+.security-reality-shell .behavior-investigation-grid { gap: 1.5rem; }
+.security-reality-shell .behavior-investigation-grid > section { border-radius: .5rem; padding: 1.25rem; }
+.analyst-context-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem; margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--border); font-size: .875rem; }
+.analyst-context-bar > span { color: var(--muted-foreground); overflow-wrap: anywhere; }
+.analyst-context-bar a { color: var(--primary); text-underline-offset: .25em; }
+.analyst-context-bar a:hover { text-decoration: underline; }
+.behavior-operating-summary { margin-block: 1.5rem; padding: 1.25rem 0; border-block: 1px solid var(--border); }
+.behavior-operating-summary header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.behavior-operating-summary header > div { display: flex; align-items: start; gap: .75rem; }
+.behavior-operating-summary svg { height: 1.1rem; width: 1.1rem; flex-shrink: 0; margin-top: .2rem; }
+.behavior-operating-summary header p { font-size: .8125rem; color: var(--muted-foreground); margin: 0; }
+.behavior-operating-summary h2 { font-size: 1.125rem; font-weight: 600; margin-top: .25rem; }
+.behavior-operating-summary a { display: inline-flex; align-items: center; gap: .5rem; color: var(--primary); font-size: .875rem; text-underline-offset: .2em; }
+.behavior-operating-summary a:hover { text-decoration: underline; }
+.behavior-operating-summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-block: 1.25rem; max-width: 64rem; }
+.behavior-operating-summary dt { font-size: .8125rem; color: var(--muted-foreground); }
+.behavior-operating-summary dd { font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .35rem; }
+.behavior-operating-summary > p { font-size: .875rem; color: var(--muted-foreground); margin-top: .75rem; }
+.behavior-operating-summary > small { display: block; font-size: .8125rem; color: var(--muted-foreground); margin-top: .75rem; }
+.behavior-operating-summary li > a { display: flex; gap: 1rem; padding-block: .75rem; border-top: 1px solid var(--border); }
+.behavior-operating-summary li span { margin-inline-start: auto; color: var(--muted-foreground); }
+.behavior-reference-note { border-inline-start: 2px solid var(--warning); padding-inline-start: .75rem; }
+.network-investigation-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; margin-block: 1.25rem; }
+.network-investigation-filters > label { display: grid; gap: .4rem; min-width: 9rem; font-size: .8125rem; color: var(--muted-foreground); }
+.network-investigation-filters > label:first-child { flex: 1 1 20rem; }
+.network-investigation-filters :is(input[type="search"], select) { width: 100%; border: 1px solid var(--border); border-radius: .375rem; background: var(--card); color: var(--foreground); padding: .5rem .75rem; }
+.network-investigation-filters > .network-review-filter { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; }
+.network-investigation-filters > p { flex-basis: 100%; color: var(--muted-foreground); font-size: .8125rem; }
+.network-observation-evidence { min-width: 0; font-size: .8125rem; color: var(--muted-foreground); }
+.network-observation-evidence summary { cursor: pointer; width: fit-content; }
+.network-observation-evidence dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem 1.25rem; padding-top: .75rem; }
+.network-observation-evidence dd { overflow-wrap: anywhere; color: var(--foreground); }
+@media (min-width: 1700px) {
+ .security-reality-shell .command-center-grid { grid-template-columns: minmax(0, 1.3fr) minmax(25rem, .7fr); }
+ .security-reality-shell .command-pivot-rail nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .security-reality-shell .command-evidence-stream { border-bottom: 0; border-inline-end: 1px solid var(--border); }
+}
+@media (max-width: 767px) {
+ .security-reality-shell .command-center-clock { text-align: left; }
+ .behavior-operating-summary dl { grid-template-columns: 1fr; gap: 1rem; }
+ .behavior-operating-summary dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+ .behavior-operating-summary dd { font-size: 1.125rem; }
+ .network-investigation-filters > label { flex: 1 1 10rem; }
+ .behavior-operating-summary li > a { flex-wrap: wrap; }
+ .behavior-operating-summary li span { margin-inline-start: 0; }
+}

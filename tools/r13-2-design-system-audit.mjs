@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -87,13 +88,14 @@ function topLevelQualifiedSelectors(css) {
 
 check(
   "R13.2 release lineage is current",
-  ["0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version),
+  isCurrentProductRelease(pkg.version),
 );
-check("CSS source surface is consolidated to exactly two files", cssFiles.length === 2, cssNames.join(", "));
+check("CSS source surface has one canonical base and two bounded workspace layers", cssFiles.length === 4, cssNames.join(", "));
 check(
-  "Only globals.css and design-system.css remain",
-  JSON.stringify(cssNames) === JSON.stringify(["src/app/globals.css", "src/styles/design-system.css"]),
+  "Only the explicit canonical CSS ownership files remain",
+  JSON.stringify(cssNames) === JSON.stringify(["src/app/globals.css", "src/styles/analyst-workspace.css", "src/styles/design-system.css", "src/styles/operations.css"]),
 );
+check("Workspace CSS layers retain cascade order", globals.indexOf("design-system.css") < globals.indexOf("analyst-workspace.css") && globals.indexOf("analyst-workspace.css") < globals.indexOf("operations.css"));
 check("globals.css imports Tailwind", globals.includes('@import "tailwindcss"'));
 check("globals.css imports the unified design system", globals.includes('@import "../styles/design-system.css"'));
 check("Unified design system has no nested CSS imports", !/@import\s/i.test(design));

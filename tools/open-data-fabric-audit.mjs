@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -35,7 +36,7 @@ const openapi = await read("openapi/insideer-eye-api.yaml");
 const providerHttp = await read("src/services/provider-http.ts");
 const docs = await read("docs/OPEN-DATA-FABRIC.md");
 
-check("0.62 Open Data Fabric contract is retained", ["0.62.0-open-data-fabric-integrations", "0.63.0-enterprise-security-closure", "0.63.1-enterprise-ga-hardening", "0.63.2-agent-0191-dashboard-integration", "0.63.3-r1-session-freshness", "0.63.3-r2-multitenant-auth", "0.63.3-r3-support-query-refactor", "0.63.3-r4-support-realtime", "0.63.3-r5-remote-support-state-machine", "0.63.3-r6-remote-rbac-step-up", "0.63.3-r8-dashboard-architecture-cleanup", "0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("0.62 Open Data Fabric contract is retained", isCurrentProductRelease(pkg.version));
 check("quality chain includes fabric062 audit", pkg.scripts?.["verify:quality"]?.includes("fabric062:audit"));
 check("migration 019 is additive", !/drop\s+(table|column|schema)|truncate\s+/i.test(migration));
 for (const table of ["integration_connectors","integration_events","integration_activity","integration_deliveries","integration_schedule_index"]) check(`migration creates ${table}`, migration.includes(`create table if not exists ${table}`));

@@ -1,0 +1,91 @@
+import { Clock3 } from "lucide-react";
+import type { BehaviorAnalysisView } from "@/types/behavior-intelligence";
+
+export const panel = "rounded-xl border border-border bg-card p-5 sm:p-6";
+export const input =
+  "min-h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary";
+export const action =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
+export const score = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value.toFixed(6) : "Not scored";
+export const label = (value: string) => value.replaceAll("_", " ");
+export function Tag({ value }: { value: string }) {
+  return (
+    <span
+      className={
+        "inline-flex rounded border px-2 py-0.5 text-xs " +
+        (value === "completed" || value === "complete"
+          ? "border-success/30 text-success"
+          : value === "failed" || value === "partial"
+            ? "border-warning/40 text-warning"
+            : "border-border text-muted-foreground")
+      }
+    >
+      {label(value)}
+    </span>
+  );
+}
+export function HistoryChart({ rows }: { rows: BehaviorAnalysisView[] }) {
+  const data = rows
+    .filter(
+      (r) =>
+        r.state === "completed" &&
+        typeof r.record.prediction?.rawScore === "number" &&
+        Number.isFinite(r.record.prediction.rawScore),
+    )
+    .toSorted((a, b) => a.analysis_date.localeCompare(b.analysis_date));
+  if (data.length < 2)
+    return (
+      <p className="behavior-history-note">
+        <Clock3 className="size-4" aria-hidden="true" />
+        History starts after two retained scores for this user. No trend is inferred yet.
+      </p>
+    );
+  const points = data.map((r, i) => [
+    36 + (i * 628) / Math.max(1, data.length - 1),
+    130 - (r.record.prediction?.rawScore ?? 0) * 100,
+  ]);
+  return (
+    <figure className="mt-4">
+      <svg
+        viewBox="0 0 700 170"
+        role="img"
+        aria-label="Actual historical raw model scores, from zero to one. The dashed line is the fixed alert threshold."
+        className="w-full text-primary"
+      >
+        <line x1="36" y1="130" x2="664" y2="130" stroke="currentColor" opacity=".2" />
+        <line
+          x1="36"
+          y1={130 - 0.9703136060237885 * 100}
+          x2="664"
+          y2={130 - 0.9703136060237885 * 100}
+          stroke="currentColor"
+          strokeDasharray="4 4"
+          opacity=".5"
+        />
+        <polyline points={points.map((p) => p.join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="2" />
+        {points.map((p, i) => (
+          <circle key={data[i].id} cx={p[0]} cy={p[1]} r="3" fill="currentColor">
+            <title>{data[i].analysis_date + ": " + score(data[i].record.prediction?.rawScore)}</title>
+          </circle>
+        ))}
+        <text x="8" y="34" fill="currentColor" fontSize="14">
+          1.0
+        </text>
+        <text x="8" y="134" fill="currentColor" fontSize="14">
+          0.0
+        </text>
+        <text x="36" y="155" fill="currentColor" fontSize="14">
+          {data[0].analysis_date}
+        </text>
+        <text x="664" y="155" textAnchor="end" fill="currentColor" fontSize="14">
+          {data.at(-1)?.analysis_date}
+        </text>
+      </svg>
+      <figcaption className="text-xs leading-5 text-muted-foreground">
+        Raw Booster.predict scores for this user. These are not calibrated probabilities. Missing dates remain absent;
+        lines connect retained observations only.
+      </figcaption>
+    </figure>
+  );
+}

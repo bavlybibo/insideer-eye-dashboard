@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -30,7 +31,7 @@ const productLoading = read("src/components/shared/product-workspace-skeleton.ts
 const entityLoading = read("src/components/shared/entity-operations-skeleton.tsx");
 const platformLoading = read("src/components/shared/platform-core-skeleton.tsx");
 
-check("R13.5 package version is current", pkg.version === "0.63.3-r13.5-product-language-states");
+check("R13.5 package version is current", isCurrentProductRelease(pkg.version));
 check("DataState is the canonical state renderer", dataState.includes("export function DataState") && dataState.includes("DataStatePresentation"));
 check("Canonical zero label is explicit", copy.includes('label: "0 observed"'));
 check("Canonical not-collected label is explicit", copy.includes('label: "Not collected"'));

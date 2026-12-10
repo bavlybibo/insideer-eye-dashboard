@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -51,23 +52,7 @@ const envProductionExample = await read(".env.production.example");
 
 check(
   "0.63 package version identifies Enterprise Security Closure",
-  [
-    "0.63.0-enterprise-security-closure",
-    "0.63.1-enterprise-ga-hardening",
-    "0.63.2-agent-0191-dashboard-integration",
-    "0.63.3-r1-session-freshness",
-    "0.63.3-r2-multitenant-auth",
-    "0.63.3-r3-support-query-refactor",
-    "0.63.3-r4-support-realtime",
-    "0.63.3-r5-remote-support-state-machine",
-    "0.63.3-r6-remote-rbac-step-up",
-    "0.63.3-r8-dashboard-architecture-cleanup",
-    "0.63.3-r10-reproducible-builds",
-    "0.63.3-r11-persistence-normalization",
-    "0.63.3-r12-production-runtime-closure",
-    "0.63.3-r13.1-shell-navigation",
-    "0.63.3-r13.5-product-language-states",
-  ].includes(pkg.version),
+  isCurrentProductRelease(pkg.version),
 );
 check("quality chain includes security063 audit", pkg.scripts?.["verify:quality"]?.includes("security063:audit"));
 check("migration 020 is additive", !/drop\s+(table|column|schema)|truncate\s+/i.test(migration));
@@ -456,6 +441,7 @@ check(
   "scheduler client is used only in approved minimal routing domains",
   schedulerUsers.every(([file, text]) =>
     [
+      "behavior-intelligence-scheduler.repository.ts",
       "detection-rule-runner.service.ts",
       "remediation-provider.service.ts",
       "endpoint-privilege.service.ts",

@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -47,27 +48,7 @@ const generator = await read("scripts/generate-openapi.mjs");
 
 check(
   "0.59 Incident Case contract is retained",
-  [
-    "0.59.0-incident-case-evidence-management",
-    "0.60.0-endpoint-remediation-patch-management",
-    "0.61.0-exposure-remediation",
-    "0.62.0-open-data-fabric-integrations",
-    "0.63.0-enterprise-security-closure",
-    "0.63.1-enterprise-ga-hardening",
-    "0.63.2-agent-0191-dashboard-integration",
-    "0.63.3-r1-session-freshness",
-    "0.63.3-r2-multitenant-auth",
-    "0.63.3-r3-support-query-refactor",
-    "0.63.3-r4-support-realtime",
-    "0.63.3-r5-remote-support-state-machine",
-    "0.63.3-r6-remote-rbac-step-up",
-    "0.63.3-r8-dashboard-architecture-cleanup",
-    "0.63.3-r10-reproducible-builds",
-    "0.63.3-r11-persistence-normalization",
-    "0.63.3-r12-production-runtime-closure",
-    "0.63.3-r13.1-shell-navigation",
-    "0.63.3-r13.5-product-language-states",
-  ].includes(pkg.version),
+  isCurrentProductRelease(pkg.version),
 );
 check(
   "quality chain includes 0.59 incident-case audit",

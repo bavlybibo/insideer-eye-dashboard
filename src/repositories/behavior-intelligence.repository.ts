@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { getPostgresClient, getPostgresSchedulerClient } from "@/repositories/postgres-insider-risk/client";
+import { getPostgresClient } from "@/repositories/postgres-insider-risk/client";
 import { withRlsScope } from "@/repositories/postgres-insider-risk/rls";
 import type { BehaviorScope, DailyBehaviorRow } from "@/lib/behavior-intelligence/features";
 import type { ActorBinding, BehaviorSourceEvent, DayCoverage } from "@/lib/behavior-intelligence/telemetry";
@@ -149,19 +149,6 @@ export async function finishBehaviorAnalysis(
     await tx`update behavior_schedule_index set done=true where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId}
     and environment_id=${scope.environmentId} and job_id=${id}`;
   });
-}
-export async function dueBehaviorJobs() {
-  const rows =
-    await getPostgresSchedulerClient()`select tenant_id,organization_id,environment_id,job_id from behavior_schedule_index
-  where not done and available_at<=clock_timestamp() order by available_at limit 1`;
-  return rows.map((r) => ({
-    scope: {
-      tenantId: String(r.tenant_id),
-      organizationId: String(r.organization_id),
-      environmentId: String(r.environment_id),
-    },
-    id: String(r.job_id),
-  }));
 }
 export async function appendBehaviorReview(
   scope: BehaviorScope,

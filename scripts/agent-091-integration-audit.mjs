@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,7 +59,7 @@ const exposure = await text("src/services/agent-exposure.service.ts");
 const hunting = await text("src/services/agent-hunting.service.ts");
 const docker = await text("docker-compose.yml");
 
-check("Dashboard release retains Agent 0.9.1 contract compatibility", ["0.48.0-agent-091-integration", "0.48.1-p0-runtime-gate", "0.49.0-soc-operations", "0.50.0-ga-readiness", "0.51.0-soc-ux-consolidation", "0.52.0-entity-exposure-graph", "0.55.0-enterprise-iam-platform", "0.56.0-unified-endpoint-identity-support", "0.56.1-product-closure-cleanup", "0.58.0-detection-engineering-hunt-to-rule", "0.59.0-incident-case-evidence-management", "0.60.0-endpoint-remediation-patch-management", "0.61.0-exposure-remediation", "0.62.0-open-data-fabric-integrations", "0.63.0-enterprise-security-closure", "0.63.1-enterprise-ga-hardening", "0.63.2-agent-0191-dashboard-integration", "0.63.3-r1-session-freshness", "0.63.3-r2-multitenant-auth", "0.63.3-r3-support-query-refactor", "0.63.3-r4-support-realtime", "0.63.3-r5-remote-support-state-machine", "0.63.3-r6-remote-rbac-step-up", "0.63.3-a2-agent020-compatibility", "0.63.3-r8-dashboard-architecture-cleanup", "0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(packageJson.version));
+check("Dashboard release retains Agent 0.9.1 contract compatibility", isCurrentProductRelease(packageJson.version));
 check("Legacy 0.9.1 compatibility no longer requires bundled Agent source", !(await exists("native-agent/Cargo.toml")) && !(await exists("native-agent")));
 for (const capability of expectedCapabilities) check(`capability ${capability}`, capabilities.includes(`"${capability}"`));
 for (const command of expectedCommands) {

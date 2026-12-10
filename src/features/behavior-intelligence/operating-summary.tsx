@@ -5,6 +5,7 @@ import { ArrowRight, BrainCircuit } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useControlPlaneContext } from "@/components/providers/control-plane-context-provider";
 import type { BehaviorWorkspaceView } from "@/types/behavior-intelligence";
+import { readBehaviorWorkspace } from "@/services/behavior-intelligence.client";
 import { analysisHref, summarizeBehaviorReview } from "./presentation";
 
 export function BehaviorOperatingSummary() {
@@ -16,16 +17,9 @@ export function BehaviorOperatingSummary() {
   useEffect(() => {
     const controller = new AbortController();
     setErrorEnv("");
-    fetch("/api/behavior-intelligence", {
-      credentials: "same-origin",
-      headers: { "x-environment-id": environment.id },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("read_failed");
-        const result = await response.json();
-        if (!result.data || result.error) throw new Error("read_failed");
-        if (!controller.signal.aborted) setResource({ env: environment.id, data: result.data });
+    readBehaviorWorkspace(environment.id, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setResource({ env: environment.id, data });
       })
       .catch(() => {
         if (!controller.signal.aborted) setErrorEnv(environment.id);

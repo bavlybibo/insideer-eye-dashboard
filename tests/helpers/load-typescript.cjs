@@ -4,6 +4,7 @@ const fs = require("node:fs"),
   ts = require("typescript");
 module.exports = function loadTypescript(file, mocks = {}, cache = new Map()) {
   file = path.resolve(file);
+  if (file.endsWith(".json")) return JSON.parse(fs.readFileSync(file, "utf8"));
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} };
   cache.set(file, module);

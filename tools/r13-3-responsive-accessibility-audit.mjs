@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -35,7 +36,7 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 check(
   "R13.3 release lineage is current",
-  ["0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version),
+  isCurrentProductRelease(pkg.version),
 );
 check(
   "Exactly one native table primitive remains",

@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,30 +30,7 @@ function has(path, ...needles) {
 const pkg = JSON.parse(text("package.json"));
 check(
   "0.56 package version identifies unified endpoint identity/support",
-  [
-    "0.56.0-unified-endpoint-identity-support",
-    "0.56.1-product-closure-cleanup",
-    "0.58.0-detection-engineering-hunt-to-rule",
-    "0.59.0-incident-case-evidence-management",
-    "0.60.0-endpoint-remediation-patch-management",
-    "0.61.0-exposure-remediation",
-    "0.62.0-open-data-fabric-integrations",
-    "0.63.0-enterprise-security-closure",
-    "0.63.1-enterprise-ga-hardening",
-    "0.63.2-agent-0191-dashboard-integration",
-    "0.63.3-r1-session-freshness",
-    "0.63.3-r2-multitenant-auth",
-    "0.63.3-r3-support-query-refactor",
-    "0.63.3-r4-support-realtime",
-    "0.63.3-r5-remote-support-state-machine",
-    "0.63.3-r6-remote-rbac-step-up",
-    "0.63.3-r8-dashboard-architecture-cleanup",
-    "0.63.3-r10-reproducible-builds",
-    "0.63.3-r11-persistence-normalization",
-    "0.63.3-r12-production-runtime-closure",
-    "0.63.3-r13.1-shell-navigation",
-    "0.63.3-r13.5-product-language-states",
-  ].includes(String(pkg.version)),
+  isCurrentProductRelease(String(pkg.version)),
 );
 check(
   "integration review history is retained without root release clutter",
