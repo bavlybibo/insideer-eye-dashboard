@@ -21,7 +21,7 @@ export type BehaviorContextV1 = {
   truthClass: BehaviorTruthClass;
   temporalClass: "CURRENT" | "HISTORY";
   operation: string;
-  operationSemantics: "EXACT_TRANSFER" | "CORRELATED_TRANSFER" | "MOVE_RENAME" | "OBSERVED_WRITE" | "UNKNOWN";
+  operationSemantics: "EXACT_TRANSFER" | "CORRELATED_TRANSFER" | "MOVE_RENAME" | "OBSERVED_WRITE" | "AUDITED_ACCESS_USED" | "UNKNOWN";
   pathExposure: "RAW_AUTHORIZED_PATH" | "REDACTED_PATH" | "HASHED_PATH" | "CLASSIFICATION_ONLY";
   sourcePathHash?: string;
   destinationPathHash?: string;

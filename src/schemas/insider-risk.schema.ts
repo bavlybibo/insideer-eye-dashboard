@@ -117,7 +117,7 @@ const behaviorContextV1Schema = z
     ]),
     temporalClass: z.enum(["CURRENT", "HISTORY"]),
     operation: z.string().min(1).max(120),
-    operationSemantics: z.enum(["EXACT_TRANSFER", "CORRELATED_TRANSFER", "MOVE_RENAME", "OBSERVED_WRITE", "UNKNOWN"]),
+    operationSemantics: z.enum(["EXACT_TRANSFER", "CORRELATED_TRANSFER", "MOVE_RENAME", "OBSERVED_WRITE", "AUDITED_ACCESS_USED", "UNKNOWN"]),
     pathExposure: z.enum(["RAW_AUTHORIZED_PATH", "REDACTED_PATH", "HASHED_PATH", "CLASSIFICATION_ONLY"]),
     sourcePathHash: z.string().max(256).optional(),
     destinationPathHash: z.string().max(256).optional(),

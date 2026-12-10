@@ -60,3 +60,8 @@ Pure feature, actor/coverage, platform-control and worker-transport tests use cl
 Controlled frozen-model predictions and identical-vector reproducibility passed; fresh48-migration role/grant/catalog/RLS checks passed. The later authenticated desktop/mobile UI inspection and independent read-only SQL witnesses verified the unchanged retained outcomes and scope denial without rerunning inference. Pending: broader queue concurrency tests; authorized real telemetry aggregation; append-only analyst-review mutation acceptance; simultaneous dedicated Windows/Linux identities against the same Backend; failure/reconnection and independent cleanup. Hosted CI and development CLI integration do not qualify Windows Service installation or independent clean-machine deployment.
 
 See [architecture](ARCHITECTURE.md), [operations](../OPERATIONS_RUNBOOK.md), [security](../../SECURITY.md) and [the existing published acceptance evidence](PUBLISHED_ACCEPTANCE.md).
+
+
+### Windows access evidence and model compatibility
+
+The beta.6 Windows candidate can report opt-in audited write access (`file_write_access`, `AUDITED_ACCESS_USED`) alongside watcher observations. These are separate investigation facts, not extra CERT file-operation rows. Correlated transfers cannot establish completed operations; device presence cannot establish a human actor. The normalization adapter excludes these overlapping/unsupported observations from model counts and retains omission reasons. Known system/service principals are excluded even if a directory binding was supplied. Native file watching with foreground-only context remains unattributed. The frozen model, schema order, rolling features and threshold are unchanged; incomplete daily coverage remains unavailable rather than zero.

@@ -48,6 +48,7 @@ export const telemetryEventTypes = [
   "usb_removed",
   "file_created",
   "file_modified",
+  "file_write_access",
   "file_copied",
   "file_moved",
   "file_deleted",

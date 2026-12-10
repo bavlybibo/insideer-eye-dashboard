@@ -79,7 +79,7 @@ export function Field({ label, value, mono = false }: { label: string; value: Re
 
 export function eventCategory(event: NormalizedTelemetryEvent): Exclude<ActivityFilter, "all"> {
   if (["process_start", "process_stop", "application_usage"].includes(event.eventType)) return "process";
-  if (["file_created", "file_copied", "file_moved", "file_deleted", "file_uploaded", "bulk_directory_copy", "usb_connected", "usb_removed", "removable_storage_connected", "removable_storage_removed", "sensitive_data_guard_activity"].includes(event.eventType)) return "data";
+  if (["file_created", "file_modified", "file_write_access", "file_copied", "file_moved", "file_deleted", "file_uploaded", "bulk_directory_copy", "usb_connected", "usb_removed", "removable_storage_connected", "removable_storage_removed", "sensitive_data_guard_activity"].includes(event.eventType)) return "data";
   if (["network_connection", "network_listener", "dns_request", "cloud_application_access", "ai_application_access"].includes(event.eventType)) return "network";
   if (["foreground_application_changed", "clipboard_activity"].includes(event.eventType) || event.eventType.startsWith("session_")) return "context";
   if (event.eventType === "registry_persistence_change") return "registry";
@@ -87,6 +87,7 @@ export function eventCategory(event: NormalizedTelemetryEvent): Exclude<Activity
 }
 
 export function eventSummary(event: NormalizedTelemetryEvent) {
+  if (event.eventType === "file_write_access") return "Windows audit evidence of write-access use within configured paths. Completed file operations are separate evidence.";
   if (event.process?.name) return `${event.process.name}${event.process.parentName ? ` from ${event.process.parentName}` : ""}`;
   if (event.destination?.domain) return event.destination.domain;
   if (event.destination?.ip) return event.destination.ip;

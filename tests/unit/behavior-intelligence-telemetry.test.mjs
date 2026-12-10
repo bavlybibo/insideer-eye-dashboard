@@ -102,3 +102,25 @@ test("foreground context and inotify observer identities cannot establish file a
  for(const metadata of [{processAttribution:"foreground_context_only"},{sourceProcessResolved:false}])
   assert.notEqual(normalizeBehaviorEvent(scope,{...event,eventType:"file_modified",metadata},bindings).status,"mapped");
 });
+
+
+test("overlapping audit access and correlated transfers cannot inflate frozen-model file counts", () => {
+  const actor = "windows-sid-sha256:" + "a".repeat(64);
+  const verified = [{ ...bindings[0], localActor: actor }];
+  const native = { ...event, userId: actor, eventType: "file_write_access", truthState: "partial", metadata: {
+    actorAttribution: "native_audit_subject_sid", actorKind: "security_principal", auditEventId: 4663, observationMode: "native_audit_record",
+  } };
+  const watcher = { ...native, eventId: "watcher", eventType: "file_modified", metadata: { processAttribution: "foreground_context_only" } };
+  const transfer = { ...native, eventId: "transfer", eventType: "file_copied", metadata: {}, behavior: { truthClass: "CORRELATED", operationSemantics: "CORRELATED_TRANSFER" } };
+  for (const observed of [native, watcher, transfer]) assert.equal(normalizeBehaviorEvent(scope, observed, verified).status, "excluded");
+  const result = aggregateBehaviorDay(scope, "directory-user", "2026-12-05", "Etc/UTC", "2026-12-06T00:01:00Z", [native, watcher, transfer], verified, []);
+  assert.equal(result.observedCounts.file_events, 0);
+  assert.equal(result.row.counts.file_events, null);
+  assert.equal(result.row.coverage.file_events, "missing");
+});
+test("system/service identities and unattributed physical presence never become employee activity", () => {
+  for (const actorKind of ["system", "service"]) {
+    assert.equal(normalizeBehaviorEvent(scope, { ...event, metadata: { actorKind } }, bindings).reason, "non_user_security_principal");
+  }
+  assert.equal(normalizeBehaviorEvent(scope, { ...event, eventType: "usb_connected", metadata: { observationMode: "presence_reconciliation" } }, bindings).status, "excluded");
+});

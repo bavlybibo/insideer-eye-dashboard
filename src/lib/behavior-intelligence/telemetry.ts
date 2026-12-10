@@ -22,6 +22,7 @@ export type BehaviorSourceEvent = BehaviorScope & {
   truthState: string;
   metadata: Record<string, unknown>;
   simulatedScenarioId?: string;
+  behavior?: { truthClass?: string; operationSemantics?: string };
 };
 export type ActorBinding = BehaviorScope & { deviceId: string; localActor: string; userId: string; verified: boolean };
 export type DayCoverage = BehaviorScope & {
@@ -44,10 +45,20 @@ export function normalizeBehaviorEvent(
   if (!scoped(scope, event)) throw new Error("BEHAVIOR_EVENT_SCOPE_MISMATCH");
   if (!["provider_observed", "partial"].includes(event.truthState) || event.simulatedScenarioId)
     return { status: "excluded", reason: "not_genuine_native_observation" } as const;
+  // Audit access, provider correlations and device-presence reconciliation do not
+  // establish CERT-equivalent user operations. Keep them as investigation evidence.
+  if (event.eventType === "file_write_access" || event.behavior?.operationSemantics === "AUDITED_ACCESS_USED")
+    return { status: "excluded", reason: "audited_access_is_not_completed_file_operation" } as const;
+  if (event.behavior?.truthClass === "CORRELATED" || event.behavior?.operationSemantics === "CORRELATED_TRANSFER" ||
+      event.metadata.observationMode === "presence_reconciliation")
+    return { status: "excluded", reason: "correlation_or_presence_is_not_user_operation" } as const;
   const category = behaviorEventMapping[event.eventType];
   if (!category) return { status: "excluded", reason: "unmapped_event_type" } as const;
   if (!event.deviceId || !event.userId || !event.eventId)
     return { status: "unresolved", reason: "actual_actor_identity_missing" } as const;
+  // A system/service principal is not an employee, even if a directory binding was supplied.
+  if (["system", "service"].includes(String(event.metadata.actorKind)))
+    return { status: "excluded", reason: "non_user_security_principal" } as const;
   const binding = bindings.find(
     (b) => b.verified && scoped(scope, b) && b.deviceId === event.deviceId && b.localActor === event.userId,
   );
