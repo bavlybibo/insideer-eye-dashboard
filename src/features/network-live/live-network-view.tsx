@@ -149,7 +149,7 @@ export function LiveNetworkView({
       sensor.hostname,
       <StatusLabel
         key={sensor.id}
-        tone={sensor.state === "active" ? "success" : sensor.state === "error" ? "danger" : "warning"}
+        tone={!sensor.supported ? "neutral" : sensor.state === "active" ? "success" : sensor.state === "error" ? "danger" : "warning"}
       >
         {sensor.state}
       </StatusLabel>,

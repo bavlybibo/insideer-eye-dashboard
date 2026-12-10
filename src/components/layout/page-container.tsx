@@ -6,7 +6,7 @@ export function PageContainer({ children, className }: { children: ReactNode; cl
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[var(--page-max)] px-[var(--page-gutter)] py-6 sm:py-7 xl:py-8",
+        "analyst-page mx-auto min-w-0 w-full max-w-[var(--page-max)] px-[var(--page-gutter)] py-5 sm:py-6",
         className,
       )}
     >

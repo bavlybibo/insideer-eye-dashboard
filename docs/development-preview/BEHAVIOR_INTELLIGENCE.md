@@ -1,6 +1,6 @@
 # Behavior Intelligence engineering preview
 
-This opt-in workspace extends the existing shared Windows/Linux Backend and PostgreSQL database. It is source implementation pending native database, model-inference and concurrent endpoint acceptance. Existing immutable Windows and Linux releases remain unchanged. Backend source version: **0.63.3-r13.6-behavior-intelligence-preview**.
+This opt-in workspace extends the existing shared Windows/Linux Backend and PostgreSQL database. The controlled PostgreSQL/Backend/scheduler/model runtime passed its documented core checkpoints on10December2026; screenshot automation failed afterward and the full window remains FAIL. Concurrent endpoint acceptance remains pending. See [the dated academic demonstration](ACADEMIC_DEMO.md). Existing immutable Windows and Linux releases remain unchanged. Backend source version: **0.63.3-r13.7-academic-preview**.
 
 ## What is implemented
 
@@ -54,6 +54,6 @@ The fixed Python worker receives only the 17-feature vector and digests; databas
 
 Pure feature, actor/coverage, platform-control and worker-transport tests use clearly synthetic fixtures; they establish contracts, not actual model or native endpoint performance. The supplied historical run reports validation ROC-AUC 0.9961289279186064, average precision 0.556408536386563, precision 0.43646408839779005 and recall 0.3910891089108911. ROC-AUC is not detection accuracy. No final held-out test evaluation was supplied. No retraining, held-out evaluation or production generalization claim is made.
 
-Pending acceptance: real frozen-model loading/prediction and deterministic evaluation; migration/grant/RLS and queue transaction tests; authorized real telemetry aggregation; authenticated UI/analyst review; simultaneous dedicated Windows/Linux identities against the same Backend; failure/reconnection and independent cleanup. Hosted CI and development CLI integration do not qualify Windows Service installation or independent clean-machine deployment.
+Controlled frozen-model predictions and identical-vector reproducibility passed; fresh48-migration role/grant/catalog/RLS checks passed. Pending: independent final SQL witness and broader queue concurrency tests; authorized real telemetry aggregation; authenticated UI/analyst review; simultaneous dedicated Windows/Linux identities against the same Backend; failure/reconnection and independent cleanup. Hosted CI and development CLI integration do not qualify Windows Service installation or independent clean-machine deployment.
 
 See [architecture](ARCHITECTURE.md), [operations](../OPERATIONS_RUNBOOK.md), [security](../../SECURITY.md) and [the existing published acceptance evidence](PUBLISHED_ACCEPTANCE.md).

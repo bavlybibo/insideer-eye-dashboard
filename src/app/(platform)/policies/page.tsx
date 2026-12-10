@@ -41,8 +41,8 @@ export default async function PoliciesPage() {
         <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusLabel tone={failed ? "danger" : pending ? "warning" : "success"}>
-                {failed ? "Delivery failures" : pending ? "Delivery pending" : "Fleet acknowledged"}
+              <StatusLabel tone={!assigned ? "neutral" : failed ? "danger" : pending ? "warning" : "success"}>
+                {!assigned ? "No assignments" : failed ? "Delivery failures" : pending ? "Delivery pending" : "Fleet acknowledged"}
               </StatusLabel>
               <span className="text-xs text-muted-foreground">
                 Observed {new Date(data.generatedAt).toLocaleString()}
@@ -58,10 +58,10 @@ export default async function PoliciesPage() {
             </p>
           </div>
 
-          <div className="min-w-[300px] rounded-xl border border-border/65 bg-background/30 p-4">
+          <div className="w-full min-w-0 xl:w-80 rounded-xl border border-border/65 bg-background/30 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Acknowledgement coverage</span>
-              <strong className="text-2xl">{coverage}%</strong>
+              <strong className="text-2xl">{assigned ? `${coverage}%` : "—"}</strong>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
               <span
@@ -84,7 +84,7 @@ export default async function PoliciesPage() {
             const policyCoverage = policy.assignedDevices
               ? Math.round((policy.acknowledged / policy.assignedDevices) * 100)
               : 0;
-            const state = policy.failed ? "danger" : policy.pending ? "warning" : "success";
+            const state = !policy.assignedDevices ? "neutral" : policy.failed ? "danger" : policy.pending ? "warning" : "success";
 
             return (
               <article className="rounded-2xl border border-border/70 bg-card/58 p-4 sm:p-5" key={`${policy.id}-${policy.version}`}>
@@ -93,7 +93,7 @@ export default async function PoliciesPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <ShieldCheck className="size-4 text-primary" />
                       <h2 className="text-sm font-semibold">{policy.id}</h2>
-                      <StatusLabel tone={state}>{policy.failed ? "Review" : policy.pending ? "Delivering" : "Acknowledged"}</StatusLabel>
+                      <StatusLabel tone={state}>{!policy.assignedDevices ? "Unassigned" : policy.failed ? "Review" : policy.pending ? "Delivering" : "Acknowledged"}</StatusLabel>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
                       Version {policy.version} · Last observed {new Date(policy.lastObservedAt).toLocaleString()}
@@ -106,7 +106,7 @@ export default async function PoliciesPage() {
                   <div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">Fleet delivery</span>
-                      <strong>{policyCoverage}%</strong>
+                      <strong>{policy.assignedDevices ? `${policyCoverage}%` : "—"}</strong>
                     </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
                       <span className="block h-full rounded-full bg-primary" style={{ width: `${policyCoverage}%` }} />
@@ -160,8 +160,7 @@ export default async function PoliciesPage() {
             ) : null}
           </section>
 
-          <section className="rounded-2xl border border-border/70 bg-card/58 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Delivery state legend</p>
+          <details className="analyst-disclosure"><summary>Delivery state reference</summary><div>
             <div className="mt-3 space-y-3">
               {legend.map(({ icon: Icon, label, detail, tone }) => (
                 <div className="flex gap-2.5" key={label}>
@@ -170,7 +169,7 @@ export default async function PoliciesPage() {
                 </div>
               ))}
             </div>
-          </section>
+          </div></details>
         </aside>
       </div>
 

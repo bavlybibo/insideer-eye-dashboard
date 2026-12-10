@@ -129,13 +129,13 @@ export default async function SituationPage() {
           },
           {
             label: "Evidence quality",
-            value: weakEvidence ? `${weakEvidence} need review` : "Verified set",
-            state: weakEvidence ? "warning" : "verified",
+            value: !data.alerts.alerts.length ? "No evidence" : weakEvidence ? `${weakEvidence} need review` : "Verified set",
+            state: !data.alerts.alerts.length ? "unavailable" : weakEvidence ? "warning" : "verified",
           },
           {
             label: "Provider degradation",
-            value: degradedTruth ? `${degradedTruth} detections` : "None observed",
-            state: degradedTruth ? "warning" : "verified",
+            value: !data.alerts.alerts.length ? "Not observed" : degradedTruth ? `${degradedTruth} detections` : "None observed",
+            state: !data.alerts.alerts.length ? "unavailable" : degradedTruth ? "warning" : "verified",
           },
           {
             label: "Response ready",
@@ -157,14 +157,14 @@ export default async function SituationPage() {
             ? topAlert.title
             : openIncidents
               ? `${openIncidents} investigations remain open`
-              : "No open detection is demanding priority"
+              : !data.agents.length ? "Connect an endpoint to begin" : "No open detection in this view"
         }
         description={
           topAlert
             ? `${topAlert.severity} · ${topAlert.status} · ${topAlert.summary}`
-            : "Continue monitoring current evidence and fleet health."
+            : !data.agents.length ? "No native endpoint is connected in this environment. Review model results separately from live telemetry." : "Review the latest retained evidence and fleet health."
         }
-        tone={topAlert?.severity === "critical" ? "danger" : topAlert || openIncidents ? "warning" : "verified"}
+        tone={topAlert?.severity === "critical" ? "danger" : topAlert || openIncidents || !data.agents.length ? "warning" : "verified"}
         actions={
           <>
             <Link

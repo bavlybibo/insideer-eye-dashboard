@@ -53,13 +53,11 @@ export default async function UsersPage() {
               </span>
             </div>
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-              Identity + endpoint + support plane
+              People & access
             </p>
             <h1 className="mt-1 text-3xl font-semibold tracking-[-0.045em]">Users</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Start from the authoritative person, then pivot into linked endpoints, active applications, network/USB
-              activity, detections and support state. IAM fields are never overwritten by endpoint attribution; unlinked
-              endpoint identities remain explicitly marked.
+              Find a person, review linked endpoints, and follow activity or support evidence. Unlinked endpoint identities stay explicitly marked.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-px border-t border-border/60 bg-border/50 sm:grid-cols-4 xl:border-l xl:border-t-0 xl:grid-cols-2">
@@ -125,7 +123,7 @@ export default async function UsersPage() {
                 </Link>
               ))}
               {!attention.length ? (
-                <p className="text-xs text-muted-foreground">No user currently needs risk review.</p>
+                <p className="text-xs text-muted-foreground">No review items in the current retained view. This does not establish complete user coverage.</p>
               ) : null}
             </div>
           </section>

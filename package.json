@@ -1,6 +1,6 @@
 {
   "name": "insideer-eye",
-  "version": "0.63.3-r13.6-behavior-intelligence-preview",
+  "version": "0.63.3-r13.7-academic-preview",
   "private": true,
   "type": "module",
   "description": "INSIDEER EYE shared Windows/Linux control plane with opt-in end-of-day Behavior Intelligence engineering preview.",

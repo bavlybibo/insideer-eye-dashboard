@@ -8,7 +8,6 @@ import {
   Clock3,
   Database,
   FileSearch,
-  Layers3,
   ShieldAlert,
   TriangleAlert,
 } from "lucide-react";
@@ -53,8 +52,9 @@ function HistoryChart({ rows }: { rows: BehaviorAnalysisView[] }) {
     .toSorted((a, b) => a.analysis_date.localeCompare(b.analysis_date));
   if (data.length < 2)
     return (
-      <p className="py-10 text-center text-sm text-muted-foreground">
-        At least two verified end-of-day scores are needed for a history chart.
+      <p className="behavior-history-note">
+        <Clock3 className="size-4" aria-hidden="true" />
+        History starts after two retained scores for this user. No trend is inferred yet.
       </p>
     );
   const points = data.map((r, i) => [
@@ -123,6 +123,7 @@ export function BehaviorIntelligenceWorkspace({
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState("");
+  const [query, setQuery] = useState("");
   const [userId, setUserId] = useState("");
   const [date, setDate] = useState(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
   const [note, setNote] = useState("");
@@ -134,7 +135,6 @@ export function BehaviorIntelligenceWorkspace({
     const controller = new AbortController();
     setError("");
     setNotice("");
-    setSelected("");
     fetch("/api/behavior-intelligence", {
       credentials: "same-origin",
       headers: { "x-environment-id": environment.id },
@@ -153,7 +153,10 @@ export function BehaviorIntelligenceWorkspace({
     return () => controller.abort();
   }, [environment.id, revision]);
   const analyses = data?.analyses ?? [];
-  const current = analyses.find((r) => r.id === selected) ?? analyses[0];
+  const visibleAnalyses = analyses.filter((row) =>
+    `${row.user_id} ${row.analysis_date} ${row.state}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const current = visibleAnalyses.find((r) => r.id === selected) ?? visibleAnalyses[0];
   const history = current ? analyses.filter((r) => r.user_id === current.user_id) : [];
   const columns: DataTableColumn<BehaviorAnalysisView>[] = [
     {
@@ -163,6 +166,9 @@ export function BehaviorIntelligenceWorkspace({
       cell: (row) => (
         <div>
           <button
+            type="button"
+            aria-label={`Inspect ${row.user_id} on ${row.analysis_date}`}
+            aria-pressed={row.id === current?.id}
             className="max-w-64 truncate text-left font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             onClick={() => setSelected(row.id)}
           >
@@ -222,252 +228,294 @@ export function BehaviorIntelligenceWorkspace({
       setBusy(false);
     }
   }
+  useEffect(() => {
+    setSelected("");
+    setQuery("");
+  }, [environment.id]);
+  useEffect(() => {
+    setNote("");
+    setDisposition("needs_context");
+  }, [current?.id]);
   const scored = analyses.filter((r) => r.state === "completed");
   const signals = scored.filter((r) => r.record.prediction?.alert === true);
   return (
-    <PageContainer className="space-y-6 pb-14">
-      <header className="border-b border-border pb-6">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <BrainCircuit className="size-4" />
-          <span>SOC / BEHAVIOR INTELLIGENCE</span>
-          <span aria-hidden="true"> / </span>
-          <span>{environment.name}</span>
+    <PageContainer className="behavior-workspace space-y-5 pb-10">
+      <header className="domain-header behavior-header">
+        <div>
+          <p className="analyst-eyebrow">
+            <BrainCircuit className="size-4" />
+            Behavior Intelligence
+          </p>
+          <h1 className="text-page-title">Understand the user-day.</h1>
+          <p className="text-sm text-muted-foreground">
+            Review daily behavior, its baseline, and the evidence behind each score.
+          </p>
         </div>
-        <div className="mt-4 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <div className="max-w-3xl">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Behavior, in context.</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              End-of-day user observations, rolling baselines and the frozen XGBoost model. Every score stays linked to
-              its coverage, identity and source evidence.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Tag
-              value={
-                data
-                  ? data.model.enabled
-                    ? "inference_enabled"
-                    : "inference_not_activated"
-                  : "model_state_unavailable"
-              }
-            />
-            <button
-              type="button"
-              className="min-h-10 rounded-md border border-border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              onClick={() => setRevision((r) => r + 1)}
-            >
-              Refresh evidence
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs text-muted-foreground">{environment.name}</span>
+          <Tag value={data ? (data.model.enabled ? "inference_enabled" : "inference_paused") : "unavailable"} />
+          <button type="button" className="analyst-secondary-button" onClick={() => setRevision((r) => r + 1)}>
+            Refresh evidence
+          </button>
         </div>
       </header>
       {error ? (
-        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
+        <p role="alert" className="analyst-warning">
           {error}
-        </div>
+        </p>
       ) : null}
       {notice ? (
-        <p role="status" className="rounded-lg border border-border p-4 text-sm">
+        <p role="status" className="analyst-notice">
           {notice}
         </p>
       ) : null}
       {!data && !error ? (
-        <p role="status" className="py-12 text-muted-foreground">
-          Loading this environment's retained evidence...
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading scoped evidence…
         </p>
       ) : null}
       {data?.status === "unavailable" ? (
-        <div className={panel}>
-          <h2 className="flex items-center gap-2 font-semibold">
-            <Database className="size-4" />
-            Evidence store unavailable
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {data.reason === "schema_not_initialized"
-              ? "The additive behavior migration has not been applied in this environment. No model score is available."
-              : "The scoped evidence store could not be read. Missing data is not represented as healthy or zero activity."}
+        <div className="analyst-warning">
+          <Database className="size-4" />
+          <strong>Evidence store unavailable.</strong>{" "}
+          {data.reason === "schema_not_initialized"
+            ? "The behavior migration is required."
+            : "The source could not be read."}{" "}
+          Missing data is not zero activity.
+        </div>
+      ) : null}
+      <dl className="analyst-metric-strip">
+        {[
+          ["Retained user-days", analyses.length],
+          ["Scored", scored.length],
+          ["Review signals", signals.length],
+        ].map(([title, value]) => (
+          <div key={title}>
+            <dt>{title}</dt>
+            <dd>{data?.status === "available" ? value : "—"}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>Identity bindings</dt>
+          <dd>{data?.status === "available" ? data.bindings.length : "—"}</dd>
+          <p>Endpoint actor → directory user</p>
+        </div>
+      </dl>
+      {analyses.some((row) => row.record.provenance === "controlled_test_input") ? (
+        <div role="note" className="behavior-controlled-note">
+          <TriangleAlert className="size-4 shrink-0" />
+          <p>
+            <strong>Controlled test inputs.</strong> Actual model outputs on synthetic user-days. These are not native
+            telemetry or validated detections.
           </p>
         </div>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          [
-            "Retained analyses",
-            data?.status === "available" ? String(analyses.length) : "Unavailable",
-            "Latest 100 records in this environment",
-          ],
-          [
-            "Scored user-days",
-            data?.status === "available" ? String(scored.length) : "Unavailable",
-            "Completed model responses only",
-          ],
-          [
-            "Review signals",
-            data?.status === "available" ? String(signals.length) : "Unavailable",
-            "Raw score meets the frozen threshold",
-          ],
-          [
-            "Actor bindings",
-            data?.status === "available" ? String(data.bindings.length) : "Unavailable",
-            "Explicit endpoint-to-directory identity",
-          ],
-        ].map(([title, value, detail]) => (
-          <section key={title} className={panel}>
-            <p className="text-xs text-muted-foreground">{title}</p>
-            <p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">{detail}</p>
-          </section>
-        ))}
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <main className="min-w-0 space-y-6">
-          {analyses.some((row) => row.record.provenance === "controlled_test_input") ? (
-            <div role="note" className="rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm">
-              <strong>Controlled test inputs.</strong> These model results exercise the actual inference engine using
-              explicitly synthetic user-day facts. They are not native endpoint telemetry or validated detections.
-            </div>
-          ) : null}
-          <section className={panel}>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-semibold">Analysis workbench</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  A review signal is a question for an analyst, not a finding of misconduct.
+      <div className="behavior-investigation-grid">
+        <section className={panel + " behavior-queue"} aria-label="Analysis queue">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold">User-day queue</h2>
+            <span className="text-xs text-muted-foreground">{visibleAnalyses.length} shown</span>
+          </div>
+          <label className="mt-4 block">
+            <span className="sr-only">Find analyses</span>
+            <input
+              type="search"
+              className={input}
+              placeholder="Find user, date, or state…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className="mt-3">
+            <DataTable
+              rows={visibleAnalyses}
+              columns={columns}
+              getRowKey={(row) => row.id}
+              getRowLabel={(row) => row.user_id}
+              onRowClick={(row) => setSelected(row.id)}
+              ariaLabel="End-of-day behavior analyses"
+              showFieldbar={false}
+              rowAriaSelected={(row) => row.id === current?.id}
+              emptyState={
+                <p className="py-6 text-sm text-muted-foreground">
+                  {analyses.length
+                    ? "No analyses match this search."
+                    : data?.status === "available"
+                      ? "No user-days retained. Verify actor identity and complete provider coverage before preparing an analysis."
+                      : "Evidence is unavailable."}
+                </p>
+              }
+            />
+          </div>
+        </section>
+        <section className={panel + " behavior-evidence"} aria-label="Selected analysis">
+          {current ? (
+            <>
+              <div className="behavior-selection-heading">
+                <div>
+                  <p className="analyst-eyebrow">Selected user-day</p>
+                  <h2 className="mt-1 break-words text-xl font-semibold">{current.user_id}</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {current.analysis_date} ·{" "}
+                    {current.record.provenance === "controlled_test_input" ? "Controlled input" : "Native telemetry"} ·{" "}
+                    {current.record.features?.historyRows ?? "Unknown"} prior observations
+                  </p>
+                </div>
+                <Tag value={current.state} />
+              </div>
+              <div className="behavior-score-summary">
+                <div>
+                  <span>Raw model score</span>
+                  <strong>{score(current.record.prediction?.rawScore)}</strong>
+                </div>
+                <div>
+                  <span>Fixed threshold</span>
+                  <b>0.9703136060237885</b>
+                </div>
+                <p>
+                  {current.record.prediction ? (
+                    <>
+                      {current.record.prediction.alert ? (
+                        <ShieldAlert className="size-4" />
+                      ) : (
+                        <CheckCircle2 className="size-4" />
+                      )}
+                      {current.record.prediction.alert
+                        ? "Review signal · investigate the evidence"
+                        : "Below threshold · no alert"}
+                    </>
+                  ) : (
+                    "No model decision"
+                  )}
                 </p>
               </div>
-              <Layers3 className="size-4 text-muted-foreground" />
-            </div>
-            <div className="mt-5">
-              <DataTable
-                rows={analyses}
-                columns={columns}
-                getRowKey={(row) => row.id}
-                getRowLabel={(row) => row.user_id}
-                onRowClick={(row) => setSelected(row.id)}
-                ariaLabel="End-of-day behavior analyses"
-                showFieldbar={false}
-                rowAriaSelected={(row) => row.id === current?.id}
-                emptyState={
-                  <p className="p-8 text-center text-sm text-muted-foreground">
-                    {data?.status === "available"
-                      ? "No end-of-day analyses have been retained. Bind actual actors and verify provider coverage before preparing a user-day."
-                      : "Retained evidence is unavailable for this environment."}
-                  </p>
-                }
-              />
-            </div>
-          </section>
-          {current ? (
-            <section className={panel}>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">Selected evidence</p>
-              <h2 className="mt-2 break-all text-xl font-semibold">{current.user_id}</h2>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {current.record.provenance === "controlled_test_input"
-                  ? "Controlled test input / "
-                  : "Native telemetry / "}
-                {current.analysis_date} / {current.record.features?.historyRows ?? "Unavailable"} previous observed rows
-                / {label(current.record.features?.historyStatus ?? "history_unavailable")}
-              </p>
               <HistoryChart rows={history} />
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div className="behavior-counts" role="group" aria-label="Current counts and historical baseline">
                 {["logon_events", "file_events", "device_events"].map((key, i) => (
-                  <div className="rounded-lg border border-border p-4" key={key}>
-                    <p className="text-xs text-muted-foreground">{label(key)}</p>
-                    <div className="mt-2">
-                      <Tag value={current.record.coverage?.[key] ?? "missing"} />
-                    </div>
-                    <p className="mt-3 text-sm">
-                      Observed:{" "}
-                      <strong className="tabular-nums">{current.record.observedCounts?.[key] ?? "Unavailable"}</strong>
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Prior mean {score(current.record.features?.vector?.[i * 5 + 1])} / SD{" "}
-                      {score(current.record.features?.vector?.[i * 5 + 2])}
+                  <div key={key}>
+                    <h3>{label(key)}</h3>
+                    <strong>{current.record.observedCounts?.[key] ?? "Unavailable"}</strong>
+                    <Tag value={current.record.coverage?.[key] ?? "missing"} />
+                    <p>
+                      Mean {score(current.record.features?.vector?.[i * 5 + 1])}
+                      <br />
+                      SD {score(current.record.features?.vector?.[i * 5 + 2])}
                     </p>
                   </div>
                 ))}
               </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Raw scores are not calibrated probabilities. A review signal requires human investigation; it does not
+                trigger an endpoint or employment action.
+              </p>
               {current.record.failure ? (
-                <p className="mt-4 rounded-md border border-warning/30 p-3 text-sm" role="status">
-                  Inference failed: {current.record.failure.reason}. No score or success was substituted.
+                <p role="status" className="analyst-warning">
+                  Inference failed: {current.record.failure.reason}. No score was substituted.
                 </p>
               ) : null}
-              <details className="mt-5 rounded-lg border border-border p-4">
-                <summary className="cursor-pointer text-sm font-medium">Source evidence and related endpoints</summary>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {current.record.endpointIds?.map((id) => (
-                    <Link
-                      className="rounded border border-border px-2 py-1 font-mono text-xs underline"
-                      key={id}
-                      href={"/devices/" + encodeURIComponent(id)}
-                    >
-                      {id}
-                    </Link>
-                  ))}
-                </div>
-                <ul className="mt-3 max-h-48 space-y-1 overflow-y-auto font-mono text-xs text-muted-foreground">
+              <details className="analyst-disclosure mt-4">
+                <summary>
+                  <FileSearch className="size-4" />
+                  Source evidence & model identity
+                </summary>
+                <div>
+                  <p className="text-xs">
+                    {label(current.record.features?.historyStatus ?? "history_unavailable")} ·{" "}
+                    {current.record.endpointIds?.length ?? 0} related endpoints
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {current.record.endpointIds?.map((id) => (
+                      <Link className="text-xs underline" key={id} href={"/devices/" + encodeURIComponent(id)}>
+                        {id}
+                      </Link>
+                    ))}
+                  </div>
+                  <ul className="mt-3 max-h-48 overflow-y-auto text-xs">
+                    {current.record.evidenceIds?.map((id) => (
+                      <li className="break-all" key={id}>
+                        {id}
+                      </li>
+                    ))}
+                  </ul>
                   {current.record.evidenceTruncated ? (
-                    <p className="text-xs text-muted-foreground">
-                      Showing the first 200 of {current.record.evidenceCount} evidence references. The immutable
-                      analysis retains the full set.
+                    <p className="text-xs">
+                      First 200 of {current.record.evidenceCount} references; the immutable analysis retains the full
+                      set.
                     </p>
                   ) : null}
-                  {current.record.evidenceIds?.map((id) => (
-                    <li className="break-all" key={id}>
-                      {id}
-                    </li>
-                  ))}
-                </ul>
+                  <dl className="behavior-technical-grid mt-4">
+                    <div>
+                      <dt>Model SHA-256</dt>
+                      <dd>{current.record.prediction?.modelSha256 ?? data?.model.modelSha256 ?? "Unavailable"}</dd>
+                    </div>
+                    <div>
+                      <dt>Vector SHA-256</dt>
+                      <dd>{current.record.prediction?.vectorSha256 ?? "Unavailable"}</dd>
+                    </div>
+                    <div>
+                      <dt>Exact raw score</dt>
+                      <dd>{current.record.prediction?.rawScore ?? "Not scored"}</dd>
+                    </div>
+                    <div>
+                      <dt>Engine</dt>
+                      <dd>XGBoost 2.1.4 · CPU · 17 Float32 features</dd>
+                    </div>
+                  </dl>
+                </div>
               </details>
-              <div className="mt-4 flex flex-wrap gap-3">
+              {current.state === "pending" ? (
                 <button
                   type="button"
-                  className={action}
-                  disabled={busy || !canAnalyze || !data?.model.enabled || current.state !== "pending"}
+                  className={action + " mt-4"}
+                  disabled={busy || !canAnalyze || !data?.model.enabled}
                   onClick={() => mutate({ operation: "run", analysisId: current.id })}
                 >
                   Run authorized inference <ArrowRight className="size-4" />
                 </button>
-              </div>
+              ) : null}
               {canReview ? (
-                <form
-                  className="mt-6 border-t border-border pt-5"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    mutate({ operation: "review", analysisId: current.id, disposition, note });
-                  }}
-                >
-                  <h3 className="text-sm font-semibold">Analyst review</h3>
-                  <label className="mt-3 block text-xs text-muted-foreground">
-                    Disposition
-                    <select
-                      className={input + " mt-1"}
-                      value={disposition}
-                      onChange={(e) => setDisposition(e.target.value)}
+                <details className="analyst-disclosure mt-3">
+                  <summary>
+                    Analyst review{" "}
+                    <span className="text-xs font-normal text-muted-foreground">Append a decision and evidence</span>
+                  </summary>
+                  <div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        mutate({ operation: "review", analysisId: current.id, disposition, note });
+                      }}
                     >
-                      <option value="needs_context">Needs context</option>
-                      <option value="benign_anomaly">Benign anomaly</option>
-                      <option value="insufficient_evidence">Insufficient evidence</option>
-                      <option value="escalate_for_review">Escalate for human review</option>
-                    </select>
-                  </label>
-                  <label className="mt-3 block text-xs text-muted-foreground">
-                    Evidence-based note
-                    <textarea
-                      className={input + " mt-1 min-h-24"}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      required
-                      maxLength={2000}
-                    />
-                  </label>
-                  <button className={action + " mt-3"} disabled={busy || !note.trim()}>
-                    Retain review
-                  </button>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Append-only review. No disciplinary or endpoint response action is triggered.
-                  </p>
-                </form>
+                      <label className="block text-sm">
+                        Disposition
+                        <select
+                          className={input + " mt-1"}
+                          value={disposition}
+                          onChange={(e) => setDisposition(e.target.value)}
+                        >
+                          <option value="needs_context">Needs context</option>
+                          <option value="benign_anomaly">Benign anomaly</option>
+                          <option value="insufficient_evidence">Insufficient evidence</option>
+                          <option value="escalate_for_review">Escalate for human review</option>
+                        </select>
+                      </label>
+                      <label className="mt-3 block text-sm">
+                        Evidence-based note
+                        <textarea
+                          className={input + " mt-1 min-h-24"}
+                          value={note}
+                          onChange={(e) => setNote(e.target.value)}
+                          required
+                          maxLength={2000}
+                        />
+                      </label>
+                      <button className={action + " mt-3"} disabled={busy || !note.trim()}>
+                        Retain review
+                      </button>
+                      <p className="mt-2 text-xs text-muted-foreground">Append-only. No automated response.</p>
+                    </form>
+                  </div>
+                </details>
               ) : null}
               {data?.reviews
                 .filter((r) => r.analysis_id === current.id)
@@ -480,84 +528,34 @@ export function BehaviorIntelligenceWorkspace({
                     </p>
                   </article>
                 ))}
-            </section>
-          ) : null}
-          <section className={panel}>
-            <h2 className="flex items-center gap-2 font-semibold">
-              <Activity className="size-4" />
-              Shared endpoint context
-            </h2>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Windows and Linux share the same control plane. Connectivity is separate from model coverage.
-            </p>
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
-              {data?.endpoints.map((endpoint) => (
-                <Link
-                  key={endpoint.id}
-                  href={"/agents/" + encodeURIComponent(endpoint.id)}
-                  className="rounded-lg border border-border p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <div className="flex justify-between gap-3">
-                    <span className="text-sm font-medium capitalize">{endpoint.platform}</span>
-                    <Tag value={endpoint.status} />
-                  </div>
-                  <p className="mt-2 truncate font-mono text-xs">{endpoint.deviceId}</p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Telemetry {label(endpoint.telemetryState)} / {endpoint.lastHeartbeatAt ?? "No heartbeat"}
-                  </p>
-                </Link>
-              ))}
+            </>
+          ) : (
+            <div className="behavior-empty-selection">
+              <FileSearch className="size-6" />
+              <h2 className="font-semibold">Select a user-day</h2>
+              <p>Evidence, score, baseline, and review history appear here.</p>
             </div>
-            {data?.status === "available" && !data.endpoints.length ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                No endpoint is enrolled in this authorized environment.
-              </p>
-            ) : null}
-          </section>
-        </main>
-        <aside className="space-y-6">
-          <section className={panel}>
-            <h2 className="flex items-center gap-2 font-semibold">
-              <BrainCircuit className="size-4" />
-              Frozen model contract
-            </h2>
-            <dl className="mt-4 space-y-3 text-sm">
-              {[
-                ["Engine", "XGBoost 2.1.4  /  CPU"],
-                ["Decision unit", "Closed observed user-day"],
-                ["Inputs", "17 Float32 features"],
-                ["History", "Previous 30 observed rows"],
-                ["Threshold", "0.9703136060237885"],
-                ["Score", "Raw model output"],
-              ].map(([k, v]) => (
-                <div className="flex justify-between gap-4" key={k}>
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="text-right">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 break-all border-t border-border pt-4 font-mono text-xs leading-5 text-muted-foreground">
-              {data?.model.modelSha256 ?? "Model identity loading"}
+          )}
+        </section>
+      </div>
+      <div className="behavior-tools-grid">
+        <details className="analyst-disclosure">
+          <summary>
+            <Clock3 className="size-4" />
+            Prepare a user-day
+          </summary>
+          <div>
+            <p className="mb-3 text-xs text-muted-foreground">
+              Requires complete attributable telemetry for the closed UTC day.
             </p>
-            <p className="mt-3 text-xs text-muted-foreground">
-              {data?.model.configured
-                ? "Worker paths configured; actual health requires a verified run."
-                : "Inference worker is not configured."}
-            </p>
-          </section>
-          <section className={panel}>
-            <h2 className="flex items-center gap-2 font-semibold">
-              <Clock3 className="size-4" />
-              Prepare a user-day
-            </h2>
             <form
-              className="mt-4 space-y-3"
+              className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 mutate({ operation: "prepare", userId, date });
               }}
             >
-              <label className="block text-xs text-muted-foreground">
+              <label className="block text-sm">
                 Directory user ID
                 <input
                   className={input + " mt-1"}
@@ -567,7 +565,7 @@ export function BehaviorIntelligenceWorkspace({
                   maxLength={200}
                 />
               </label>
-              <label className="block text-xs text-muted-foreground">
+              <label className="block text-sm">
                 Closed UTC date
                 <input
                   type="date"
@@ -578,76 +576,128 @@ export function BehaviorIntelligenceWorkspace({
                 />
               </label>
               <button
-                className={action + " w-full"}
+                className={action}
                 disabled={busy || !canAnalyze || !data?.model.analysisEnabled || data.status !== "available"}
               >
                 Prepare analysis
               </button>
             </form>
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">
-              Collection, preparation and inference require their authorized environment configuration. A missing
-              provider never becomes a genuine zero.
-            </p>
-          </section>
-          {canBind ? (
-            <section className={panel}>
-              <h2 className="flex items-center gap-2 font-semibold">
-                <FileSearch className="size-4" />
-                Verify actor identity
-              </h2>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                Bind an observed OS identity to an active directory user. Device ownership and service accounts are not
-                substituted.
+          </div>
+        </details>
+        {canBind ? (
+          <details className="analyst-disclosure">
+            <summary>
+              <FileSearch className="size-4" />
+              Verify actor identity
+            </summary>
+            <div>
+              <p className="mb-3 text-xs text-muted-foreground">
+                Bind an observed endpoint identity to an active directory user. Device ownership is not actor evidence.
               </p>
               <form
-                className="mt-4 space-y-3"
+                className="space-y-3"
                 onSubmit={(e) => {
                   e.preventDefault();
                   mutate({ operation: "bind", deviceId, localActor, userId });
                 }}
               >
-                {[
-                  ["Endpoint device ID", deviceId, setDeviceId],
-                  ["Observed SID / local actor", localActor, setLocalActor],
-                ].map(([title, value, setter]) => (
-                  <label className="block text-xs text-muted-foreground" key={String(title)}>
-                    {String(title)}
-                    <input
-                      className={input + " mt-1"}
-                      value={String(value)}
-                      onChange={(e) => (setter as (v: string) => void)(e.target.value)}
-                      maxLength={200}
-                      required
-                    />
-                  </label>
-                ))}
-                <p className="text-xs text-muted-foreground">Directory user: {userId || "Choose above"}</p>
-                <button className={action + " w-full"} disabled={busy || !userId || data?.status !== "available"}>
+                <label className="block text-sm">
+                  Endpoint device ID
+                  <input
+                    className={input + " mt-1"}
+                    value={deviceId}
+                    onChange={(e) => setDeviceId(e.target.value)}
+                    required
+                    maxLength={200}
+                  />
+                </label>
+                <label className="block text-sm">
+                  Observed local actor
+                  <input
+                    className={input + " mt-1"}
+                    value={localActor}
+                    onChange={(e) => setLocalActor(e.target.value)}
+                    required
+                    maxLength={256}
+                  />
+                </label>
+                <label className="block text-sm">
+                  Directory user ID
+                  <input
+                    className={input + " mt-1"}
+                    value={userId}
+                    onChange={(e) => setUserId(e.target.value)}
+                    required
+                    maxLength={200}
+                  />
+                </label>
+                <button className={action} disabled={busy || !userId.trim() || data?.status !== "available"}>
                   Retain verified binding
                 </button>
               </form>
-            </section>
-          ) : null}
-          <section className={panel}>
-            <h2 className="flex items-center gap-2 font-semibold">
-              <TriangleAlert className="size-4" />
-              Interpretation limits
-            </h2>
-            <p className="mt-3 text-xs leading-6 text-muted-foreground">
-              Development validation only. ROC-AUC 0.9961 is not detection accuracy. Validation precision was 43.65% and
-              recall 39.11%; the held-out test was not evaluated.
+            </div>
+          </details>
+        ) : null}
+        <details className="analyst-disclosure">
+          <summary>
+            <TriangleAlert className="size-4" />
+            Model & evaluation limits
+          </summary>
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              End-of-day decisions; previous 30 observed rows, minimum five for an established baseline, sample standard
+              deviation. Missing coverage never becomes genuine zero activity.
             </p>
-            <p className="mt-3 text-xs leading-6 text-muted-foreground">
-              The training day union included email and HTTP. Endpoint-only production coverage differs. Scores are not
-              calibrated probabilities, real-time detections, or proof of misconduct.
+            <p>
+              Development validation only: ROC-AUC 0.9961 is not accuracy. Precision 43.65%, recall 39.11%; final
+              held-out evaluation and live endpoint generalization are unverified.
             </p>
-            <p className="mt-3 text-xs leading-6 text-muted-foreground">
-              Provider gaps, cold history and environment limitations remain visible. Human review is required; this
-              workspace performs no automated response.
+            <p>
+              The training day union included email and HTTP. Endpoint-only production coverage differs. No retraining
+              or threshold adjustment was performed.
             </p>
-          </section>
-        </aside>
+            <p>
+              {data?.model.configured
+                ? "Worker paths are configured. Retained predictions establish only their actual recorded executions."
+                : "Inference worker is not configured."}
+            </p>
+          </div>
+        </details>
       </div>
+      <section className="behavior-endpoints">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Activity className="size-4" />
+            Related endpoint context
+          </h2>
+          <Link className="text-sm text-primary underline-offset-4 hover:underline" href="/devices">
+            Open fleet →
+          </Link>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {data?.endpoints.map((endpoint) => (
+            <Link
+              key={endpoint.id}
+              href={"/agents/" + encodeURIComponent(endpoint.id)}
+              className="rounded-lg border border-border p-3 focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div className="flex justify-between gap-3">
+                <span className="text-sm font-medium capitalize">{endpoint.platform}</span>
+                <Tag value={endpoint.status} />
+              </div>
+              <p className="mt-1 truncate text-xs">{endpoint.deviceId}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {label(endpoint.telemetryState)} · {endpoint.lastHeartbeatAt ?? "No heartbeat"}
+              </p>
+            </Link>
+          ))}
+        </div>
+        {data?.status === "available" && !data.endpoints.length ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            No endpoint enrolled in this environment. Controlled model inputs do not establish native connectivity.
+          </p>
+        ) : null}
+      </section>
     </PageContainer>
   );
 }

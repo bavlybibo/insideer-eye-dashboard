@@ -23,6 +23,7 @@ export type BehaviorAnalysisView = {
       engineVersion: string;
       scoreMeaning: string;
       modelSha256: string;
+      vectorSha256?: string;
     };
     features?: {
       status: string;

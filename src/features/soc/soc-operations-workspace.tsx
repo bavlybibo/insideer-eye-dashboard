@@ -31,7 +31,7 @@ export function SocOperationsWorkspace({
     icon: typeof Boxes;
     tone: StatusTone;
   }> = [
-    { label: "Fleet", value: data.fleet.total, detail: `${data.fleet.online} healthy · ${data.fleet.offline} offline`, icon: Boxes, tone: data.fleet.offline ? "warning" : "success" },
+    { label: "Fleet", value: data.fleet.total, detail: `${data.fleet.online} healthy · ${data.fleet.offline} offline`, icon: Boxes, tone: !data.fleet.total ? "neutral" : data.fleet.offline ? "warning" : "success" },
     { label: "Detections", value: data.detections.summary.open, detail: `${data.detections.summary.critical} critical`, icon: Radar, tone: data.detections.summary.critical ? "danger" : "warning" },
     { label: "Incidents", value: data.incidents.summary.open, detail: `${data.incidents.summary.investigating} investigating`, icon: Siren, tone: data.incidents.summary.critical ? "danger" : "info" },
     { label: "Exposure", value: data.fleet.criticalExposure, detail: "Critical provider findings", icon: ShieldAlert, tone: data.fleet.criticalExposure ? "danger" : "success" },
@@ -67,7 +67,7 @@ export function SocOperationsWorkspace({
         <aside className="space-y-4">
           <SocResponseLauncher agents={data.fleet.rows} campaigns={data.campaigns} canManage={canFleetRespond} />
           <SocGovernanceActions agents={data.fleet.rows} canManageHunts={canManageHunts} canSyncExposure={canSyncExposure} />
-          <SocGovernancePanel rollouts={data.rollouts} savedHunts={data.savedHunts} huntRuns={data.huntRuns} audit={data.audit} canManageHunts={canManageHunts} canSyncExposure={canSyncExposure} />
+          <details className="analyst-disclosure"><summary>Governance & execution history</summary><div><SocGovernancePanel rollouts={data.rollouts} savedHunts={data.savedHunts} huntRuns={data.huntRuns} audit={data.audit} canManageHunts={canManageHunts} canSyncExposure={canSyncExposure} /></div></details>
         </aside>
       </div>
 

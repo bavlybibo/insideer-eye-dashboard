@@ -58,7 +58,7 @@ export function DeviceDetailPanel({
             <div className="min-w-0">
               <div className="flex items-center gap-2"><h2>{device.hostname}</h2><span className={cn("ie-status-shape", device.status === "online" ? "is-success" : device.status === "isolated" ? "is-critical" : "is-warning")} aria-hidden="true" /></div>
               <p>{device.displayName}</p>
-              <small>{device.user} · {device.department}</small>
+              <small>{device.os} {device.osVersion} · {device.user}</small>
             </div>
           </div>
           <Button aria-label="Close device details" onClick={onClose} size="icon-sm" variant="ghost"><X /></Button>

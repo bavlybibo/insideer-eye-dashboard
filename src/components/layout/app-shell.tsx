@@ -114,7 +114,7 @@ export function AppShell({
           <Sidebar effectivePermissions={effectivePermissions} shell={shell} user={user} />
           <div
             className={cn(
-              "flex min-h-dvh flex-col transition-[padding] duration-300",
+              "analyst-shell-body flex min-h-dvh min-w-0 flex-col transition-[padding] duration-300",
               collapsed ? "lg:pl-[4.5rem]" : "lg:pl-[16.5rem]",
             )}
           >
