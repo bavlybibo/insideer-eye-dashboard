@@ -22,7 +22,10 @@ Native service installation requires a coordinated approval and Administrator. -
 
 ## Full-local developers
 
-Download and extract the Backend deployment source. Use Node22.16.0/npm10.9.2/PostgreSQL16.16. Follow the Backend repository's docs/development-preview/DATABASE_SETUP.md for a newly authorized database, separate roles, all47 migrations, protected environment injection, application and scheduler startup, readiness and clean shutdown. Fresh native provisioning is prepared, not acceptance-qualified.
+For the ordinary install/start/stop lifecycle and profile selection, use [Deployment](../DEPLOYMENT.md). This is independent of historical acceptance controllers. Endpoint-only users connect to that shared service; they do not install a separate Backend or PostgreSQL per device.
+
+
+Download and extract the Backend deployment source. Use Node22.16.0/npm10.9.2/PostgreSQL16.16. Follow the Backend repository's docs/development-preview/DATABASE_SETUP.md for a newly authorized database, separate roles, all48 migrations, protected environment injection, application and scheduler startup, readiness and clean shutdown. The published 47-migration baseline passed same-host provisioning on 2 December 2026. The current 48-migration Behavior Intelligence schema passed an isolated native runtime on 10 December 2026. Neither establishes independent clean-machine or production acceptance.
 
 ## Review without installation
 

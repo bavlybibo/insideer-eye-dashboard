@@ -9,7 +9,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: `${APP_NAME} — Enterprise IT Security OS`,
+    default: `${APP_NAME} — Endpoint Security & Behavior Intelligence`,
     template: `%s — ${APP_NAME}`,
   },
   description: APP_TAGLINE,

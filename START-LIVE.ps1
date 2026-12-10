@@ -36,7 +36,7 @@ function Ensure-DockerEngine {
     if (-not $dockerDesktop) { throw 'Docker Engine is not running and Docker Desktop could not be located.' }
 
     Write-Host 'Starting Docker Desktop...' -ForegroundColor Cyan
-    Start-Process $dockerDesktop | Out-Null
+    Start-Process $dockerDesktop -WindowStyle Hidden | Out-Null
     for ($i = 0; $i -lt 90; $i++) {
         Start-Sleep -Seconds 2
         if (Test-DockerEngine) { return }

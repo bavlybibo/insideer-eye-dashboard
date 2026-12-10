@@ -17,6 +17,8 @@ import { PageContainer } from "@/components/layout/page-container";
 import { useControlPlaneContext } from "@/components/providers/control-plane-context-provider";
 import type { BehaviorAnalysisView, BehaviorWorkspaceView } from "@/types/behavior-intelligence";
 
+import { selectBehaviorAnalysis } from "./presentation";
+
 const panel = "rounded-xl border border-border bg-card p-5 sm:p-6";
 const input =
   "min-h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -109,10 +111,16 @@ export function BehaviorIntelligenceWorkspace({
   canAnalyze,
   canReview,
   canBind,
+  initialAnalysisId = "",
+  initialUserId = "",
+  initialEndpointId = "",
 }: {
   canAnalyze: boolean;
   canReview: boolean;
   canBind: boolean;
+  initialAnalysisId?: string;
+  initialUserId?: string;
+  initialEndpointId?: string;
 }) {
   const { environment } = useControlPlaneContext();
   const envRef = useRef(environment.id);
@@ -122,7 +130,7 @@ export function BehaviorIntelligenceWorkspace({
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialAnalysisId);
   const [query, setQuery] = useState("");
   const [userId, setUserId] = useState("");
   const [date, setDate] = useState(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
@@ -153,10 +161,7 @@ export function BehaviorIntelligenceWorkspace({
     return () => controller.abort();
   }, [environment.id, revision]);
   const analyses = data?.analyses ?? [];
-  const visibleAnalyses = analyses.filter((row) =>
-    `${row.user_id} ${row.analysis_date} ${row.state}`.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  const current = visibleAnalyses.find((r) => r.id === selected) ?? visibleAnalyses[0];
+  const { visible: visibleAnalyses, current } = selectBehaviorAnalysis(analyses, selected, query, { userId: initialUserId, endpointId: initialEndpointId });
   const history = current ? analyses.filter((r) => r.user_id === current.user_id) : [];
   const columns: DataTableColumn<BehaviorAnalysisView>[] = [
     {
@@ -229,9 +234,9 @@ export function BehaviorIntelligenceWorkspace({
     }
   }
   useEffect(() => {
-    setSelected("");
+    setSelected(initialAnalysisId);
     setQuery("");
-  }, [environment.id]);
+  }, [environment.id, initialAnalysisId]);
   useEffect(() => {
     setNote("");
     setDisposition("needs_context");
@@ -259,6 +264,10 @@ export function BehaviorIntelligenceWorkspace({
           </button>
         </div>
       </header>
+      {initialUserId || initialEndpointId ? (
+        <div className="analyst-context-bar"><span>Investigation scope: {initialUserId ? `user ${initialUserId}` : `endpoint ${initialEndpointId}`}</span><Link href="/behavior-intelligence">Clear investigation filter</Link></div>
+      ) : null}
+      {initialAnalysisId && data?.status === "available" && !analyses.some((row) => row.id === initialAnalysisId) ? <p role="status" className="analyst-warning">The requested analysis is outside the authorized retained view. No evidence from another scope is substituted.</p> : null}
       {error ? (
         <p role="alert" className="analyst-warning">
           {error}
@@ -357,7 +366,7 @@ export function BehaviorIntelligenceWorkspace({
                   <h2 className="mt-1 break-words text-xl font-semibold">{current.user_id}</h2>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {current.analysis_date} ·{" "}
-                    {current.record.provenance === "controlled_test_input" ? "Controlled input" : "Native telemetry"} ·{" "}
+                    {current.record.provenance === "controlled_test_input" ? "Controlled input" : current.record.provenance === "native_telemetry" ? "Native telemetry" : "Source unclassified"} ·{" "}
                     {current.record.features?.historyRows ?? "Unknown"} prior observations
                   </p>
                 </div>

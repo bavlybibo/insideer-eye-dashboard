@@ -54,7 +54,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ use
       title={user.name}
       description={`${user.department} · ${user.location}. IAM remains authoritative for identity/account state; the managed endpoint Agent supplies observation, risk, support and execution truth.`}
       observedAt={activity?.observedAt ?? new Date().toISOString()}
-      actions={<div className="flex flex-wrap gap-2"><Link className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent" href="/users">Back to users</Link>{canViewSupport ? <Link className="rounded-xl border border-primary/30 bg-primary/[0.07] px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/[0.12]" href="/support">Open Support</Link> : null}</div>}
+      actions={<div className="flex flex-wrap gap-2"><Link className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent" href="/users">Back to users</Link>{hasPermission(operator.role, "risk.view") ? <Link className="analyst-secondary-button" href={`/behavior-intelligence?user=${encodeURIComponent(user.id)}`}>Behavior history & evidence</Link> : null}{canViewSupport ? <Link className="rounded-xl border border-primary/30 bg-primary/[0.07] px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/[0.12]" href="/support">Open Support</Link> : null}</div>}
     >
       <section className={`mb-5 rounded-2xl border p-4 ${identityAuthority ? "border-success/20 bg-success/[0.05]" : "border-warning/25 bg-warning/[0.06]"}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">

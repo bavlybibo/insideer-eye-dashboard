@@ -4,7 +4,7 @@
 # does not fabricate a replica; /api/health/ready remains blocked until standby evidence is observed.
 services:
   console-a:
-    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    image: insideer-eye-console:0.63.3-r13.7-operations-preview
     env_file: [./runtime.env]
     environment:
       PLATFORM_INSTANCE_ID: dashboard-a
@@ -12,7 +12,7 @@ services:
     init: true
 
   console-b:
-    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    image: insideer-eye-console:0.63.3-r13.7-operations-preview
     env_file: [./runtime.env]
     environment:
       PLATFORM_INSTANCE_ID: dashboard-b
@@ -20,7 +20,7 @@ services:
     init: true
 
   scheduler:
-    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    image: insideer-eye-console:0.63.3-r13.7-operations-preview
     env_file: [./runtime.env]
     command: ["node", "runtime/scheduled-hunt-runner.mjs"]
     restart: unless-stopped

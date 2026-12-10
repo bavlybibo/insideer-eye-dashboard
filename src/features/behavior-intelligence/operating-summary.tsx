@@ -1,0 +1,117 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, BrainCircuit } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useControlPlaneContext } from "@/components/providers/control-plane-context-provider";
+import type { BehaviorWorkspaceView } from "@/types/behavior-intelligence";
+import { analysisHref, summarizeBehaviorReview } from "./presentation";
+
+export function BehaviorOperatingSummary() {
+  const { environment } = useControlPlaneContext();
+  const [resource, setResource] = useState<{ env: string; data: BehaviorWorkspaceView } | null>(null);
+  const [errorEnv, setErrorEnv] = useState("");
+  const [revision, setRevision] = useState(0);
+  const data = resource?.env === environment.id ? resource.data : undefined;
+  useEffect(() => {
+    const controller = new AbortController();
+    setErrorEnv("");
+    fetch("/api/behavior-intelligence", {
+      credentials: "same-origin",
+      headers: { "x-environment-id": environment.id },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("read_failed");
+        const result = await response.json();
+        if (!result.data || result.error) throw new Error("read_failed");
+        if (!controller.signal.aborted) setResource({ env: environment.id, data: result.data });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setErrorEnv(environment.id);
+      });
+    return () => controller.abort();
+  }, [environment.id, revision]);
+  const unavailable = errorEnv === environment.id || data?.status === "unavailable";
+  const summary = data?.status === "available" ? summarizeBehaviorReview(data) : undefined;
+  const priority = summary?.needsReview.slice(0, 3) ?? [];
+  return (
+    <section
+      className="behavior-operating-summary"
+      aria-labelledby="behavior-operating-title"
+      aria-busy={!data && !unavailable}
+    >
+      <header>
+        <div>
+          <BrainCircuit aria-hidden="true" />
+          <div>
+            <p>Behavioral review</p>
+            <h2 id="behavior-operating-title">People, activity and supporting evidence</h2>
+          </div>
+        </div>
+        <Link href="/behavior-intelligence">
+          Open workspace <ArrowRight aria-hidden="true" />
+        </Link>
+      </header>
+      {unavailable ? (
+        <p role="status">
+          Behavior evidence is unavailable.{" "}
+          <button className="underline" type="button" onClick={() => setRevision((v) => v + 1)}>
+            Retry read
+          </button>
+        </p>
+      ) : !summary ? (
+        <p role="status">Loading authorized evidence…</p>
+      ) : (
+        <>
+          <dl>
+            <div>
+              <dt>Native user-days scored</dt>
+              <dd>{summary.native.length || "Not observed"}</dd>
+            </div>
+            <div>
+              <dt>Native signals to review</dt>
+              <dd>{summary.native.length ? summary.needsReview.length : "Not assessed"}</dd>
+            </div>
+            <div>
+              <dt>Coverage or inference blocked</dt>
+              <dd>{summary.blocked.length}</dd>
+            </div>
+          </dl>
+          {priority.length ? (
+            <ul>
+              {priority.map((row) => (
+                <li key={row.id}>
+                  <Link href={analysisHref(row.id)}>
+                    <strong>{row.user_id}</strong>
+                    <span>{row.analysis_date} · Review signal</span>
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              {summary.native.length
+                ? "No unreviewed native signal in the retained view. Below-threshold scores do not establish an all-clear."
+                : "Native behavioral analysis begins with verified user attribution and complete daily source coverage."}
+            </p>
+          )}
+          {summary.controlled.length ? (
+            <p className="behavior-reference-note">
+              {summary.controlled.length} controlled-input result(s) retained separately.{" "}
+              <Link href={analysisHref(summary.controlled[0].id)}>Inspect reference evidence</Link>
+            </p>
+          ) : null}
+          {summary.unattributed.length ? (
+            <p>Some retained scores have no verified source classification; they are excluded from native counts.</p>
+          ) : null}
+          <small>
+            Latest authorized view, up to 100 user-days. End-of-day model signals require analyst review; no automatic
+            response.
+          </small>
+        </>
+      )}
+    </section>
+  );
+}

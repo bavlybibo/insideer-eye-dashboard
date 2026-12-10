@@ -20,6 +20,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { StatusLabel } from "@/components/ui/badge";
 import { DataState } from "@/components/ui/data-state";
 import { hasPermission } from "@/config/rbac";
+import { BehaviorOperatingSummary } from "@/features/behavior-intelligence/operating-summary";
 import { CommandEvidenceLedger } from "@/features/command/command-evidence-ledger";
 import { requirePagePermission } from "@/lib/auth/page-authorization";
 import { getLiveSituation } from "@/services/operational-views.service";
@@ -98,6 +99,7 @@ export default async function SituationPage() {
   const supportAttention = support
     ? support.summary.needsIt + support.summary.slaAtRisk + support.summary.slaBreached
     : 0;
+  const hasOperatingEvidence = data.agents.length > 0 || data.alerts.alerts.length > 0 || data.incidents.length > 0 || Boolean(support);
   const topAlert = data.alerts.alerts.find((alert) => alert.status !== "resolved");
   const queueRole =
     user.role === "soc_analyst" ? "SOC" : user.role === "it_operator" || user.role === "it_admin" ? "IT" : "ADMIN";
@@ -110,9 +112,9 @@ export default async function SituationPage() {
     <PageContainer className="command-center pb-16">
       <header className="command-center-header">
         <div>
-          <p className="command-center-eyebrow">Command · Security operating state</p>
-          <h1>Security Command Center</h1>
-          <p>Changes, decisions, weak evidence, active response, and service health in one current operating view.</p>
+          <p className="command-center-eyebrow">Operations overview</p>
+          <h1>Security overview</h1>
+          <p>Fleet availability, investigations and behavioral review in one operating view.</p>
         </div>
         <div className="command-center-clock">
           <span>Current observation</span>
@@ -126,8 +128,8 @@ export default async function SituationPage() {
         items={[
           {
             label: "Endpoint source",
-            value: online ? "Provider observed" : "Unavailable",
-            state: online ? "verified" : "warning",
+            value: online ? "Connected" : "Unavailable",
+            state: online ? "info" : "warning",
           },
           {
             label: "Evidence quality",
@@ -184,6 +186,8 @@ export default async function SituationPage() {
           </>
         }
       />
+
+      {hasPermission(user.role, "risk.view") ? <BehaviorOperatingSummary /> : null}
 
       <section className="command-pulse" aria-labelledby="operational-pulse-title">
         <div className="command-center-heading">
@@ -297,9 +301,9 @@ export default async function SituationPage() {
             {roleQueueCount === 0 ? (
               <DataState
                 compact
-                state="observed-zero"
-                title={`0 active ${queueRole} work items`}
-                description="Current authorized sources returned no owned work for this role queue."
+                state={hasOperatingEvidence ? "observed-zero" : "not-collected"}
+                title={hasOperatingEvidence ? `0 active ${queueRole} work items` : "No operating data yet"}
+                description={hasOperatingEvidence ? "Current authorized sources returned no owned work for this role queue." : "Connect authorized sources before assessing workload or security state."}
               />
             ) : null}
           </aside>

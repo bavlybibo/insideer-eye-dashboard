@@ -40,8 +40,9 @@ export function defaultExperienceMode(role: UserRole): ExperienceMode {
   return role === "soc_analyst" || role === "super_admin" ? "expert" : "simple";
 }
 
-export function defaultWorkspaceDisplayMode(role: UserRole): WorkspaceDisplayMode {
-  return role === "soc_analyst" || role === "it_admin" || role === "it_operator" ? "compact" : "immersive";
+export function defaultWorkspaceDisplayMode(_role: UserRole): WorkspaceDisplayMode {
+  // Role selects responsibilities, never an implicit dense presentation.
+  return "immersive";
 }
 
 export function resolveWorkspacePersona(

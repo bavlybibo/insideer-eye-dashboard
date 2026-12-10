@@ -1,8 +1,11 @@
 # Behavior Intelligence engineering preview
 
-This opt-in workspace extends the existing shared Windows/Linux Backend and PostgreSQL database. The controlled PostgreSQL/Backend/scheduler/model runtime passed its documented core checkpoints on10December2026; screenshot automation failed afterward and the full window remains FAIL. Concurrent endpoint acceptance remains pending. See [the dated academic demonstration](ACADEMIC_DEMO.md). Existing immutable Windows and Linux releases remain unchanged. Backend source version: **0.63.3-r13.7-academic-preview**.
+This opt-in workspace extends the existing shared Windows/Linux Backend and PostgreSQL database. The controlled PostgreSQL/Backend/scheduler/model runtime passed its documented core checkpoints on10December2026; screenshot automation failed afterward and the full window remains FAIL. Concurrent endpoint acceptance remains pending. The subsequent authenticated native-desktop review and independent read-only retained-result checks passed; the original failed window remains preserved separately. Existing immutable Windows and Linux releases remain unchanged. Current source version: **0.63.3-r13.7-operations-preview**.
 
 ## What is implemented
+
+Overview surfaces retained native behavioral review signals separately from controlled-input results. Identity and endpoint investigation links select exact user/endpoint associations in the authorized retained view. These are navigation filters, not grants of access. No model execution occurs when opening a workspace.
+
 
 The `/behavior-intelligence` workspace shows scoped endpoint platforms, retained user-day analyses, source coverage, behavioral baselines, raw scores, evidence references and append-only analyst reviews. `risk.view` controls reads; `detections.manage` controls prepare/run; `users.manage` controls explicit actor bindings; `incidents.manage` controls review. Existing environment authorization and CSRF protection apply. A provider or database failure renders unavailable; missing data never appears as genuine zero activity.
 

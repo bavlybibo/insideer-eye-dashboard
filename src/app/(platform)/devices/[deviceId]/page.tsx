@@ -85,6 +85,7 @@ export default async function DeviceDetailPage({
       moduleTabs={extensions}
       identitySupportContext={identitySupportContext}
       canManageIdentity={canManageIdentity}
+      canViewBehavior={hasPermission(user.role, "risk.view")}
       identityCandidates={identityCandidates}
     />
   );

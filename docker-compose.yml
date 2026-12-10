@@ -18,7 +18,7 @@ services:
       start_period: 5s
 
   bootstrap-roles:
-    image: insideer-eye-migrator:0.63.3-r13.5-product-language-states
+    image: insideer-eye-migrator:0.63.3-r13.7-operations-preview
     build:
       context: .
       dockerfile: Dockerfile
@@ -39,7 +39,7 @@ services:
       ]
 
   migrate:
-    image: insideer-eye-migrator:0.63.3-r13.5-product-language-states
+    image: insideer-eye-migrator:0.63.3-r13.7-operations-preview
     restart: "no"
     depends_on:
       bootstrap-roles:
@@ -48,7 +48,7 @@ services:
       - ./deployment/migration.env
 
   grant-roles:
-    image: insideer-eye-migrator:0.63.3-r13.5-product-language-states
+    image: insideer-eye-migrator:0.63.3-r13.7-operations-preview
     restart: "no"
     depends_on:
       migrate:
@@ -63,7 +63,7 @@ services:
       ]
 
   console:
-    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    image: insideer-eye-console:0.63.3-r13.7-operations-preview
     build:
       context: .
       dockerfile: Dockerfile
@@ -97,7 +97,7 @@ services:
       start_period: 25s
 
   scheduler:
-    image: insideer-eye-console:0.63.3-r13.5-product-language-states
+    image: insideer-eye-console:0.63.3-r13.7-operations-preview
     restart: unless-stopped
     init: true
     cap_drop: ["ALL"]

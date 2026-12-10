@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { summarizeReportedSensors } from "../../src/features/agents/components/agent-fleet-capabilities.ts";
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const css = read("src/styles/design-system.css");
@@ -158,8 +159,12 @@ test("17. fleet failure clusters are deterministic and require repetition", () =
 
 test("18. fleet capability matrix distinguishes unsupported response", () => {
   assert.match(agents, /const capabilityIds/);
-  assert.match(agents, /const missing = capabilityIds\.filter/);
-  assert.match(agents, /present\.has\("safe_commands"\) \? "supported" : "unsupported"/);
+  assert.match(agents, /summarizeReportedSensors/);
+  const linux = summarizeReportedSensors({ capabilities: ["health"], sensorStates: [{ id: "registry_activity", supported: false, state: "not_supported" }] });
+  assert.equal(linux.unsupported, 1);
+  assert.equal(linux.needsAttention, false);
+  assert.equal(linux.commandsAdvertised, false);
+  assert.equal(summarizeReportedSensors({ capabilities: ["safe_commands"] }).commandsAdvertised, true);
 });
 
 test("19. Agent anatomy and endpoint operations remain distinct pivots", () => {
@@ -170,8 +175,8 @@ test("19. Agent anatomy and endpoint operations remain distinct pivots", () => {
 
 test("20. fleet queue supports keyboard movement and canonical no-results state", () => {
   assert.match(agents, /ArrowUp.*ArrowDown.*Home.*End/);
-  assert.match(agents, /kind="no-results"/);
-  assert.match(agents, /No Agents match this operational view/);
+  assert.match(agents, /state=\{data\.agents\.length \? "no-results" : "not-collected"\}/);
+  assert.match(agents, /No Agents match these filters/);
 });
 
 test("21. exposure explains all existing priority dimensions", () => {

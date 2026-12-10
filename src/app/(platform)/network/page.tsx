@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/layout/page-container";
 import { StatusLabel } from "@/components/ui/badge";
 import { DataState } from "@/components/ui/data-state";
+import { filterNetworkObservations } from "@/features/network-live/investigation";
 import { ProcessDestinationField } from "@/features/soc/process-destination-field";
 import { hasPermission } from "@/config/rbac";
 import { requirePagePermission } from "@/lib/auth/page-authorization";
@@ -13,11 +14,25 @@ import { getUserManagementData } from "@/services/user.service";
 
 export const dynamic = "force-dynamic";
 
-export default async function NetworkPage() {
+export default async function NetworkPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const parameters = await searchParams;
+  const value = (key: string) => (typeof parameters[key] === "string" ? parameters[key].slice(0, 200) : "");
+  const filters = {
+    query: value("q"),
+    protocol: ["tcp", "udp"].includes(value("protocol")) ? value("protocol") : "",
+    scope: ["public", "private", "loopback", "unknown"].includes(value("scope")) ? value("scope") : "",
+    reviewOnly: value("review") === "1",
+  };
   const user = await requirePagePermission("network.view");
   if (!user) redirect("/login");
   if (!hasPermission(user.role, "network.view")) redirect("/unauthorized");
-  const [data, directory] = await Promise.all([getLiveNetwork(user), getUserManagementData(user)]);
+  const [source, directory] = await Promise.all([getLiveNetwork(user), getUserManagementData(user)]);
+  const data = { ...source, paths: filterNetworkObservations(source.paths, filters) };
+  const hasFilters = Boolean(filters.query || filters.protocol || filters.scope || filters.reviewOnly);
   const identityByEndpointKey = new Map<string, (typeof directory.users)[number]>();
   for (const person of directory.users) {
     for (const endpointKey of person.identityContext?.endpointUserKeys ?? [])
@@ -46,7 +61,7 @@ export default async function NetworkPage() {
   ];
 
   return (
-    <PageContainer className="pb-14">
+    <PageContainer className="network-investigation pb-14">
       <section className="rounded-2xl border border-border/70 bg-card/62 p-6 sm:p-7">
         <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-3xl">
@@ -56,16 +71,14 @@ export default async function NetworkPage() {
                 Observed {new Date(data.generatedAt).toLocaleString()}
               </span>
             </div>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-              Network exposure plane
-            </p>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Network investigation</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-[-0.045em]">Network</h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Process-to-socket attribution for TCP/UDP connections and listeners. No packet payloads, browser URLs,
               credentials or message contents are captured.
             </p>
           </div>
-          <div className="grid min-w-[330px] grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               ["Connections", data.summary.connections, Network],
               ["Listeners", data.summary.listeners, RadioTower],
@@ -85,6 +98,47 @@ export default async function NetworkPage() {
         </div>
       </section>
 
+      <form
+        className="network-investigation-filters"
+        method="get"
+        action="/network"
+        aria-label="Filter authorized network evidence"
+      >
+        <label>
+          <span>Process, endpoint, user or destination</span>
+          <input name="q" type="search" defaultValue={filters.query} placeholder="Search retained observations…" />
+        </label>
+        <label>
+          <span>Protocol</span>
+          <select name="protocol" defaultValue={filters.protocol}>
+            <option value="">All protocols</option>
+            <option value="tcp">TCP</option>
+            <option value="udp">UDP</option>
+          </select>
+        </label>
+        <label>
+          <span>Destination scope</span>
+          <select name="scope" defaultValue={filters.scope}>
+            <option value="">All scopes</option>
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+            <option value="loopback">Loopback</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </label>
+        <label className="network-review-filter">
+          <input type="checkbox" name="review" value="1" defaultChecked={filters.reviewOnly} />
+          <span>Needs review</span>
+        </label>
+        <button className="analyst-secondary-button" type="submit">
+          Apply filters
+        </button>
+        <Link href="/network">Reset</Link>
+        <p role="status">
+          {data.paths.length} of {source.paths.length} retained observations · scope totals above · latest bounded
+          source window
+        </p>
+      </form>
       {data.paths.length ? <ProcessDestinationField paths={data.paths} /> : null}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -94,7 +148,7 @@ export default async function NetworkPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Connection fabric
               </p>
-              <h2 className="mt-1 text-sm font-semibold">Live attributed paths</h2>
+              <h2 className="mt-1 text-sm font-semibold">Retained process-to-destination observations</h2>
             </div>
             <span className="text-xs text-muted-foreground">{connections.length} retained</span>
           </div>
@@ -181,13 +235,48 @@ export default async function NetworkPage() {
                     {new Date(path.observedAt).toLocaleTimeString()}
                   </span>
                 </div>
+                <details className="network-observation-evidence md:col-span-4">
+                  <summary>Observation evidence</summary>
+                  <dl>
+                    <div>
+                      <dt>Event reference</dt>
+                      <dd>{path.id}</dd>
+                    </div>
+                    <div>
+                      <dt>Observed at</dt>
+                      <dd>{path.observedAt}</dd>
+                    </div>
+                    <div>
+                      <dt>Endpoint</dt>
+                      <dd>
+                        {path.deviceId ? (
+                          <Link href={`/devices/${encodeURIComponent(path.deviceId)}`}>
+                            {path.hostname ?? path.deviceId}
+                          </Link>
+                        ) : (
+                          "Attribution unavailable"
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Local socket</dt>
+                      <dd>
+                        {path.localIp ?? "Unknown"}:{path.localPort ?? "Unknown"}
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
               </article>
             ))}
             {!connections.length ? (
               <DataState
-                state="not-collected"
-                title="Network connection data not collected"
-                description="No network connection telemetry has been received in the current scope."
+                state={hasFilters ? "no-results" : "not-collected"}
+                title={hasFilters ? "No connections match these filters" : "Network connection data not collected"}
+                description={
+                  hasFilters
+                    ? "Adjust filters to inspect retained observations. This does not establish absence of activity."
+                    : "No network connection telemetry has been received in the current scope."
+                }
               />
             ) : null}
           </div>
@@ -214,9 +303,13 @@ export default async function NetworkPage() {
               {!listeners.length ? (
                 <DataState
                   compact
-                  state="observed-zero"
-                  title="0 listening sockets"
-                  description="The network source is available and returned zero listener observations."
+                  state={hasFilters ? "no-results" : "not-collected"}
+                  title="No retained listener observations"
+                  description={
+                    hasFilters
+                      ? "No listeners match this investigation filter."
+                      : "Listener coverage is not established by an empty observation window."
+                  }
                 />
               ) : null}
             </div>
