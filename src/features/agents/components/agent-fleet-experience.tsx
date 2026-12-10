@@ -18,7 +18,10 @@ import {
   AgentSensorConstellation,
   AgentStatusBadge,
 } from "@/features/agents/components/agent-experience-primitives";
-import { agentFleetCapabilityIds } from "@/features/agents/components/agent-fleet-capabilities";
+import {
+  agentFleetCapabilityIds,
+  summarizeReportedSensors,
+} from "@/features/agents/components/agent-fleet-capabilities";
 import { sortFleet, type FleetSort } from "@/features/agents/components/agent-fleet-sorting";
 import type { AgentFleetStatus, AgentManagementWorkspaceData, ManagedAgent } from "@/types/agent-management";
 
@@ -36,6 +39,8 @@ export function AgentFleetView({
   onClearCluster?: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [platform, setPlatform] = useState<ManagedAgent["os"] | "all">("all");
+  const [capability, setCapability] = useState("all");
   const [status, setStatus] = useState<AgentFleetStatus | "all">("all");
   const [sort, setSort] = useState<FleetSort>("attention");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -50,11 +55,13 @@ export function AgentFleetView({
       return (
         (!clusterFilter || clusterAgentIds.has(agent.id)) &&
         (!normalizedQuery || searchable.includes(normalizedQuery)) &&
-        (status === "all" || agent.status === status)
+        (status === "all" || agent.status === status) &&
+        (platform === "all" || agent.os === platform) &&
+        (capability === "all" || agent.capabilities?.includes(capability) === true)
       );
     });
     return sortFleet(filtered, sort);
-  }, [clusterFilter, data.agents, query, sort, status]);
+  }, [clusterFilter, data.agents, query, sort, status, platform, capability]);
 
   const columns: DataTableColumn<ManagedAgent>[] = [
     {
@@ -76,7 +83,9 @@ export function AgentFleetView({
             >
               {row.hostname}
             </Link>
-            <TextMetadata className="mt-1 block font-mono">{row.id}</TextMetadata>
+            <TextMetadata className="mt-1 block capitalize">
+              {row.os} · {row.architecture} · v{row.version}
+            </TextMetadata>
           </div>
         </div>
       ),
@@ -123,8 +132,8 @@ export function AgentFleetView({
             return (
               <span
                 key={id}
-                data-state={sensor?.state ?? "not_supported"}
-                title={`${id.replaceAll("_", " ")}: ${sensor?.state ?? "not supported"}`}
+                data-state={sensor?.state ?? "unknown"}
+                title={`${id.replaceAll("_", " ")}: ${sensor?.state ?? "not reported"}`}
               />
             );
           })}
@@ -135,15 +144,19 @@ export function AgentFleetView({
       key: "capabilities",
       header: "Capability coverage",
       cell: (row) => {
-        const present = new Set(row.capabilities ?? []);
-        const missing = capabilityIds.filter((id) => !present.has(id));
+        const coverage = summarizeReportedSensors(row);
         return (
           <div>
-            <StatusLabel tone={missing.length ? "warning" : "success"}>
-              {missing.length ? `${missing.length} gaps` : "Complete"}
+            <StatusLabel tone={coverage.needsAttention ? "warning" : "neutral"}>
+              {coverage.supported
+                ? `${coverage.active}/${coverage.supported} reported active`
+                : "No supported sensor report"}
             </StatusLabel>
             <TextMetadata className="mt-1 block">
-              Response {present.has("safe_commands") ? "supported" : "unsupported"}
+              {coverage.unsupported} unsupported · {coverage.unknown} not reported
+            </TextMetadata>
+            <TextMetadata className="mt-1 block">
+              Commands {coverage.commandsAdvertised ? "advertised; authorization required" : "not advertised"}
             </TextMetadata>
           </div>
         );
@@ -210,7 +223,7 @@ export function AgentFleetView({
             )
           }
         />
-        <div className="agent-fleet-filters mt-4 grid gap-3 lg:grid-cols-[minmax(15rem,1fr)_minmax(11rem,.28fr)_minmax(11rem,.28fr)]">
+        <div className="agent-fleet-filters mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(14rem,1fr)_repeat(4,minmax(9rem,.5fr))]">
           <label className="agent-search-field relative block">
             <Search aria-hidden="true" />
             <Input
@@ -218,6 +231,34 @@ export function AgentFleetView({
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search hostname, Agent ID, owner…"
             />
+          </label>
+          <label className="agent-select-field relative block">
+            <Filter aria-hidden="true" />
+            <Select
+              aria-label="Filter Agent operating system"
+              value={platform}
+              onChange={(event) => setPlatform(event.target.value as typeof platform)}
+            >
+              <option value="all">All platforms</option>
+              <option value="windows">Windows</option>
+              <option value="linux">Linux</option>
+              <option value="macos">macOS</option>
+            </Select>
+          </label>
+          <label className="agent-select-field relative block">
+            <Filter aria-hidden="true" />
+            <Select
+              aria-label="Filter advertised capability"
+              value={capability}
+              onChange={(event) => setCapability(event.target.value)}
+            >
+              <option value="all">Any advertised capability</option>
+              {capabilityIds.map((id) => (
+                <option key={id} value={id}>
+                  {id.replaceAll("_", " ")}
+                </option>
+              ))}
+            </Select>
           </label>
           <label className="agent-select-field relative block">
             <Filter aria-hidden="true" />

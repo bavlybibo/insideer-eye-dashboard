@@ -60,7 +60,7 @@ export function DetectionEngineeringWorkspace({
           {
             label: "Rule health",
             value: `${healthy}/${data.rules.length} healthy`,
-            state: data.summary.unhealthy ? "warning" : "verified",
+            state: !data.rules.length ? "unavailable" : data.summary.unhealthy ? "warning" : "verified",
           },
           {
             label: "Production gates",

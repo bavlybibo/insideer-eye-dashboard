@@ -91,62 +91,71 @@ export function AgentManagementWorkspace({
         title="Agents"
       />
 
-      <AgentFleetField
-        canManage={canManage}
-        data={data}
-        selectedClusterId={fleetCluster?.id}
-        onSelectCluster={(cluster) => {
-          setFleetCluster((current) => (current?.id === cluster.id ? null : cluster));
-          setTab("fleet");
-          requestAnimationFrame(() => {
-            document.getElementById("agent-fleet-matrix")?.focus({ preventScroll: true });
-            document.getElementById("agent-fleet-matrix")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
-        }}
-      />
+      {data.agents.length > 0 ? (
+        <AgentFleetField
+          canManage={canManage}
+          data={data}
+          selectedClusterId={fleetCluster?.id}
+          onSelectCluster={(cluster) => {
+            setFleetCluster((current) => (current?.id === cluster.id ? null : cluster));
+            setTab("fleet");
+            requestAnimationFrame(() => {
+              document.getElementById("agent-fleet-matrix")?.focus({ preventScroll: true });
+              document.getElementById("agent-fleet-matrix")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          }}
+        />
+      ) : (
+        <p role="status" className="analyst-notice mt-4">
+          No Agent is enrolled in this environment. Platform and sensor availability require actual endpoint
+          observations.
+        </p>
+      )}
 
-      <WorkspacePulse
-        anatomy="agents"
-        className="mt-4"
-        description="Connectivity, telemetry and command authority in one fleet-level readout."
-        items={[
-          {
-            id: "policy",
-            label: "Policy acknowledgement",
-            value: `${data.summary.policyAcknowledgementPercent}%`,
-            detail: "Provider-reported fleet summary",
-            tone: data.summary.policyAcknowledgementPercent >= 90 ? "success" : "warning",
-          },
-          {
-            id: "telemetry",
-            label: "Telemetry coverage",
-            value: `${data.summary.telemetryCoveragePercent}%`,
-            detail: "Sensors reporting into scope",
-            tone: data.summary.telemetryCoveragePercent >= 90 ? "success" : "warning",
-          },
-          {
-            id: "service",
-            label: "Service state",
-            value: data.service.label,
-            detail: data.externalServiceConnected ? "Connectivity observed" : "External service unavailable",
-            tone: data.externalServiceConnected ? "success" : "warning",
-          },
-          {
-            id: "authority",
-            label: "Authority",
-            value: canManage ? "Managed" : "View only",
-            detail: canManage ? "Governed commands available" : "No command permission",
-            tone: canManage ? "info" : "neutral",
-          },
-        ]}
-        segments={[
-          { id: "healthy", label: "Connected", value: data.summary.healthy, tone: "success" },
-          { id: "attention", label: "Attention", value: data.summary.attention, tone: "warning" },
-          { id: "offline", label: "Offline", value: data.summary.offline, tone: "critical" },
-          { id: "enrolling", label: "Enrolling", value: data.summary.enrolling, tone: "info" },
-        ]}
-        title="Fleet signal"
-      />
+      {data.agents.length > 0 ? (
+        <WorkspacePulse
+          anatomy="agents"
+          className="mt-4"
+          description="Connectivity, telemetry and command authority in one fleet-level readout."
+          items={[
+            {
+              id: "policy",
+              label: "Policy acknowledgement",
+              value: `${data.summary.policyAcknowledgementPercent}%`,
+              detail: "Provider-reported fleet summary",
+              tone: data.summary.policyAcknowledgementPercent >= 90 ? "success" : "warning",
+            },
+            {
+              id: "telemetry",
+              label: "Telemetry coverage",
+              value: `${data.summary.telemetryCoveragePercent}%`,
+              detail: "Sensors reporting into scope",
+              tone: data.summary.telemetryCoveragePercent >= 90 ? "success" : "warning",
+            },
+            {
+              id: "service",
+              label: "Service state",
+              value: data.service.label,
+              detail: data.externalServiceConnected ? "Connectivity observed" : "External service unavailable",
+              tone: data.externalServiceConnected ? "success" : "warning",
+            },
+            {
+              id: "authority",
+              label: "Authority",
+              value: canManage ? "Managed" : "View only",
+              detail: canManage ? "Governed commands available" : "No command permission",
+              tone: canManage ? "info" : "neutral",
+            },
+          ]}
+          segments={[
+            { id: "healthy", label: "Connected", value: data.summary.healthy, tone: "success" },
+            { id: "attention", label: "Attention", value: data.summary.attention, tone: "warning" },
+            { id: "offline", label: "Offline", value: data.summary.offline, tone: "critical" },
+            { id: "enrolling", label: "Enrolling", value: data.summary.enrolling, tone: "info" },
+          ]}
+          title="Fleet signal"
+        />
+      ) : null}
 
       <div className="agent-workstream-bar ie-agent-tabs flex flex-col gap-3 ie-divider-bottom pb-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs ariaLabel="Agent Control Plane sections" items={tabs} value={tab} onValueChange={setTab} />
@@ -158,7 +167,7 @@ export function AgentManagementWorkspace({
         </div>
       </div>
 
-      <main className="agent-workstream-content min-h-[28rem] pt-3">
+      <main className="agent-workstream-content min-h-0 pt-3">
         {tab === "fleet" ? (
           <AgentFleetView
             data={data}
@@ -176,7 +185,12 @@ export function AgentManagementWorkspace({
         {tab === "readiness" && canViewReadiness ? <AgentBackendReadinessPanel readiness={data.readiness} /> : null}
       </main>
 
-      <FleetOperationsOverview data={data} />
+      <details className="analyst-disclosure mt-4">
+        <summary>Platform inventory, releases & enrollment history</summary>
+        <div>
+          <FleetOperationsOverview data={data} />
+        </div>
+      </details>
 
       <AgentEnrollmentDrawer open={enrollmentOpen} onOpenChange={setEnrollmentOpen} data={data} />
     </PageContainer>
@@ -209,13 +223,11 @@ function FleetOperationsOverview({ data }: { data: AgentManagementWorkspaceData 
         {osRows.map((row) => (
           <article key={row.os}>
             <span>
-              <ObservationMark compact tone={row.drift ? "warning" : "success"} />
+              <ObservationMark compact tone={!row.total ? "info" : row.drift ? "warning" : "success"} />
             </span>
             <div>
               <strong>{row.os}</strong>
-              <p>
-                {row.healthy}/{row.total} healthy
-              </p>
+              <p>{row.total ? `${row.healthy}/${row.total} healthy` : "No endpoint observed"}</p>
             </div>
             <small>{row.drift} version drift</small>
           </article>

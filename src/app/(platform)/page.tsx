@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowRight,
   BellRing,
+  BrainCircuit,
   CircleGauge,
   HardDrive,
   MessageSquareMore,
@@ -31,6 +32,7 @@ export const dynamic = "force-dynamic";
 // it was removed because it did not represent endpoint locations or support an operator decision.
 
 const pivots = [
+  { href: "/behavior-intelligence", label: "Behavior Intelligence", detail: "Inspect retained user-days, baselines and source evidence", icon: BrainCircuit },
   {
     href: "/alerts",
     label: "Detection triage",
@@ -316,7 +318,7 @@ export default async function SituationPage() {
             <CircleGauge />
           </div>
           <nav>
-            {pivots.map(({ href, label, detail, icon: Icon }) => (
+            {pivots.filter(({ href }) => href !== "/behavior-intelligence" || hasPermission(user.role, "risk.view")).map(({ href, label, detail, icon: Icon }) => (
               <Link href={href} key={href}>
                 <Icon />
                 <span>
