@@ -122,6 +122,8 @@ const requiredFiles = [
   "VERIFY-INSIDEER-EYE.ps1",
   "COLLECT-DIAGNOSTICS.ps1",
   "scripts/powershell-release-audit.mjs",
+  "scripts/native-product.ps1",
+  "scripts/native-product.example.json",
 ];
 for (const file of requiredFiles) if (!(await exists(file))) failures.push(`Missing required file: ${file}`);
 
@@ -137,8 +139,9 @@ if (await exists("docs")) {
 notes.push(`${docs.length} current documentation files`);
 
 const scripts = (await readdir(path.join(root, "scripts"), { withFileTypes: true })).filter((entry) => entry.isFile());
-if (scripts.length > 19)
-  failures.push(`scripts/ has ${scripts.length} files; expected at most 19 maintained utilities.`);
+// Includes the documented native lifecycle entrypoint and its configuration example.
+if (scripts.length > 21)
+  failures.push(`scripts/ has ${scripts.length} files; expected at most 21 maintained utilities.`);
 notes.push(`${scripts.length} maintained scripts`);
 
 const repositoryFiles = await walk(root);
