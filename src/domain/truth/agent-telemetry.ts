@@ -39,3 +39,15 @@ export function projectAgentTelemetry(
       ? "delayed"
       : "not_available";
 }
+
+export function updateLastEvent(
+  event: NormalizedTelemetryEvent,
+  current: { at?: string; userId?: string; userDisplayName?: string },
+) {
+  if (!current.at || event.occurredAt > current.at) current.at = event.occurredAt;
+  if (event.eventType === "behavior_coverage_report") return;
+  if (event.userId?.trim()) current.userId = event.userId.trim();
+  const displayName =
+    typeof event.metadata.userDisplayName === "string" ? event.metadata.userDisplayName.trim() : undefined;
+  if (displayName) current.userDisplayName = displayName;
+}

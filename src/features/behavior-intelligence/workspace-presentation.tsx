@@ -1,5 +1,6 @@
 import { Clock3 } from "lucide-react";
-import type { BehaviorAnalysisView } from "@/types/behavior-intelligence";
+import { behaviorWorkspaceMetrics } from "./presentation";
+import type { BehaviorAnalysisView, BehaviorWorkspaceView } from "@/types/behavior-intelligence";
 
 export const panel = "rounded-xl border border-border bg-card p-5 sm:p-6";
 export const input =
@@ -139,5 +140,28 @@ export function HistoryChart({
         lines connect retained observations only. Select a point to inspect its evidence.
       </figcaption>
     </figure>
+  );
+}
+
+export function BehaviorMetricsStrip({ data }: { data?: BehaviorWorkspaceView }) {
+  const metrics = behaviorWorkspaceMetrics(data);
+  return (
+    <dl className="analyst-metric-strip">
+      {[
+        ["Monitored identities", metrics.monitored],
+        ["Users with retained scores", metrics.analyzed],
+        ["Native daily review signals", metrics.signals],
+      ].map(([title, value]) => (
+        <div key={title}>
+          <dt>{title}</dt>
+          <dd>{data?.status === "available" ? value : "—"}</dd>
+        </div>
+      ))}
+      <div>
+        <dt>Observed endpoint actors</dt>
+        <dd>{data?.status === "available" ? (metrics.observed ?? "Not supplied") : "—"}</dd>
+        <p>Returned events; attribution requires a verified binding</p>
+      </div>
+    </dl>
   );
 }

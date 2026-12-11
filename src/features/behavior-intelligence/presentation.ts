@@ -88,3 +88,19 @@ export function selectBehaviorAnalysis(
   );
   return { visible, current: visible.find((row) => row.id === selectedId) ?? visible[0] };
 }
+
+export function behaviorWorkspaceMetrics(data?: BehaviorWorkspaceView) {
+  const scored = (data?.analyses ?? []).filter(
+    (row) => row.state === "completed" && Number.isFinite(row.record.prediction?.rawScore),
+  );
+  return {
+    monitored: new Set(data?.bindings.map((binding) => binding.user_id)).size,
+    analyzed: new Set(scored.map((row) => row.user_id)).size,
+    signals: scored.filter(
+      (row) => row.record.provenance === "native_telemetry" && row.record.prediction?.alert === true,
+    ).length,
+    observed: data?.actors
+      ? new Set(data.actors.map((actor) => JSON.stringify([actor.deviceId, actor.localActor]))).size
+      : undefined,
+  };
+}

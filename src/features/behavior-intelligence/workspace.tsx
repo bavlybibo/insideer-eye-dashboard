@@ -10,7 +10,7 @@ import type { BehaviorAnalysisView, BehaviorWorkspaceView } from "@/types/behavi
 import { BehaviorAnalysisDetail } from "./analysis-detail";
 import { BehaviorMonitoredUsers } from "./monitored-users";
 import { BehaviorWorkspaceTools } from "./workspace-tools";
-import { panel, input, score, Tag, behaviorSourceLabel } from "./workspace-presentation";
+import { panel, input, score, Tag, behaviorSourceLabel, BehaviorMetricsStrip } from "./workspace-presentation";
 import { readBehaviorWorkspace, mutateBehaviorWorkspace } from "@/services/behavior-intelligence.client";
 import { analysisDecision, analysisInterval, isWindowExperiment, selectBehaviorAnalysis } from "./presentation";
 
@@ -147,15 +147,6 @@ export function BehaviorIntelligenceWorkspace({
     setActiveUserId(initialUserId);
     setAnalysisKind("");
   }, [environment.id, initialAnalysisId, initialUserId]);
-  const scored = analyses.filter((r) => r.state === "completed" && Number.isFinite(r.record.prediction?.rawScore));
-  const signals = scored.filter(
-    (r) => r.record.provenance === "native_telemetry" && r.record.prediction?.alert === true,
-  );
-  const monitored = new Set(data?.bindings.map((binding) => binding.user_id));
-  const analyzed = new Set(scored.map((row) => row.user_id));
-  const observed = data?.actors
-    ? new Set(data.actors.map((actor) => JSON.stringify([actor.deviceId, actor.localActor])))
-    : undefined;
   return (
     <PageContainer className="behavior-workspace space-y-5 pb-10">
       <header className="domain-header behavior-header">
@@ -218,23 +209,7 @@ export function BehaviorIntelligenceWorkspace({
           Missing data is not zero activity.
         </div>
       ) : null}
-      <dl className="analyst-metric-strip">
-        {[
-          ["Monitored identities", monitored.size],
-          ["Users with retained scores", analyzed.size],
-          ["Native daily review signals", signals.length],
-        ].map(([title, value]) => (
-          <div key={title}>
-            <dt>{title}</dt>
-            <dd>{data?.status === "available" ? value : "—"}</dd>
-          </div>
-        ))}
-        <div>
-          <dt>Observed endpoint actors</dt>
-          <dd>{data?.status === "available" ? (observed?.size ?? "Not supplied") : "—"}</dd>
-          <p>Returned events; attribution requires a verified binding</p>
-        </div>
-      </dl>
+      <BehaviorMetricsStrip data={data} />
       <BehaviorMonitoredUsers
         key={environment.id}
         data={data}

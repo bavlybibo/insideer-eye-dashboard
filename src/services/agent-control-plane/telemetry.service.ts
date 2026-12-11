@@ -6,7 +6,7 @@ import {
   behaviorCoverageReceiptSchema,
 } from "@/lib/behavior-intelligence/coverage";
 import { persistBehaviorCoverage } from "@/repositories/behavior-source.repository";
-import { projectAgentTelemetry } from "@/domain/truth/agent-telemetry";
+import { projectAgentTelemetry, updateLastEvent } from "@/domain/truth/agent-telemetry";
 
 import { getAgentControlPlaneConfig } from "@/lib/agents/config";
 import { calculateAgentStatus } from "@/lib/agents/status";
@@ -88,18 +88,6 @@ function rejectEvent(
 function linkedEvidenceId(event: NormalizedTelemetryEvent) {
   const value = event.metadata.detectionEvidenceId;
   return typeof value === "string" ? value : undefined;
-}
-
-function updateLastEvent(
-  event: NormalizedTelemetryEvent,
-  current: { at?: string; userId?: string; userDisplayName?: string },
-) {
-  if (!current.at || event.occurredAt > current.at) current.at = event.occurredAt;
-  if (event.eventType === "behavior_coverage_report") return;
-  if (event.userId?.trim()) current.userId = event.userId.trim();
-  const displayName =
-    typeof event.metadata.userDisplayName === "string" ? event.metadata.userDisplayName.trim() : undefined;
-  if (displayName) current.userDisplayName = displayName;
 }
 
 export async function ingestAgentEventBatch(
