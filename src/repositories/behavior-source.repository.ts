@@ -3,7 +3,12 @@ import { createHash } from "node:crypto";
 import { getPostgresClient } from "@/repositories/postgres-insider-risk/client";
 import { withRlsScope } from "@/repositories/postgres-insider-risk/rls";
 import { assertBehaviorActorProof } from "@/lib/behavior-intelligence/actor-proof";
-import { behaviorCoverageReceiptSchema, validateBehaviorCoverage } from "@/lib/behavior-intelligence/coverage";
+import {
+  assertNativeCoverageProof,
+  linuxCoverageProofSchema,
+  behaviorCoverageReceiptSchema,
+  validateBehaviorCoverage,
+} from "@/lib/behavior-intelligence/coverage";
 import type { BehaviorScope } from "@/lib/behavior-intelligence/features";
 import type { BehaviorSourceEvent } from "@/lib/behavior-intelligence/telemetry";
 type CoverageEvent = BehaviorSourceEvent & { ingestedAt?: string };
@@ -12,6 +17,8 @@ export async function persistBehaviorCoverage(event: CoverageEvent, platform: st
   if (event.eventType !== "behavior_coverage_report") return;
   const receipt = behaviorCoverageReceiptSchema.parse(event.metadata.behaviorCoverage);
   const receiptHash = validateBehaviorCoverage(receipt, platform, event.ingestedAt ?? new Date().toISOString());
+  assertNativeCoverageProof(receipt, event.metadata.nativeCoverageProof);
+  const sourceProof = linuxCoverageProofSchema.safeParse(event.metadata.nativeCoverageProof);
   if (
     event.userId !== receipt.localActor ||
     !event.deviceId ||
@@ -38,6 +45,7 @@ export async function persistBehaviorCoverage(event: CoverageEvent, platform: st
       evidenceIds: [event.eventId, ...receipt.evidenceIds],
       sourceEventId: event.eventId,
       receiptHash,
+      sourceProof: sourceProof.success ? sourceProof.data : null,
       receipt,
     };
     const id = "coverage_" + createHash("sha256").update(event.eventId).digest("hex");

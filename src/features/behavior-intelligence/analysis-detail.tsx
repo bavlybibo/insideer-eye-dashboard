@@ -42,6 +42,12 @@ export function BehaviorAnalysisDetail({
             </div>
             <Tag value={current.state} />
           </div>
+          {current.record.features?.historyCoverageGaps?.length ? (
+            <p role="status" className="analyst-warning">
+              Cold start: historical statistics are withheld. Incomplete prior observations remain visible in source
+              details and were not replaced with activity counts.
+            </p>
+          ) : null}
           <div className="behavior-score-summary">
             <div>
               <span>Raw model score</span>

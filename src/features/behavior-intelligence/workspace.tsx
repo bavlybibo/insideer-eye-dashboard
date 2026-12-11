@@ -206,7 +206,11 @@ export function BehaviorIntelligenceWorkspace({
           <p>Endpoint actor → directory user</p>
         </div>
       </dl>
-      {analyses.some((row) => ["controlled_test_input", "controlled_replay"].includes(row.record.provenance ?? "")) ? (
+      {analyses.some((row) =>
+        ["controlled_test_input", "controlled_replay", "controlled_native_telemetry"].includes(
+          row.record.provenance ?? "",
+        ),
+      ) ? (
         <div role="note" className="behavior-controlled-note">
           <TriangleAlert className="size-4 shrink-0" />
           <p>

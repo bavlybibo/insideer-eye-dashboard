@@ -5,7 +5,7 @@ export type BehaviorAnalysisView = {
   analysis_date: string;
   updated_at: string;
   record: {
-    provenance?: "native_telemetry" | "controlled_test_input" | "controlled_replay";
+    provenance?: "native_telemetry" | "controlled_native_telemetry" | "controlled_test_input" | "controlled_replay";
     userId?: string;
     date?: string;
     endpointIds?: string[];
@@ -28,6 +28,7 @@ export type BehaviorAnalysisView = {
     features?: {
       status: string;
       historyRows: number;
+      historyCoverageGaps?: string[];
       historyStatus?: string;
       historyDates?: string[];
       vector?: number[];

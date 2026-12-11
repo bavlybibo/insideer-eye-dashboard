@@ -70,14 +70,22 @@ export function calculateBehaviorFeatures(current: DailyBehaviorRow, rows: reado
     .filter((row) => row.observed && row.date < current.date)
     .toSorted((a, b) => a.date.localeCompare(b.date))
     .slice(-30);
-  const selected = [current, ...history];
+  // Below five observed rows the frozen pipeline uses no historical values at all.
+  // Retain their dates/gaps, but do not require unavailable values that cannot affect a cold vector.
+  const cold = history.length < 5;
+  const selected = [current, ...(cold ? [] : history)];
+  const historyCoverageGaps = history.flatMap((row) =>
+    behaviorCategories
+      .filter((key) => row.coverage[key] !== "complete" || row.counts[key] === null)
+      .map((key) => row.date + ":" + key + ":" + row.coverage[key]),
+  );
   const missing = selected.flatMap((row) =>
     behaviorCategories
       .filter((key) => row.coverage[key] !== "complete" || row.counts[key] === null)
       .map((key) => row.date + ":" + key + ":" + row.coverage[key]),
   );
   if (!current.observed) return { status: "unobserved_day" as const, historyRows: history.length, missing };
-  if (selected.some((row) => !row.closed))
+  if ([current, ...history].some((row) => !row.closed))
     return { status: "day_not_closed" as const, historyRows: history.length, missing };
   if (missing.length) return { status: "missing_coverage" as const, historyRows: history.length, missing };
   for (const row of selected)
@@ -85,7 +93,6 @@ export function calculateBehaviorFeatures(current: DailyBehaviorRow, rows: reado
       if (!Number.isSafeInteger(row.counts[key]) || Number(row.counts[key]) < 0)
         throw new Error("BEHAVIOR_INVALID_COUNT");
   const features: number[] = [];
-  const cold = history.length < 5;
   for (const key of behaviorCategories) {
     const value = Number(current.counts[key]);
     let mean = 0;
@@ -112,6 +119,7 @@ export function calculateBehaviorFeatures(current: DailyBehaviorRow, rows: reado
     vector: Array.from(vector),
     vectorSha256: createHash("sha256").update(bytes).digest("hex"),
     historyRows: history.length,
+    historyCoverageGaps,
     historyStatus: cold ? ("insufficient_history" as const) : ("established" as const),
     historyDates: history.map((row) => row.date),
     missing,

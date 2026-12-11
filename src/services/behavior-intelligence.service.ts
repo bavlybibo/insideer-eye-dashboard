@@ -88,7 +88,11 @@ export async function prepareBehaviorDay(scope: BehaviorScope, userId: string, d
       ...scope,
       userId,
       date,
-      provenance: "native_telemetry",
+      provenance:
+        sources.events.length > 0 &&
+        sources.events.every((event) => event.metadata.collectionPurpose === "controlled_native_validation")
+          ? "controlled_native_telemetry"
+          : "native_telemetry",
       model: behaviorModel,
       features,
       coverage: daily.row.coverage,

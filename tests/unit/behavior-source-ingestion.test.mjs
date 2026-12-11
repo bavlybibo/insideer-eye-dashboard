@@ -36,7 +36,7 @@ function receipt(extra = {}) {
     category: "logon_events",
     localActor: "controlled-loginuid",
     scopeHash: "a".repeat(64),
-    generation: "controlled-boot",
+    generation: "12345678-1234-1234-1234-123456789012:controlled-boot",
     sequence: 0,
     previousHash: null,
     startUtc,
@@ -415,12 +415,39 @@ test("tampered duplicate projects only the authoritative stored event and receip
     localActor: "tampered-controlled-actor",
     category: "file_events",
     scopeHash: "b".repeat(64),
-    generation: "tampered-boot",
+    generation: "12345678-1234-1234-1234-123456789012:tampered-boot",
     evidenceIds: ["tampered-proof"],
     state: "complete",
     nativeLost: 0,
   });
-  const incoming = coverageEvent({ userId: forged.localActor, metadata: { behaviorCoverage: forged } });
+  const incoming = coverageEvent({
+    userId: forged.localActor,
+    metadata: {
+      behaviorCoverage: forged,
+      nativeCoverageProof: {
+        contract: "linux-native-source-proof-v1",
+        sourceBatchSha256: "b".repeat(64),
+        generation: forged.generation,
+        scopeHash: forged.scopeHash,
+        auditDeliveryProven: true,
+        dispatcherKnown: true,
+        dispatcherLost: 0,
+        dispatcherDropped: 0,
+        auditKernelLost: 0,
+        barrierStart:
+          "audit:12345678-1234-1234-1234-123456789012:" + (Date.parse(forged.startUtc) / 1000).toFixed(3) + ":1",
+        barrierEnd:
+          "audit:12345678-1234-1234-1234-123456789012:" + (Date.parse(forged.endUtc) / 1000).toFixed(3) + ":2",
+        fileKnown: true,
+        fileLost: 0,
+        fileDropped: 0,
+        fileUnsupported: 0,
+        usbKnown: true,
+        usbLost: 0,
+        usbUnresolved: 0,
+      },
+    },
+  });
   const result = await f.ingest(batch(incoming));
   assertCounts(result, 0, 1, 0, 0);
   assert.equal(result.outcomes[0].disposition, "duplicate");
@@ -574,3 +601,48 @@ test("actual bind route rejects an inactive directory target after validating so
   assert.equal((await response.json()).error.message, "BEHAVIOR_DIRECTORY_IDENTITY_NOT_FOUND");
   assert.equal(f.log.bindingWrites.length, 0);
 });
+
+function controlledComplete(extra = {}) {
+  const r = receipt({ state: "complete", nativeLost: 0, ...extra });
+  const p = {
+    contract: "linux-native-source-proof-v1",
+    sourceBatchSha256: "b".repeat(64),
+    generation: r.generation,
+    scopeHash: r.scopeHash,
+    auditDeliveryProven: true,
+    dispatcherKnown: true,
+    dispatcherLost: 0,
+    dispatcherDropped: 0,
+    auditKernelLost: 0,
+    barrierStart: "audit:12345678-1234-1234-1234-123456789012:" + (Date.parse(r.startUtc) / 1000).toFixed(3) + ":1",
+    barrierEnd: "audit:12345678-1234-1234-1234-123456789012:" + (Date.parse(r.endUtc) / 1000).toFixed(3) + ":2",
+    fileKnown: true,
+    fileLost: 0,
+    fileDropped: 0,
+    fileUnsupported: 0,
+    usbKnown: true,
+    usbLost: 0,
+    usbUnresolved: 0,
+  };
+  return coverageEvent({ metadata: { fixtureOnly: true, behaviorCoverage: r, nativeCoverageProof: p } });
+}
+test("complete source receipts retain the actual delivery proof at projection", async () => {
+  const f = fixture();
+  const e = controlledComplete();
+  const result = await f.ingest(batch(e));
+  assertCounts(result, 1, 0, 0, 0);
+  assert.deepEqual([...f.coverage.values()][0].sourceProof, e.metadata.nativeCoverageProof);
+});
+for (const [name, change] of [
+  ["missing", null],
+  ["malformed", {}],
+  ["unknown dispatcher", { dispatcherKnown: false }],
+  ["missing completed file provider", { fileKnown: false }],
+  ["marker unrelated to window", { barrierEnd: "audit:12345678-1234-1234-1234-123456789012:1.000:2" }],
+])
+  test("complete source coverage rejects " + name + " proof before insert", async () => {
+    const e = controlledComplete({ category: "file_events" });
+    e.metadata.nativeCoverageProof = change === null ? null : { ...e.metadata.nativeCoverageProof, ...change };
+    if (name === "malformed") e.metadata.nativeCoverageProof = {};
+    await assertPermanent(e);
+  });

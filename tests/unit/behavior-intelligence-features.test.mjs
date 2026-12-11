@@ -78,3 +78,40 @@ test("missing coverage is never genuine zero; open/unobserved days are not score
   assert.equal(calculateBehaviorFeatures(row("2026-12-06", 0, { closed: false }), []).status, "day_not_closed");
   assert.throws(() => calculateBehaviorFeatures(row("2026-12-06", -1), []));
 });
+
+test("cold-start vector does not consume unavailable values in fewer than five historical observations", () => {
+  const current = {
+    tenantId: "t",
+    organizationId: "o",
+    environmentId: "e",
+    userId: "u",
+    date: "2026-12-12",
+    timezone: "Etc/UTC",
+    observed: true,
+    closed: true,
+    counts: { logon_events: 1, file_events: 2, device_events: 0 },
+    coverage: { logon_events: "complete", file_events: "complete", device_events: "complete" },
+    endpointIds: ["d"],
+    evidenceIds: ["current-source"],
+  };
+  const partial = {
+    ...current,
+    date: "2026-12-11",
+    counts: { logon_events: null, file_events: null, device_events: null },
+    coverage: { logon_events: "partial", file_events: "partial", device_events: "partial" },
+    evidenceIds: ["startup-source"],
+  };
+  const cold = calculateBehaviorFeatures(current, [partial]);
+  assert.equal(cold.status, "ready");
+  assert.equal(cold.historyRows, 1);
+  assert.equal(cold.historyCoverageGaps.length, 3);
+  assert.deepEqual(cold.vector, calculateBehaviorFeatures(current, []).vector);
+  const missingCurrent = {
+    ...current,
+    counts: { ...current.counts, file_events: null },
+    coverage: { ...current.coverage, file_events: "partial" },
+  };
+  assert.equal(calculateBehaviorFeatures(missingCurrent, [partial]).status, "missing_coverage");
+  const five = Array.from({ length: 5 }, (_, i) => ({ ...partial, date: "2026-12-" + String(i + 1).padStart(2, "0") }));
+  assert.equal(calculateBehaviorFeatures(current, five).status, "missing_coverage");
+});

@@ -20,13 +20,20 @@ export function summarizeBehaviorReview(data: BehaviorWorkspaceView) {
   const signals = native.filter((row) => row.record.prediction?.alert === true);
   return {
     native,
-    controlled: completed.filter((row) => row.record.provenance === "controlled_test_input"),
+    controlled: completed.filter((row) =>
+      ["controlled_test_input", "controlled_replay", "controlled_native_telemetry"].includes(
+        row.record.provenance ?? "",
+      ),
+    ),
     signals,
     needsReview: signals.filter((row) => latestReview.get(row.id)?.disposition !== "benign_anomaly"),
     blocked: data.analyses.filter((row) => row.state === "blocked" || row.state === "failed"),
     // Unlabeled historical records are never silently promoted to native evidence.
     unattributed: completed.filter(
-      (row) => !["native_telemetry", "controlled_test_input"].includes(row.record.provenance ?? ""),
+      (row) =>
+        !["native_telemetry", "controlled_test_input", "controlled_replay", "controlled_native_telemetry"].includes(
+          row.record.provenance ?? "",
+        ),
     ),
   };
 }

@@ -147,3 +147,68 @@ export function coverageForDay(
   }
   return result;
 }
+
+const counter = z.number().int().nonnegative().nullable();
+export const linuxCoverageProofSchema = z
+  .object({
+    contract: z.literal("linux-native-source-proof-v1"),
+    sourceBatchSha256: hash,
+    generation: z.string().min(1).max(100),
+    scopeHash: hash,
+    auditDeliveryProven: z.boolean(),
+    dispatcherKnown: z.boolean(),
+    dispatcherLost: counter,
+    dispatcherDropped: counter,
+    auditKernelLost: counter,
+    barrierStart: z.string().max(200).nullable(),
+    barrierEnd: z.string().max(200).nullable(),
+    fileKnown: z.boolean(),
+    fileLost: counter,
+    fileDropped: counter,
+    fileUnsupported: counter,
+    usbKnown: z.boolean(),
+    usbLost: counter,
+    usbUnresolved: counter,
+  })
+  .strict();
+/** Complete temporal coverage requires retained OS-source evidence, not just a boolean supplied by an endpoint. */
+export function assertNativeCoverageProof(receipt: BehaviorCoverageReceipt, value: unknown) {
+  if (receipt.state !== "complete") return;
+  if (receipt.provider !== "linux_audit_behavior_v1") throw new Error("BEHAVIOR_NATIVE_SOURCE_PROOF_UNSUPPORTED");
+  const parsed = linuxCoverageProofSchema.safeParse(value);
+  if (!parsed.success) throw new Error("BEHAVIOR_NATIVE_SOURCE_PROOF_REQUIRED");
+  const p = parsed.data;
+  if (p.generation !== receipt.generation || p.scopeHash !== receipt.scopeHash)
+    throw new Error("BEHAVIOR_COVERAGE_SOURCE_PROOF_MISMATCH");
+  if (receipt.category === "device_events") {
+    if (!p.usbKnown || p.usbLost !== 0 || p.usbUnresolved !== 0)
+      throw new Error("BEHAVIOR_DEVICE_COVERAGE_NOT_ESTABLISHED");
+    return;
+  }
+  if (
+    !p.auditDeliveryProven ||
+    !p.dispatcherKnown ||
+    p.dispatcherLost !== 0 ||
+    p.dispatcherDropped !== 0 ||
+    p.auditKernelLost !== 0 ||
+    !/^audit:[a-f0-9-]{36}:[0-9]+\.[0-9]+:[0-9]+$/.test(p.barrierStart ?? "") ||
+    !/^audit:[a-f0-9-]{36}:[0-9]+\.[0-9]+:[0-9]+$/.test(p.barrierEnd ?? "")
+  )
+    throw new Error("BEHAVIOR_AUDIT_DELIVERY_NOT_ESTABLISHED");
+  const marker = (id: string | null) => /^audit:([a-f0-9-]{36}):([0-9]+\.[0-9]+):([0-9]+)$/.exec(id ?? "");
+  const a = marker(p.barrierStart)!,
+    b = marker(p.barrierEnd)!;
+  if (
+    a[1] !== b[1] ||
+    a[1] !== p.generation.split(":")[0] ||
+    BigInt(a[3]) >= BigInt(b[3]) ||
+    Math.abs(Number(a[2]) * 1000 - Date.parse(receipt.startUtc)) > 1000 ||
+    Math.abs(Number(b[2]) * 1000 - Date.parse(receipt.endUtc)) > 1000
+  )
+    throw new Error("BEHAVIOR_COVERAGE_MARKER_BOUNDARY_MISMATCH");
+  if (
+    receipt.category === "file_events" &&
+    (!p.fileKnown || p.fileLost !== 0 || p.fileDropped !== 0 || p.fileUnsupported !== 0)
+  )
+    throw new Error("BEHAVIOR_FILE_COVERAGE_NOT_ESTABLISHED");
+}

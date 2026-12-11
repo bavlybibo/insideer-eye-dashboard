@@ -4,7 +4,11 @@ import { getPostgresClient } from "@/repositories/postgres-insider-risk/client";
 import { withRlsScope } from "@/repositories/postgres-insider-risk/rls";
 import type { BehaviorScope, DailyBehaviorRow } from "@/lib/behavior-intelligence/features";
 import type { ActorBinding, BehaviorSourceEvent, DayCoverage } from "@/lib/behavior-intelligence/telemetry";
-import { coverageForDay, type StoredCoverageReceipt } from "@/lib/behavior-intelligence/coverage";
+import {
+  assertNativeCoverageProof,
+  coverageForDay,
+  type StoredCoverageReceipt,
+} from "@/lib/behavior-intelligence/coverage";
 type JsonRecord = Record<string, unknown>;
 function jsonValue(value: JsonRecord) {
   const encoded = JSON.stringify(value, (_key, item: unknown) => {
@@ -92,12 +96,21 @@ export async function behaviorDaySources(scope: BehaviorScope, userId: string, d
     and e.occurred_at < (${date}::date+1) at time zone 'UTC' order by e.occurred_at,e.id limit 100001`;
     if (events.length > 100000) throw new Error("BEHAVIOR_DAY_EVENT_BUDGET_EXCEEDED");
     const coverage = await tx<
-      { record: DayCoverage & { receipt?: StoredCoverageReceipt; sourceEventId: string; receiptHash: string } }[]
+      {
+        record: DayCoverage & {
+          receipt?: StoredCoverageReceipt;
+          sourceEventId: string;
+          receiptHash: string;
+          sourceProof?: unknown;
+        };
+      }[]
     >`select record from behavior_coverage_evidence
    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
     and user_id=${userId} and end_utc > ${date}::date at time zone 'UTC'
     and start_utc < (${date}::date+1) at time zone 'UTC' order by start_utc limit 100001`;
     if (coverage.length > 100000) throw new Error("BEHAVIOR_COVERAGE_BUDGET_EXCEEDED");
+    for (const row of coverage)
+      if (row.record.receipt) assertNativeCoverageProof(row.record.receipt, row.record.sourceProof);
     const history = await tx<
       { record: { row: DailyBehaviorRow }; input_sha256: string }[]
     >`select record,input_sha256 from (select distinct on (analysis_date) record,input_sha256,analysis_date from behavior_daily_inputs

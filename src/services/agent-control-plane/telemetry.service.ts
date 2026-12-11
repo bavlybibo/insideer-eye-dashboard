@@ -1,6 +1,10 @@
 import "server-only";
 
-import { validateBehaviorCoverage, behaviorCoverageReceiptSchema } from "@/lib/behavior-intelligence/coverage";
+import {
+  assertNativeCoverageProof,
+  validateBehaviorCoverage,
+  behaviorCoverageReceiptSchema,
+} from "@/lib/behavior-intelligence/coverage";
 import { persistBehaviorCoverage } from "@/repositories/behavior-source.repository";
 import { projectAgentTelemetry } from "@/domain/truth/agent-telemetry";
 
@@ -282,6 +286,7 @@ export async function ingestAgentEventBatch(
       try {
         const receipt = behaviorCoverageReceiptSchema.parse(event.metadata.behaviorCoverage);
         validateBehaviorCoverage(receipt, coverageAgent?.os ?? "", result.receivedAt);
+        assertNativeCoverageProof(receipt, event.metadata.nativeCoverageProof);
         if (
           event.userId !== receipt.localActor ||
           event.simulatedScenarioId ||
