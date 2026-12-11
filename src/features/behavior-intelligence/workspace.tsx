@@ -213,7 +213,7 @@ export function BehaviorIntelligenceWorkspace({
           <Database className="size-4" />
           <strong>Evidence store unavailable.</strong>{" "}
           {data.reason === "schema_not_initialized"
-            ? "Behavior Intelligence migration 49 is required."
+            ? "Database setup is incomplete. Run the documented setup to enable Behavior Intelligence."
             : "The source could not be read."}{" "}
           Missing data is not zero activity.
         </div>
