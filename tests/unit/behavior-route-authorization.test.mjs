@@ -32,6 +32,10 @@ function fixture({ role = "it_admin", signedIn = true, targetDeny = false } = {}
         calls.push(["prepare", ...a]);
         return { state: "blocked" };
       },
+      prepareBehaviorExperiment: async (...a) => {
+        calls.push(["experiment", ...a]);
+        return { state: "pending" };
+      },
       executeBehaviorJob: async (...a) => {
         calls.push(["run", ...a]);
         return { state: "pending" };
@@ -96,6 +100,13 @@ test("actual Behavior routes enforce environment and browser mutation boundaries
 test("each mutation checks its actual operation permission and rejects unscoped device binding", async () => {
   for (const body of [
     { operation: "prepare", userId: "u", date: "2026-12-01" },
+    {
+      operation: "experiment",
+      userId: "u",
+      deviceId: "d",
+      startUtc: "2026-12-01T10:00:00Z",
+      endUtc: "2026-12-01T10:01:00Z",
+    },
     { operation: "run", analysisId: "a" },
     { operation: "bind", proofEventId: "source-proof", deviceId: "foreign-device", localActor: "actor", userId: "u" },
     { operation: "review", analysisId: "a", disposition: "needs_context", note: "Retain observed evidence" },
@@ -126,6 +137,43 @@ test("each mutation checks its actual operation permission and rejects unscoped 
     200,
   );
   assert.deepEqual(prepared.calls, [["prepare", scope, "u", "2026-12-01"]]);
+});
+test("experiment uses detections.manage with scoped dispatch and strict bounded UTC input", async () => {
+  const body = {
+    operation: "experiment",
+    userId: "u",
+    deviceId: "d",
+    startUtc: "2026-12-01T10:00:00Z",
+    endUtc: "2026-12-01T10:01:00Z",
+  };
+  // SOC analysts can manage detections but cannot manage users: this distinguishes the permission.
+  const allowed = fixture({ role: "soc_analyst" });
+  assert.equal((await allowed.route.POST(request(body))).status, 200);
+  assert.deepEqual(allowed.calls, [
+    ["experiment", scope, "u", { deviceId: "d", startUtc: body.startUtc, endUtc: body.endUtc }],
+  ]);
+  for (const options of [{ signedIn: false }, { targetDeny: true }, { role: "employee" }]) {
+    const denied = fixture(options);
+    assert.equal((await denied.route.POST(request(body))).status, options.signedIn === false ? 401 : 403);
+    assert.equal(denied.calls.length, 0);
+  }
+  for (const extra of [
+    { environmentId: "foreign" },
+    { deviceId: "" },
+    { startUtc: "2026-02-30T10:00:00Z" },
+    { endUtc: "2026-12-01T10:00:09Z" },
+    { endUtc: "2026-12-01T14:00:01Z" },
+    { endUtc: "2026-12-02T00:00:00Z" },
+    { startUtc: "2026-12-01T10:00:00+00:00" },
+    { startUtc: "2099-12-01T10:00:00Z", endUtc: "2099-12-01T10:01:00Z" },
+  ]) {
+    const rejected = fixture();
+    assert.equal((await rejected.route.POST(request({ ...body, ...extra }))).status, 422);
+    assert.equal(rejected.calls.length, 0);
+  }
+  const foreign = fixture();
+  assert.equal((await foreign.route.POST(request(body, { "x-environment-id": "foreign" }))).status, 403);
+  assert.equal(foreign.calls.length, 0);
 });
 test("malformed operation cannot reach preparation inference binding or review", async () => {
   for (const body of [

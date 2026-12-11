@@ -67,6 +67,28 @@ export function coverageForDay(
     end = start + 86400000;
   if (!Number.isFinite(start) || new Date(start).toISOString().slice(0, 10) !== date)
     throw new Error("BEHAVIOR_INVALID_DATE");
+  return coverageForInterval(
+    scope,
+    userId,
+    deviceId,
+    new Date(start).toISOString(),
+    new Date(end).toISOString(),
+    receipts,
+  );
+}
+/** The same receipt-chain rules, restricted to the requested half-open interval. */
+export function coverageForInterval(
+  scope: BehaviorScope,
+  userId: string,
+  deviceId: string,
+  startUtc: string,
+  endUtc: string,
+  receipts: readonly StoredCoverageReceipt[],
+): DayCoverage[] {
+  const start = Date.parse(startUtc),
+    end = Date.parse(endUtc);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+    throw new Error("BEHAVIOR_COVERAGE_TIME_INVALID");
   const groups = new Map<string, StoredCoverageReceipt[]>();
   for (const r of receipts) {
     const { eventId: _eventId, receiptHash, ...receipt } = r;

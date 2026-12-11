@@ -1,9 +1,13 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, FileSearch, ShieldAlert } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileSearch, FlaskConical, ShieldAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { BehaviorAnalysisView, BehaviorWorkspaceView } from "@/types/behavior-intelligence";
 import { panel, input, action, score, label, Tag, HistoryChart, behaviorSourceLabel } from "./workspace-presentation";
+import { analysisDecision, analysisEndpoints, analysisInterval, isWindowExperiment } from "./presentation";
+import { BehaviorActivityTimeline } from "./activity-timeline";
+import { BehaviorFeatureValues } from "./feature-values";
+import { utcTime } from "./source-readiness";
 export function BehaviorAnalysisDetail({
   current,
   history,
@@ -12,6 +16,7 @@ export function BehaviorAnalysisDetail({
   canReview,
   busy,
   mutate,
+  onSelectAnalysis,
 }: {
   current?: BehaviorAnalysisView;
   history: BehaviorAnalysisView[];
@@ -20,6 +25,7 @@ export function BehaviorAnalysisDetail({
   canReview: boolean;
   busy: boolean;
   mutate: (body: Record<string, unknown>) => Promise<void>;
+  onSelectAnalysis?: (id: string) => void;
 }) {
   const [note, setNote] = useState("");
   const [disposition, setDisposition] = useState("needs_context");
@@ -27,25 +33,45 @@ export function BehaviorAnalysisDetail({
     setNote("");
     setDisposition("needs_context");
   }, [current?.id]);
+  const experimental = current ? isWindowExperiment(current) : false;
+  const threshold = current?.record.prediction?.threshold ?? data?.model.threshold;
   return (
     <section className={panel + " behavior-evidence"} aria-label="Selected analysis">
       {current ? (
         <>
           <div className="behavior-selection-heading">
             <div>
-              <p className="analyst-eyebrow">Selected user-day</p>
+              <p className="analyst-eyebrow">{experimental ? "Selected window experiment" : "Selected user-day"}</p>
               <h2 className="mt-1 break-words text-xl font-semibold">{current.user_id}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">{analysisInterval(current)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {current.analysis_date} UTC · {behaviorSourceLabel(current.record.provenance)} ·{" "}
-                {current.record.features?.historyRows ?? "Unknown"} prior observations
+                {behaviorSourceLabel(current.record.provenance)} · {current.record.features?.historyRows ?? "Unknown"}{" "}
+                prior observed rows
               </p>
+              <Link
+                className="mt-2 inline-block text-xs text-primary underline"
+                href={"/users/" + encodeURIComponent(current.user_id)}
+              >
+                Open directory user →
+              </Link>
             </div>
             <Tag value={current.state} />
           </div>
+          {experimental ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Short-window model experiment; not a daily risk assessment. Production alerts are suppressed.
+            </p>
+          ) : null}
+          {experimental && current.state === "pending" ? (
+            <p role="status" className="analyst-notice mt-3">
+              Scheduled execution: {utcTime(current.record.availableAt)}. Refresh evidence after the worker processes
+              the interval.
+            </p>
+          ) : null}
           {current.record.features?.historyCoverageGaps?.length ? (
             <p role="status" className="analyst-warning">
-              Cold start: historical statistics are withheld. Incomplete prior observations remain visible in source
-              details and were not replaced with activity counts.
+              Historical coverage gaps are retained. Inspect feature status and history dates before interpreting the
+              baseline; incomplete observations are not substituted with activity counts.
             </p>
           ) : null}
           <div className="behavior-score-summary">
@@ -54,20 +80,26 @@ export function BehaviorAnalysisDetail({
               <strong>{score(current.record.prediction?.rawScore)}</strong>
             </div>
             <div>
-              <span>Fixed threshold</span>
-              <b>0.9703136060237885</b>
+              <span>
+                {experimental
+                  ? "Experimental comparison threshold"
+                  : current.record.prediction
+                    ? "Recorded threshold"
+                    : "Configured threshold"}
+              </span>
+              <b>{typeof threshold === "number" && Number.isFinite(threshold) ? String(threshold) : "Unavailable"}</b>
             </div>
             <p>
               {current.record.prediction ? (
                 <>
-                  {current.record.prediction.alert ? (
+                  {experimental ? (
+                    <FlaskConical className="size-4" />
+                  ) : current.record.prediction.alert ? (
                     <ShieldAlert className="size-4" />
                   ) : (
                     <CheckCircle2 className="size-4" />
                   )}
-                  {current.record.prediction.alert
-                    ? "Review signal · investigate the evidence"
-                    : "Below threshold · no alert"}
+                  {analysisDecision(current)}
                 </>
               ) : (
                 "No model decision"
@@ -87,28 +119,48 @@ export function BehaviorAnalysisDetail({
                 </ul>
               ) : null}
               <p className="mt-2 text-xs">
-                Inspect identity, source coverage and retained history before preparing this user-day again.
+                Inspect identity, source coverage and retained history before{" "}
+                {experimental ? "scheduling another experiment" : "preparing this user-day again"}.
               </p>
             </div>
           ) : null}
-          <HistoryChart rows={history.filter((row) => row.record.provenance === current.record.provenance)} />
-          <p className="mt-1 text-xs text-muted-foreground">
-            History includes only the selected source classification: {behaviorSourceLabel(current.record.provenance)}.
-          </p>
-          <div className="behavior-counts" role="group" aria-label="Current counts and historical baseline">
+          {!experimental ? (
+            <HistoryChart
+              rows={history.filter((row) => row.record.provenance === current.record.provenance)}
+              selectedId={current.id}
+              onSelect={onSelectAnalysis}
+            />
+          ) : null}
+          {!experimental ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              History includes only the selected source classification: {behaviorSourceLabel(current.record.provenance)}
+              .
+            </p>
+          ) : null}
+          <div
+            className="behavior-counts"
+            role="group"
+            aria-label={experimental ? "Actual observed window event counts" : "Daily counts and historical baseline"}
+          >
             {["logon_events", "file_events", "device_events"].map((key, i) => (
               <div key={key}>
                 <h3>{label(key)}</h3>
                 <strong>{current.record.observedCounts?.[key] ?? "Unavailable"}</strong>
                 <Tag value={current.record.coverage?.[key] ?? "missing"} />
-                <p>
-                  Mean {score(current.record.features?.vector?.[i * 5 + 1])}
-                  <br />
-                  SD {score(current.record.features?.vector?.[i * 5 + 2])}
-                </p>
+                {!experimental && current.record.features?.historyStatus === "established" ? (
+                  <p>
+                    Mean {score(current.record.features?.vector?.[i * 5 + 1])}
+                    <br />
+                    SD {score(current.record.features?.vector?.[i * 5 + 2])}
+                  </p>
+                ) : (
+                  <p>{experimental ? "Observed within this window" : "Historical baseline not established"}</p>
+                )}
               </div>
             ))}
           </div>
+          <BehaviorActivityTimeline key={current.id} analysis={current} />
+          <BehaviorFeatureValues analysis={current} />
           <p className="mt-3 text-xs text-muted-foreground">
             Raw scores are not calibrated probabilities. A review signal requires human investigation; it does not
             trigger an endpoint or employment action.
@@ -126,10 +178,10 @@ export function BehaviorAnalysisDetail({
             <div>
               <p className="text-xs">
                 {label(current.record.features?.historyStatus ?? "history_unavailable")} ·{" "}
-                {current.record.endpointIds?.length ?? 0} related endpoints
+                {analysisEndpoints(current).length} related endpoints
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {current.record.endpointIds?.map((id) => (
+                {analysisEndpoints(current).map((id) => (
                   <Link className="text-xs underline" key={id} href={"/devices/" + encodeURIComponent(id)}>
                     {id}
                   </Link>
@@ -154,7 +206,9 @@ export function BehaviorAnalysisDetail({
                 </div>
                 <div>
                   <dt>Vector SHA-256</dt>
-                  <dd>{current.record.prediction?.vectorSha256 ?? "Unavailable"}</dd>
+                  <dd>
+                    {current.record.prediction?.vectorSha256 ?? current.record.features?.vectorSha256 ?? "Unavailable"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Exact raw score</dt>
@@ -162,12 +216,26 @@ export function BehaviorAnalysisDetail({
                 </div>
                 <div>
                   <dt>Engine</dt>
-                  <dd>XGBoost 2.1.4 · CPU · 17 Float32 features</dd>
+                  <dd>
+                    {current.record.prediction?.engineVersion ?? "No execution recorded"} ·{" "}
+                    {current.record.features?.vector?.length ?? "Unknown"} feature values
+                  </dd>
+                </div>
+                <div>
+                  <dt>Retained analysis updated</dt>
+                  <dd>{utcTime(current.updated_at)}</dd>
                 </div>
               </dl>
+              {current.record.limitations?.length ? (
+                <ul className="mt-3 list-inside list-disc text-xs text-muted-foreground">
+                  {current.record.limitations.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           </details>
-          {current.state === "pending" ? (
+          {current.state === "pending" && !experimental ? (
             <button
               type="button"
               className={action + " mt-4"}
@@ -236,7 +304,7 @@ export function BehaviorAnalysisDetail({
       ) : (
         <div className="behavior-empty-selection">
           <FileSearch className="size-6" />
-          <h2 className="font-semibold">Select a user-day</h2>
+          <h2 className="font-semibold">Select an analysis</h2>
           <p>Evidence, score, baseline, and review history appear here.</p>
         </div>
       )}

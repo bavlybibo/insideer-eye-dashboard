@@ -6,9 +6,11 @@ import { action } from "./workspace-presentation";
 import { BehaviorSourceReadiness } from "./source-readiness";
 import { BehaviorObservedActors } from "./observed-actors";
 import { BehaviorSourceEndpoints } from "./source-endpoints";
+import { BehaviorWindowExperiment } from "./window-experiment";
 
 export function BehaviorWorkspaceTools({
   data,
+  selectedUserId = "",
   readError,
   canAnalyze,
   canBind,
@@ -16,13 +18,14 @@ export function BehaviorWorkspaceTools({
   mutate,
 }: {
   data?: BehaviorWorkspaceView;
+  selectedUserId?: string;
   readError?: string;
   canAnalyze: boolean;
   canBind: boolean;
   busy: boolean;
   mutate: (body: Record<string, unknown>) => Promise<void>;
 }) {
-  const [userId, setUserId] = useState("");
+  const [userId, setUserId] = useState(selectedUserId);
   const [date, setDate] = useState(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
   const dayStart = Date.parse(date + "T00:00:00Z");
   const closedDay =
@@ -42,16 +45,33 @@ export function BehaviorWorkspaceTools({
             : "";
   return (
     <>
-      <BehaviorSourceReadiness
+      <h2 className="font-semibold">Prepare & verify sources</h2>
+      <BehaviorWindowExperiment
+        key={selectedUserId}
         data={data}
-        readError={readError}
-        userId={userId}
-        date={date}
-        setUserId={setUserId}
-        setDate={setDate}
+        userId={selectedUserId}
+        canAnalyze={canAnalyze}
+        busy={busy}
+        mutate={mutate}
       />
+      <details className="analyst-disclosure">
+        <summary>
+          <Clock3 className="size-4" />
+          Daily source readiness & preparation inputs
+        </summary>
+        <div>
+          <BehaviorSourceReadiness
+            data={data}
+            readError={readError}
+            userId={userId}
+            date={date}
+            setUserId={setUserId}
+            setDate={setDate}
+          />
+        </div>
+      </details>
       <div className="behavior-tools-grid">
-        <details className="analyst-disclosure" open>
+        <details className="analyst-disclosure">
           <summary>
             <Clock3 className="size-4" />
             Prepare the selected user-day

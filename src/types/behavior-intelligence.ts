@@ -5,7 +5,21 @@ export type BehaviorAnalysisView = {
   analysis_date: string;
   updated_at: string;
   record: {
-    provenance?: "native_telemetry" | "controlled_native_telemetry" | "controlled_test_input" | "controlled_replay";
+    provenance?:
+      | "native_telemetry"
+      | "controlled_native_telemetry"
+      | "controlled_test_input"
+      | "controlled_replay"
+      | "experimental_native_window";
+    window?: { startUtc: string; endUtc: string; deviceId: string };
+    availableAt?: string;
+    productionAlertSuppressed?: boolean;
+    activity?: {
+      timeline: { at: string; logon_events: number; file_events: number; device_events: number }[];
+      events: { eventId: string; eventType: string; occurredAt: string; category: string; deviceId: string }[];
+    };
+    activityEventCount?: number;
+    activityEventsTruncated?: boolean;
     userId?: string;
     date?: string;
     endpointIds?: string[];
@@ -20,6 +34,7 @@ export type BehaviorAnalysisView = {
       rawScore: number;
       threshold: number;
       alert: boolean;
+      experimentalThresholdExceeded?: boolean;
       engineVersion: string;
       scoreMeaning: string;
       modelSha256: string;
@@ -32,6 +47,8 @@ export type BehaviorAnalysisView = {
       historyStatus?: string;
       historyDates?: string[];
       vector?: number[];
+      vectorSha256?: string;
+      experimentalHistorySelection?: string;
       missing?: string[];
     };
     failure?: { reason: string; at: string };

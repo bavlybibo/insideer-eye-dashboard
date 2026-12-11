@@ -5,6 +5,12 @@ import { calculateAgentStatus } from "@/lib/agents/status";
 import { createHash } from "node:crypto";
 import { behaviorModel, calculateBehaviorFeatures, type BehaviorScope } from "@/lib/behavior-intelligence/features";
 import { aggregateBehaviorDay } from "@/lib/behavior-intelligence/telemetry";
+import {
+  experimentalWindowIdentity,
+  prepareExperimentalWindow,
+  validateExperimentalWindow,
+  type ExperimentalWindow,
+} from "@/lib/behavior-intelligence/experimental-window";
 import * as repository from "@/repositories/behavior-intelligence.repository";
 import { predictBehavior, type InferenceRequest } from "@/services/behavior-intelligence/inference";
 export async function getBehaviorWorkspace(scope: BehaviorScope) {
@@ -105,6 +111,38 @@ export async function prepareBehaviorDay(scope: BehaviorScope, userId: string, d
     ready: features.status === "ready",
   });
 }
+export async function prepareBehaviorExperiment(scope: BehaviorScope, userId: string, window: ExperimentalWindow) {
+  if (process.env.BEHAVIOR_ANALYSIS_ENABLED !== "1") throw new Error("BEHAVIOR_ANALYSIS_DISABLED");
+  const now = new Date().toISOString();
+  const identity = experimentalWindowIdentity(scope, userId, window, now);
+  const endpoint = await getAgentControlPlaneRepository().getAgentByDeviceId(scope, identity.window.deviceId);
+  if (!endpoint) throw new Error("BEHAVIOR_EXPERIMENT_ENDPOINT_NOT_FOUND");
+  return repository.recordBehaviorExperiment(
+    scope,
+    {
+      ...identity,
+      userId,
+      analysis: {
+        ...scope,
+        userId,
+        date: identity.date,
+        provenance: "experimental_native_window",
+        model: behaviorModel,
+        window: identity.window,
+        availableAt: identity.availableAt,
+        productionAlertSuppressed: true,
+        features: {
+          status: "pending_source_validation",
+          experimentalHistorySelection: "zero_prior_actual_observed_daily_inputs",
+        },
+        limitations: [
+          "Experimental bounded native window. Complete retained native coverage and zero prior actual observed daily inputs must be verified at execution. Production alerts and responses are suppressed.",
+        ],
+      },
+    },
+    endpoint.os,
+  );
+}
 export async function executeBehaviorJob(scope: BehaviorScope, id: string) {
   if (process.env.BEHAVIOR_INFERENCE_ENABLED !== "1") throw new Error("BEHAVIOR_INFERENCE_DISABLED");
   const claim = await repository.claimBehaviorAnalysis(scope, id);
@@ -113,20 +151,50 @@ export async function executeBehaviorJob(scope: BehaviorScope, id: string) {
     if (!existing) throw new Error("BEHAVIOR_ANALYSIS_NOT_FOUND");
     return { id, status: existing.state === "running" ? "busy" : existing.state };
   }
+  let prepared: Record<string, unknown> = {};
   try {
-    const features = claim.analysis.record.features as { status: string; vector: number[]; vectorSha256: string };
+    const experimental = claim.analysis.record.provenance === "experimental_native_window";
+    if (experimental) {
+      const now = new Date().toISOString();
+      const window = validateExperimentalWindow(claim.analysis.record.window, now);
+      const identity = experimentalWindowIdentity(scope, claim.analysis.user_id, window, now);
+      if (
+        identity.id !== id ||
+        (claim.analysis.record.model as Record<string, unknown>)?.modelSha256 !== behaviorModel.modelSha256
+      )
+        throw new Error("BEHAVIOR_MODEL_SCHEMA_MISMATCH");
+      const endpoint = await getAgentControlPlaneRepository().getAgentByDeviceId(scope, window.deviceId);
+      if (!endpoint) throw new Error("BEHAVIOR_EXPERIMENT_ENDPOINT_NOT_FOUND");
+      const sources = await repository.behaviorWindowSources(scope, claim.analysis.user_id, window, endpoint.os);
+      prepared = prepareExperimentalWindow(
+        scope,
+        claim.analysis.user_id,
+        window,
+        new Date().toISOString(),
+        endpoint.os,
+        sources,
+      );
+    }
+    const features = (experimental ? prepared.features : claim.analysis.record.features) as {
+      status: string;
+      vector: number[];
+      vectorSha256: string;
+    };
     if (features.status !== "ready") throw new Error("BEHAVIOR_FEATURES_NOT_READY");
     const request: InferenceRequest = {
       schemaSha256: behaviorModel.schemaSha256,
       vectorSha256: features.vectorSha256,
       features: features.vector,
     };
-    const prediction = await predictBehavior(request);
+    const rawPrediction = await predictBehavior(request);
+    const prediction = experimental
+      ? { ...rawPrediction, experimentalThresholdExceeded: rawPrediction.alert, alert: false }
+      : rawPrediction;
     await repository.finishBehaviorAnalysis(
       scope,
       id,
       claim.token,
-      { prediction, analyzedAt: new Date().toISOString() },
+      { ...prepared, prediction, analyzedAt: new Date().toISOString() },
       false,
     );
     return { id, status: "completed" };
@@ -137,7 +205,7 @@ export async function executeBehaviorJob(scope: BehaviorScope, id: string) {
       scope,
       id,
       claim.token,
-      { failure: { reason, at: new Date().toISOString() } },
+      { ...prepared, failure: { reason, at: new Date().toISOString() } },
       true,
     );
     return { id, status: "failed", reason };

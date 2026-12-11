@@ -118,6 +118,12 @@ export function BehaviorOperatingSummary() {
           {unclassified.length ? (
             <p>Some retained scores have no verified source classification; they are excluded from native counts.</p>
           ) : null}
+          {summary.experimental.length ? (
+            <p className="behavior-reference-note">
+              {summary.experimental.length} native window experiment(s) scored; production alerts suppressed.{" "}
+              <Link href={analysisHref(summary.experimental[0].id)}>Inspect experiment evidence</Link>
+            </p>
+          ) : null}
           <small>
             Latest authorized view, up to 100 user-days. End-of-day model signals require analyst review; no automatic
             response.

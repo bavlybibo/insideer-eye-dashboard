@@ -31,7 +31,10 @@ function Private-Path([string]$Path){
         if($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -notin @($ownerSid,'S-1-5-18','S-1-5-32-544')){throw 'Private runtime/environment path grants access to another principal.'}
     }
 }
+$hostBootFileTime=(Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime.ToUniversalTime().ToFileTimeUtc()
 function Exact-Process($Record){
+    # A pre-boot record cannot own a PID from this boot, even when that PID was reused.
+    if([long]$Record.creationFileTime -lt $hostBootFileTime){return $null}
     try{$candidate=Get-Process -Id ([int]$Record.processId) -ErrorAction Stop}catch [Microsoft.PowerShell.Commands.ProcessCommandException]{return $null}
     if($candidate.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -cne [string]$Record.creationFileTime -or $candidate.Path -ine [string]$Record.executable){throw 'Process identity changed; refusing to control a reused PID.'}
     return $candidate

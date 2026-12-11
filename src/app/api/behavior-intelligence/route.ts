@@ -5,7 +5,13 @@ import { apiError, apiOk } from "@/lib/api/response";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
 import { bindBehaviorActor } from "@/repositories/behavior-source.repository";
 import { appendBehaviorReview } from "@/repositories/behavior-intelligence.repository";
-import { executeBehaviorJob, getBehaviorWorkspace, prepareBehaviorDay } from "@/services/behavior-intelligence.service";
+import { validateExperimentalWindow } from "@/lib/behavior-intelligence/experimental-window";
+import {
+  executeBehaviorJob,
+  getBehaviorWorkspace,
+  prepareBehaviorDay,
+  prepareBehaviorExperiment,
+} from "@/services/behavior-intelligence.service";
 const id = z
   .string()
   .min(1)
@@ -13,6 +19,29 @@ const id = z
   .regex(/^[^\u0000-\u001f\u007f]+$/);
 const mutation = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("prepare"), userId: id, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict(),
+  z
+    .object({
+      operation: z.literal("experiment"),
+      userId: id,
+      deviceId: id,
+      startUtc: z.string().datetime({ offset: false }),
+      endUtc: z.string().datetime({ offset: false }),
+    })
+    .strict()
+    .superRefine((value, ctx) => {
+      try {
+        validateExperimentalWindow(
+          { deviceId: value.deviceId, startUtc: value.startUtc, endUtc: value.endUtc },
+          new Date().toISOString(),
+        );
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "A window must span 10 seconds to 4 hours within one UTC day and end no later than 4 hours from now.",
+        });
+      }
+    }),
   z.object({ operation: z.literal("run"), analysisId: id }).strict(),
   z.object({ operation: z.literal("bind"), deviceId: id, localActor: id, userId: id, proofEventId: id }).strict(),
   z
@@ -46,6 +75,12 @@ export async function POST(request: Request) {
   try {
     let result: unknown;
     if (action.operation === "prepare") result = await prepareBehaviorDay(auth.scope, action.userId, action.date);
+    else if (action.operation === "experiment")
+      result = await prepareBehaviorExperiment(auth.scope, action.userId, {
+        deviceId: action.deviceId,
+        startUtc: action.startUtc,
+        endUtc: action.endUtc,
+      });
     else if (action.operation === "run") result = await executeBehaviorJob(auth.scope, action.analysisId);
     else if (action.operation === "bind") {
       const device = await getAgentControlPlaneRepository().getAgentByDeviceId(auth.scope, action.deviceId);

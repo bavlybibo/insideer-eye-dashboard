@@ -39,7 +39,7 @@ export function BehaviorObservedActors({
     available && canBind && !busy && candidate && canUseActorProof(candidate) && directoryUserId.trim(),
   );
   return (
-    <details className="analyst-disclosure" open>
+    <details className="analyst-disclosure">
       <summary>
         <FileSearch className="size-4" />
         Verify observed actor identity

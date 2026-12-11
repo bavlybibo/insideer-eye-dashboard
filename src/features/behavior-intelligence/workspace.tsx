@@ -8,10 +8,11 @@ import { useControlPlaneContext } from "@/components/providers/control-plane-con
 import type { BehaviorAnalysisView, BehaviorWorkspaceView } from "@/types/behavior-intelligence";
 
 import { BehaviorAnalysisDetail } from "./analysis-detail";
+import { BehaviorMonitoredUsers } from "./monitored-users";
 import { BehaviorWorkspaceTools } from "./workspace-tools";
 import { panel, input, score, Tag, behaviorSourceLabel } from "./workspace-presentation";
 import { readBehaviorWorkspace, mutateBehaviorWorkspace } from "@/services/behavior-intelligence.client";
-import { selectBehaviorAnalysis } from "./presentation";
+import { analysisDecision, analysisInterval, isWindowExperiment, selectBehaviorAnalysis } from "./presentation";
 
 export function BehaviorIntelligenceWorkspace({
   canAnalyze,
@@ -38,6 +39,8 @@ export function BehaviorIntelligenceWorkspace({
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(initialAnalysisId);
   const [query, setQuery] = useState("");
+  const [activeUserId, setActiveUserId] = useState(initialUserId);
+  const [analysisKind, setAnalysisKind] = useState("");
   const data = resource?.env === environment.id ? resource.data : undefined;
   useEffect(() => {
     const controller = new AbortController();
@@ -56,30 +59,44 @@ export function BehaviorIntelligenceWorkspace({
     return () => controller.abort();
   }, [environment.id, revision]);
   const analyses = data?.analyses ?? [];
-  const { visible: visibleAnalyses, current } = selectBehaviorAnalysis(analyses, selected, query, {
-    userId: initialUserId,
-    endpointId: initialEndpointId,
-  });
+  const scopedAnalyses = analyses.filter(
+    (row) => !analysisKind || (analysisKind === "experiment" ? isWindowExperiment(row) : !isWindowExperiment(row)),
+  );
+  const { visible: visibleAnalyses, current: selectedAnalysis } = selectBehaviorAnalysis(
+    scopedAnalyses,
+    selected,
+    query,
+    {
+      userId: activeUserId,
+      endpointId: initialEndpointId,
+    },
+  );
+  const requestedAnalysisMissing = Boolean(
+    initialAnalysisId &&
+      selected === initialAnalysisId &&
+      data?.status === "available" &&
+      !analyses.some((row) => row.id === initialAnalysisId),
+  );
+  const current = requestedAnalysisMissing ? undefined : selectedAnalysis;
   const history = current ? analyses.filter((r) => r.user_id === current.user_id) : [];
   const columns: DataTableColumn<BehaviorAnalysisView>[] = [
     {
       key: "subject",
-      header: "User / day",
+      header: "User / observation interval",
       priority: "primary",
       cell: (row) => (
         <div>
           <button
             type="button"
-            aria-label={`Inspect ${row.user_id} on ${row.analysis_date}`}
+            aria-label={`Inspect ${row.user_id}: ${analysisInterval(row)}`}
             aria-pressed={row.id === current?.id}
             className="max-w-64 truncate text-left font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             onClick={() => setSelected(row.id)}
           >
             {row.user_id}
           </button>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {row.analysis_date} UTC · {behaviorSourceLabel(row.record.provenance)}
-          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{analysisInterval(row)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{behaviorSourceLabel(row.record.provenance)}</p>
         </div>
       ),
     },
@@ -98,11 +115,7 @@ export function BehaviorIntelligenceWorkspace({
     {
       key: "decision",
       header: "Decision",
-      cell: (row) => (
-        <span className="text-xs">
-          {row.record.prediction ? (row.record.prediction.alert ? "Review signal" : "Below threshold") : "No decision"}
-        </span>
-      ),
+      cell: (row) => <span className="text-xs">{analysisDecision(row)}</span>,
     },
   ];
   async function mutate(body: Record<string, unknown>) {
@@ -116,7 +129,9 @@ export function BehaviorIntelligenceWorkspace({
         setNotice(
           body.operation === "review"
             ? "Analyst review retained. No endpoint action was issued."
-            : "Operation recorded. Refreshing retained evidence.",
+            : body.operation === "experiment"
+              ? "Experiment scheduled. Refreshing its retained interval and execution status."
+              : "Operation recorded. Refreshing retained evidence.",
         );
         setRevision((r) => r + 1);
       }
@@ -129,9 +144,18 @@ export function BehaviorIntelligenceWorkspace({
   useEffect(() => {
     setSelected(initialAnalysisId);
     setQuery("");
-  }, [environment.id, initialAnalysisId]);
-  const scored = analyses.filter((r) => r.state === "completed");
-  const signals = scored.filter((r) => r.record.prediction?.alert === true);
+    setActiveUserId(initialUserId);
+    setAnalysisKind("");
+  }, [environment.id, initialAnalysisId, initialUserId]);
+  const scored = analyses.filter((r) => r.state === "completed" && Number.isFinite(r.record.prediction?.rawScore));
+  const signals = scored.filter(
+    (r) => r.record.provenance === "native_telemetry" && r.record.prediction?.alert === true,
+  );
+  const monitored = new Set(data?.bindings.map((binding) => binding.user_id));
+  const analyzed = new Set(scored.map((row) => row.user_id));
+  const observed = data?.actors
+    ? new Set(data.actors.map((actor) => JSON.stringify([actor.deviceId, actor.localActor])))
+    : undefined;
   return (
     <PageContainer className="behavior-workspace space-y-5 pb-10">
       <header className="domain-header behavior-header">
@@ -140,9 +164,9 @@ export function BehaviorIntelligenceWorkspace({
             <BrainCircuit className="size-4" />
             Behavior Intelligence
           </p>
-          <h1 className="text-page-title">Understand the user-day.</h1>
+          <h1 className="text-page-title">Users, observations & behavioral evidence</h1>
           <p className="text-sm text-muted-foreground">
-            Review daily behavior, its baseline, and the evidence behind each score.
+            Trace observed activity from verified identity to source intervals, features and retained model scores.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -153,13 +177,18 @@ export function BehaviorIntelligenceWorkspace({
           </button>
         </div>
       </header>
-      {initialUserId || initialEndpointId ? (
+      {activeUserId || initialEndpointId ? (
         <div className="analyst-context-bar">
-          <span>Investigation scope: {initialUserId ? `user ${initialUserId}` : `endpoint ${initialEndpointId}`}</span>
+          <span>
+            Investigation scope:{" "}
+            {[activeUserId ? `user ${activeUserId}` : "", initialEndpointId ? `endpoint ${initialEndpointId}` : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
           <Link href="/behavior-intelligence">Clear investigation filter</Link>
         </div>
       ) : null}
-      {initialAnalysisId && data?.status === "available" && !analyses.some((row) => row.id === initialAnalysisId) ? (
+      {requestedAnalysisMissing ? (
         <p role="status" className="analyst-warning">
           The requested analysis is outside the authorized retained view. No evidence from another scope is substituted.
         </p>
@@ -191,9 +220,9 @@ export function BehaviorIntelligenceWorkspace({
       ) : null}
       <dl className="analyst-metric-strip">
         {[
-          ["Retained user-days", analyses.length],
-          ["Scored", scored.length],
-          ["Review signals", signals.length],
+          ["Monitored identities", monitored.size],
+          ["Users with retained scores", analyzed.size],
+          ["Native daily review signals", signals.length],
         ].map(([title, value]) => (
           <div key={title}>
             <dt>{title}</dt>
@@ -201,11 +230,22 @@ export function BehaviorIntelligenceWorkspace({
           </div>
         ))}
         <div>
-          <dt>Identity bindings</dt>
-          <dd>{data?.status === "available" ? data.bindings.length : "—"}</dd>
-          <p>Endpoint actor → directory user</p>
+          <dt>Observed endpoint actors</dt>
+          <dd>{data?.status === "available" ? (observed?.size ?? "Not supplied") : "—"}</dd>
+          <p>Returned events; attribution requires a verified binding</p>
         </div>
       </dl>
+      <BehaviorMonitoredUsers
+        key={environment.id}
+        data={data}
+        selectedUserId={activeUserId}
+        endpointId={initialEndpointId}
+        onSelect={(id) => {
+          setActiveUserId(id);
+          setSelected("");
+          setQuery("");
+        }}
+      />
       {analyses.some((row) =>
         ["controlled_test_input", "controlled_replay", "controlled_native_telemetry"].includes(
           row.record.provenance ?? "",
@@ -223,27 +263,50 @@ export function BehaviorIntelligenceWorkspace({
       <div className="behavior-investigation-grid">
         <section className={panel + " behavior-queue"} aria-label="Analysis queue">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold">User-day queue</h2>
+            <h2 className="font-semibold">Retained analyses{activeUserId ? " · selected user" : ""}</h2>
             <span className="text-xs text-muted-foreground">{visibleAnalyses.length} shown</span>
           </div>
-          <label className="mt-4 block">
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Analysis interval type">
+            {[
+              ["", "All intervals"],
+              ["daily", "Daily"],
+              ["experiment", "Window experiments"],
+            ].map(([value, title]) => (
+              <button
+                key={value}
+                type="button"
+                className={
+                  "analyst-secondary-button " + (analysisKind === value ? "text-primary" : "text-muted-foreground")
+                }
+                aria-pressed={analysisKind === value}
+                onClick={() => {
+                  setAnalysisKind(value);
+                  setSelected("");
+                }}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+          <label className="mt-3 block">
             <span className="sr-only">Find analyses</span>
             <input
               type="search"
               className={input}
-              placeholder="Find user, date, or state…"
+              placeholder="Find user, interval, endpoint or state…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          <div className="mt-3">
+          <div className="mt-3 max-h-[32rem] overflow-auto">
             <DataTable
+              density="compact"
               rows={visibleAnalyses}
               columns={columns}
               getRowKey={(row) => row.id}
               getRowLabel={(row) => row.user_id}
               onRowClick={(row) => setSelected(row.id)}
-              ariaLabel="End-of-day behavior analyses"
+              ariaLabel="Retained daily and experimental behavior analyses"
               showFieldbar={false}
               rowAriaSelected={(row) => row.id === current?.id}
               emptyState={
@@ -251,7 +314,7 @@ export function BehaviorIntelligenceWorkspace({
                   {analyses.length
                     ? "No analyses match this search."
                     : data?.status === "available"
-                      ? "No user-days retained. Verify actor identity and complete provider coverage before preparing an analysis."
+                      ? "No analyses retained. Select a verified identity to schedule an experiment or prepare a closed daily analysis below."
                       : "Evidence is unavailable."}
                 </p>
               }
@@ -259,6 +322,7 @@ export function BehaviorIntelligenceWorkspace({
           </div>
         </section>
         <BehaviorAnalysisDetail
+          key={current?.id ?? "none"}
           current={current}
           history={history}
           data={data}
@@ -266,10 +330,15 @@ export function BehaviorIntelligenceWorkspace({
           canReview={canReview}
           busy={busy}
           mutate={mutate}
+          onSelectAnalysis={(id) => {
+            setSelected(id);
+            setQuery("");
+          }}
         />
       </div>
       <BehaviorWorkspaceTools
-        key={environment.id}
+        key={environment.id + ":" + activeUserId}
+        selectedUserId={activeUserId}
         data={data}
         readError={!data ? error : undefined}
         canAnalyze={canAnalyze}
