@@ -168,7 +168,8 @@ test("18. fleet capability matrix distinguishes unsupported response", () => {
 });
 
 test("19. Agent anatomy and endpoint operations remain distinct pivots", () => {
-  assert.match(agents, /Open Agent anatomy/);
+  assert.match(agents, /Investigate endpoint/);
+  assert.match(agents, /href=\{`\/agents\/\$\{encodeURIComponent\(row.id\)\}/);
   assert.match(agents, /Open endpoint operations/);
   assert.match(agents, /\/endpoint-control\?agent=.*origin=/s);
 });
