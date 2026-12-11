@@ -82,9 +82,6 @@ export function AgentFleetView({
             >
               {row.hostname}
             </Link>
-            <TextMetadata className="mt-1 block capitalize">
-              {row.os} · {row.architecture} · v{row.version}
-            </TextMetadata>
           </div>
         </div>
       ),
@@ -97,7 +94,7 @@ export function AgentFleetView({
           <AgentHealthRing value={row.healthScore} size="small" />
           <div>
             <AgentStatusBadge status={row.status} />
-            <TextMetadata className="mt-1 block">Integrity {row.integrityState ?? "unknown"}</TextMetadata>
+            <TextMetadata className="mt-1 block">Local integrity {row.integrityState ?? "unknown"}</TextMetadata>
           </div>
         </div>
       ),
@@ -210,8 +207,8 @@ export function AgentFleetView({
       <div className="agent-fleet-toolbar ie-divider-bottom p-5 sm:p-6">
         <AgentSectionHeading
           eyebrow="Fleet"
-          title="Managed endpoints"
-          description="Filter by operating system and reported capability, then inspect heartbeat, policy and sensor evidence."
+          title="Endpoints"
+          description="Select an endpoint to inspect its providers, evidence and authorized operations."
           action={
             clusterFilter ? (
               <Button onClick={onClearCluster} size="sm" variant="outline" title="Clear failure cluster filter">
@@ -290,7 +287,7 @@ export function AgentFleetView({
                 <div className="agent-expanded-pivots">
                   <Button asChild variant="outline">
                     <Link href={`/agents/${encodeURIComponent(row.id)}?origin=${encodeURIComponent("/agents")}`}>
-                      Open Agent anatomy <ArrowRight />
+                      Investigate endpoint <ArrowRight />
                     </Link>
                   </Button>
                   <Button asChild variant="ghost">

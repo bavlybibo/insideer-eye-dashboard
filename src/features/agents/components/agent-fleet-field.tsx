@@ -136,7 +136,7 @@ export function AgentFleetField({
           },
           { label: "Stale heartbeat", value: staleAgents, state: staleAgents ? "warning" : "verified" },
           {
-            label: "Sensor coverage",
+            label: "Current telemetry delivery",
             value: `${data.summary.telemetryCoveragePercent}%`,
             state: data.summary.telemetryCoveragePercent >= 90 ? "verified" : "warning",
           },

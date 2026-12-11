@@ -76,3 +76,20 @@
  .behavior-operating-summary li > a { flex-wrap: wrap; }
  .behavior-operating-summary li span { margin-inline-start: 0; }
 }
+
+/* Endpoint and socket investigations stay usable with populated fleets. */
+.analyst-page.agent-control-plane-page .agent-workstream-bar { margin-top: 1.25rem; }
+.analyst-page.agent-control-plane-page .agent-fleet-toolbar { padding: 1rem 1.25rem; }
+.analyst-page .network-field-grid { align-items: start; }
+.analyst-page .network-field-list { max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.analyst-page .network-field-column-title { position: sticky; top: 0; z-index: 1; background: var(--card); }
+.analyst-page .network-field-list button { min-height: 3.5rem; }
+.analyst-page .network-field-list button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 9%, var(--card)); }
+.analyst-page .network-field-list small { display: block; line-height: 1.5; }
+@media(max-width:767px) { .analyst-page .network-field-list { max-height: 18rem; } }
+
+.analyst-page .agent-detail-hero { min-height: 0; padding: 1.25rem; align-items: start; }
+.analyst-page .agent-detail-hero h2 { font-size: 1.25rem; line-height: 1.35; }
+.analyst-page .agent-detail-hero-identity { align-items: start; }
+.analyst-page .agent-detail-hero-identity > div:last-child { max-width: 72ch; }
+.analyst-page .agent-detail-hero .agent-truth-ribbon { position: static; grid-column: 1 / -1; justify-self: start; }

@@ -43,6 +43,7 @@ async function authenticate(overrides = {}, options = {}) {
     headers: {
       authorization: "Bearer " + (options.token ?? generated.credential),
       "x-agent-id": options.agentId ?? "a",
+      ...options.headers,
     },
   });
   const result = await authenticateAgent(request);
@@ -109,4 +110,36 @@ test("repository usage patch is atomic, expiry-preserving and revocation-guarded
   assert.match(calls[0].text, /expires_at > /);
   assert.doesNotMatch(calls[0].text, /expires_at\s*=/);
   assert.equal(await updateCredentialUsage(async () => [], "c", "2026-11-29T12:00:00Z"), false);
+});
+
+test("supplied device and scope claims must match before credential usage is updated", async () => {
+  for (const header of [
+    "x-agent-device-id",
+    "x-agent-tenant-id",
+    "x-agent-organization-id",
+    "x-agent-environment-id",
+  ]) {
+    const h = await authenticate({}, { headers: { [header]: "foreign-identity" } });
+    assert.equal(h.result.status, 403);
+    assert.equal(h.result.code, "SCOPE_MISMATCH");
+    assert.equal(h.usage.length, 0);
+    assert.equal(h.audits[0].details.mismatchedHeader, header);
+    assert.equal(JSON.stringify(h.audits).includes("foreign-identity"), false);
+  }
+});
+test("matching optional claims preserve existing Windows and Linux credential authority", async () => {
+  const h = await authenticate(
+    {},
+    {
+      headers: {
+        "x-agent-device-id": "d",
+        "x-agent-tenant-id": "t",
+        "x-agent-organization-id": "o",
+        "x-agent-environment-id": "e",
+      },
+    },
+  );
+  assert.equal(h.result.ok, true);
+  assert.equal(h.result.identity.deviceId, "d");
+  assert.equal(h.usage.length, 1);
 });

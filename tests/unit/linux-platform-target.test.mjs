@@ -238,3 +238,43 @@ test("platform target configuration stays independent and never selects permissi
     }
   }
 });
+
+test("native session evidence accepts the enrolled OS and rejects cross-platform claims before persistence", async () => {
+  const schema = load(path("src/schemas/agent-session-presence.schema.ts")).endpointSessionPresenceSchema;
+  for (const os of ["windows", "linux"]) {
+    const session = {
+      schemaVersion: "1.0",
+      sessionId: 8,
+      userSidHash: "a".repeat(64),
+      sessionType: "console",
+      connectionState: "active",
+      lockState: "unknown",
+      lastTransitionAt: new Date().toISOString(),
+      observedAt: new Date().toISOString(),
+      providerState: "reconciled",
+      provider: os === "linux" ? "linux_logind" : "windows_scm_wts",
+    };
+    assert.equal(schema.safeParse(session).success, true);
+    const good = services([record(os)]);
+    await load(path("src/services/agent-control-plane/heartbeat.service.ts"), good.mocks).processAgentHeartbeat(
+      { ...scope, agentId: "agent_fixture", deviceId: "device_fixture" },
+      { ...input(), sessionPresence: [session] },
+      "corr",
+    );
+    assert.equal(good.heartbeats.length, 1);
+    const bad = services([record(os)]);
+    await assert.rejects(
+      load(path("src/services/agent-control-plane/heartbeat.service.ts"), bad.mocks).processAgentHeartbeat(
+        { ...scope, agentId: "agent_fixture", deviceId: "device_fixture" },
+        {
+          ...input(),
+          sessionPresence: [{ ...session, provider: os === "linux" ? "windows_scm_wts" : "linux_logind" }],
+        },
+        "corr",
+      ),
+      (error) => error.code === "CAPABILITY_PLATFORM_MISMATCH",
+    );
+    assert.equal(bad.heartbeats.length, 0);
+    assert.equal(schema.safeParse({ ...session, provider: "unverified" }).success, false);
+  }
+});

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-import { InsetPanel, PageSurface, } from "@/components/experience/surfaces";
+import { InsetPanel, PageSurface } from "@/components/experience/surfaces";
 import { TextSecondary } from "@/components/experience/typography";
 import {
   AgentSectionHeading,
@@ -92,12 +92,18 @@ export function AgentSensorsTab({ detail }: { detail: AgentDetail }) {
           <Field label="Edge drops" value={loss?.edgeChannelDropped ?? quality?.droppedEvents ?? "Not reported"} />
           <Field
             label="Native event loss"
-            value={loss ? `${loss.nativeEventsLost} · ${formatAgentLabel(loss.nativeLossTelemetry)}` : "Not reported"}
+            value={
+              loss?.nativeLossTelemetry === "available"
+                ? String(loss.nativeEventsLost)
+                : "Unknown — provider counters unavailable"
+            }
           />
           <Field
             label="Native buffer loss"
             value={
-              loss ? `${loss.nativeRealtimeBuffersLost} realtime · ${loss.nativeLogBuffersLost} log` : "Not reported"
+              loss?.nativeLossTelemetry === "available"
+                ? `${loss.nativeRealtimeBuffersLost} realtime · ${loss.nativeLogBuffersLost} log`
+                : "Unknown — provider counters unavailable"
             }
           />
           <Field label="Provider restarts" value={quality?.restartCount ?? "Not reported"} />

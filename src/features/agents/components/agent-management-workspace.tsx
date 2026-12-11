@@ -1,10 +1,11 @@
 "use client";
 
 import { Download, RadioTower, RefreshCw, ShieldCheck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 import { ObservationDivider, ObservationMark } from "@/components/experience/insideer-eye-system";
-import { CompetitiveWorkspaceHeader, WorkspacePulse } from "@/components/experience/competitive-workspace";
+import { CompetitiveWorkspaceHeader } from "@/components/experience/competitive-workspace";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
@@ -39,6 +40,14 @@ export function AgentManagementWorkspace({
   canEnroll: boolean;
   canViewReadiness: boolean;
 }) {
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") startRefresh(() => router.refresh());
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [router]);
   const [tab, setTab] = useState<AgentTab>("fleet");
   const [enrollmentOpen, setEnrollmentOpen] = useState(false);
   const [fleetCluster, setFleetCluster] = useState<AgentFailureCluster | null>(null);
@@ -59,7 +68,7 @@ export function AgentManagementWorkspace({
         anatomy="agents"
         actions={
           <>
-            <Button onClick={() => window.location.reload()} variant="outline">
+            <Button onClick={() => startRefresh(() => router.refresh())} disabled={refreshing} variant="outline">
               <RefreshCw /> Refresh
             </Button>
             <Button
@@ -71,7 +80,7 @@ export function AgentManagementWorkspace({
             </Button>
           </>
         }
-        description="Operate deployment, connectivity, sensor health and controlled commands from one fleet narrative."
+        description="Connect endpoints, inspect collection health and manage authorized operations."
         eyebrow="Endpoint control plane"
         icon={RadioTower}
         meta={
@@ -91,78 +100,51 @@ export function AgentManagementWorkspace({
         title="Agents"
       />
 
-      {data.agents.length > 0 ? (
-        <AgentFleetField
-          canManage={canManage}
-          data={data}
-          selectedClusterId={fleetCluster?.id}
-          onSelectCluster={(cluster) => {
-            setFleetCluster((current) => (current?.id === cluster.id ? null : cluster));
-            setTab("fleet");
-            requestAnimationFrame(() => {
-              document.getElementById("agent-fleet-matrix")?.focus({ preventScroll: true });
-              document.getElementById("agent-fleet-matrix")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            });
-          }}
-        />
-      ) : (
-        <p role="status" className="analyst-notice mt-4">
-          No Agent is enrolled in this environment. Platform and sensor availability require actual endpoint
-          observations.
-        </p>
-      )}
-
-      {data.agents.length > 0 ? (
-        <WorkspacePulse
-          anatomy="agents"
-          className="mt-4"
-          description="Connectivity, telemetry and command authority in one fleet-level readout."
-          items={[
+      <dl className="analyst-metric-strip" aria-label="Live endpoint fleet summary">
+        <div>
+          <dt>Managed endpoints</dt>
+          <dd>{data.agents.length}</dd>
+          <p>
+            {data.agents.filter((a) => a.os === "windows").length} Windows ·{" "}
+            {data.agents.filter((a) => a.os === "linux").length} Linux
+          </p>
+        </div>
+        <div>
+          <dt>Connected now</dt>
+          <dd>
             {
-              id: "policy",
-              label: "Policy acknowledgement",
-              value: `${data.summary.policyAcknowledgementPercent}%`,
-              detail: "Provider-reported fleet summary",
-              tone: data.summary.policyAcknowledgementPercent >= 90 ? "success" : "warning",
-            },
-            {
-              id: "telemetry",
-              label: "Telemetry coverage",
-              value: `${data.summary.telemetryCoveragePercent}%`,
-              detail: "Sensors reporting into scope",
-              tone: data.summary.telemetryCoveragePercent >= 90 ? "success" : "warning",
-            },
-            {
-              id: "service",
-              label: "Service state",
-              value: data.service.label,
-              detail: data.externalServiceConnected ? "Connectivity observed" : "External service unavailable",
-              tone: data.externalServiceConnected ? "success" : "warning",
-            },
-            {
-              id: "authority",
-              label: "Authority",
-              value: canManage ? "Managed" : "View only",
-              detail: canManage ? "Governed commands available" : "No command permission",
-              tone: canManage ? "info" : "neutral",
-            },
-          ]}
-          segments={[
-            { id: "healthy", label: "Connected", value: data.summary.healthy, tone: "success" },
-            { id: "attention", label: "Attention", value: data.summary.attention, tone: "warning" },
-            { id: "offline", label: "Offline", value: data.summary.offline, tone: "critical" },
-            { id: "enrolling", label: "Enrolling", value: data.summary.enrolling, tone: "info" },
-          ]}
-          title="Fleet signal"
-        />
-      ) : null}
+              data.agents.filter(
+                (a) =>
+                  a.lastHeartbeatAt &&
+                  a.heartbeatAgeSeconds !== undefined &&
+                  a.heartbeatAgeSeconds <= data.summary.heartbeatFreshnessSeconds,
+              ).length
+            }
+            <span className="text-sm text-muted-foreground"> / {data.agents.length}</span>
+          </dd>
+          <p>Fresh authenticated heartbeat</p>
+        </div>
+        <div>
+          <dt>Policy acknowledged</dt>
+          <dd>
+            {data.agents.filter((a) => a.policyState === "acknowledged").length}
+            <span className="text-sm text-muted-foreground"> / {data.agents.length}</span>
+          </dd>
+          <p>Endpoint-reported synchronization</p>
+        </div>
+        <div>
+          <dt>Needs review</dt>
+          <dd>{data.agents.filter((a) => a.status !== "healthy").length}</dd>
+          <p>Collection health and connection issues</p>
+        </div>
+      </dl>
 
       <div className="agent-workstream-bar ie-agent-tabs flex flex-col gap-3 ie-divider-bottom pb-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs ariaLabel="Agent Control Plane sections" items={tabs} value={tab} onValueChange={setTab} />
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>
             <ShieldCheck className="mr-1 inline size-3.5" />
-            Commands remain governed and auditable
+            Authorized operations · auditable results
           </span>
         </div>
       </div>
@@ -184,6 +166,32 @@ export function AgentManagementWorkspace({
         {tab === "releases" ? <AgentReleaseRingsView releases={data.releases} /> : null}
         {tab === "readiness" && canViewReadiness ? <AgentBackendReadinessPanel readiness={data.readiness} /> : null}
       </main>
+
+      <details className="analyst-disclosure mt-4">
+        <summary>Diagnose shared fleet issues</summary>
+        <div>
+          {data.agents.length > 0 ? (
+            <AgentFleetField
+              canManage={canManage}
+              data={data}
+              selectedClusterId={fleetCluster?.id}
+              onSelectCluster={(cluster) => {
+                setFleetCluster((current) => (current?.id === cluster.id ? null : cluster));
+                setTab("fleet");
+                requestAnimationFrame(() => {
+                  document.getElementById("agent-fleet-matrix")?.focus({ preventScroll: true });
+                  document.getElementById("agent-fleet-matrix")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+              }}
+            />
+          ) : (
+            <p role="status" className="analyst-notice mt-4">
+              No Agent is enrolled in this environment. Platform and sensor availability require actual endpoint
+              observations.
+            </p>
+          )}
+        </div>
+      </details>
 
       <details className="analyst-disclosure mt-4">
         <summary>Platform inventory, releases & enrollment history</summary>

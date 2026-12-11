@@ -63,6 +63,8 @@ export type BehaviorWorkspaceView = {
     id: string;
     deviceId: string;
     platform: string;
+    hostname?: string;
+    collection?: { id: string; state: string; coverage: string }[];
     status: string;
     lastHeartbeatAt?: string;
     telemetryState: string;

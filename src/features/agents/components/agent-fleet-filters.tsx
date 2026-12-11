@@ -33,6 +33,7 @@ export function AgentFleetFilters({
       <label className="agent-search-field relative block">
         <Search aria-hidden="true" />
         <Input
+          aria-label="Search endpoints"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search hostname, Agent ID, owner…"

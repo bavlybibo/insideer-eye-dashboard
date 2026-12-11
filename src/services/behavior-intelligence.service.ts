@@ -18,6 +18,8 @@ export async function getBehaviorWorkspace(scope: BehaviorScope) {
     id: string;
     deviceId: string;
     platform: string;
+    hostname: string;
+    collection: { id: string; state: string; coverage: string }[];
     status: string;
     lastHeartbeatAt?: string;
     telemetryState: string;
@@ -28,6 +30,8 @@ export async function getBehaviorWorkspace(scope: BehaviorScope) {
       id: a.id,
       deviceId: a.deviceId,
       platform: a.os,
+      hostname: a.hostname,
+      collection: a.sensorStates.map((s) => ({ id: s.id, state: s.state, coverage: s.quality?.coverage ?? "unknown" })),
       status: calculateAgentStatus(a),
       lastHeartbeatAt: a.lastHeartbeatAt,
       telemetryState: a.telemetryState,

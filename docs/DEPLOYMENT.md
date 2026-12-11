@@ -75,3 +75,41 @@ Use the existing canonical Linux installer with a fresh private prefix and expli
 Channel activation, guest SSH configuration, enrollment and endpoint execution require the environment owner's runtime authority. See the [OpenSSH client](https://man.openbsd.org/ssh) and [server restrictions](https://man.openbsd.org/sshd_config). These controls enable transport; they do not establish simultaneous runtime or complete behavioral coverage.
 
 Use the same loopback port at both ends of the SSH channel: the enrollment and policy origin stays `http://127.0.0.1:3162` for Windows, Linux and Backend. A tunnel must not silently rewrite a signed server authority.
+
+
+## Native Windows product lifecycle
+
+The native installation now has one Start/Status/Stop entrypoint, using the existing production Next.js server, scheduler and PostgreSQL tools. It does not enroll endpoints, create a database, apply migrations or manage Windows services/VMs. Those retain their separate operator authority.
+
+Use PowerShell 7.4+, the locked Node toolchain and an existing compatible production build. Copy [native-product.example.json](../scripts/native-product.example.json) to an operator-controlled configuration and replace every example path and the cluster system identifier. Keep one private environment directory containing the existing `.env.local` format, based on `.env.example`. The launcher uses Next.js `@next/env`; no parallel configuration language or default credentials are introduced. Private configuration must be readable only by its Windows owner, SYSTEM and Administrators. Avoid a second `.env` authority in the application directory when using an external configuration directory.
+
+```powershell
+pwsh -NoProfile -File .\scripts\native-product.ps1 -Action Start -ConfigPath D:\InsideerEye\native-product.json -ValidateOnly
+pwsh -NoProfile -File .\scripts\native-product.ps1 -Action Start -ConfigPath D:\InsideerEye\native-product.json
+pwsh -NoProfile -File .\scripts\native-product.ps1 -Action Status -ConfigPath D:\InsideerEye\native-product.json
+pwsh -NoProfile -File .\scripts\native-product.ps1 -Action Stop -ConfigPath D:\InsideerEye\native-product.json
+```
+
+Run as the same standard Windows account. The application and PostgreSQL bind to loopback; signing/enrollment authority and authentication remain explicit configuration. The scheduler starts before readiness is evaluated. There is no automatic restart/retry or fixed presentation lifetime. Private runtime logs and an exact PID/creation-time/executable ledger are kept in the configured runtime directory. Stop refuses changed process identities or a different startup configuration, stops the owned application processes and verifies clean PostgreSQL shutdown. It does not claim a graceful Windows signal to Next.js. Endpoint identities, database data and unrelated processes are preserved. Stop the endpoints through their own supported lifecycle before stopping their shared control plane when a complete platform shutdown is required.
+
+Development/evaluation operation does not establish Production Windows Service, signed installer or clean-machine qualification. Production ingress and managed service deployment remain separate supported deployment work.
+
+
+### Endpoint identity and ordinary reconnects
+
+Use distinct directory operator IDs **and tenant-wide usernames** when separating native endpoint operation from a controlled evaluation environment. IAM username/email uniqueness is tenant-wide; RLS remains environment-scoped. Never reuse a fixture operator identity in a second environment or alter IAM constraints to make that work.
+
+Create each Windows Development state directory with the supported owner-only ACL before enrollment. Keep that directory, configuration, device identity and journal across normal restarts. Start the enrolled executable with `--config <path> run --no-open`; do not re-enroll merely to reconnect. This is a CurrentUser Development CLI, separate from the installed LocalSystem service.
+
+For persistent Linux development, use the published Agent's ordinary systemd unit with the existing non-root service account, installed artifact, virtual environment and private state paths. Use `systemctl start`, `stop` and `restart` on that unit. A transient `systemd-run` unit can be unloaded after stop and is not a persistent installation. Do not copy identities between accounts or devices. The SSH development transport must be established before checking connectivity; a disconnected management channel is not a reason to create a new identity.
+
+Telemetry delivery, provider health and behavioral completeness are different measurements. Fresh authenticated partial procfs observations can be delivered successfully while the fleet still reports provider limitations. Neither recent delivery nor an active provider establishes a complete user-day, an attributed file operation, or AI eligibility. Native inference requires the model's exact supported user-level events, verified actor bindings and complete collection intervals; unavailable observations remain unavailable.
+
+Optional `buildDirectory` selects a local Next.js output such as `.next-live`; it defaults to `.next`. Set the same `NEXT_DIST_DIR` during the standard Next.js build. This allows building a necessary correction while the current application remains online. Change the running installation's build only through a controlled Backend reload; keep PostgreSQL, scheduler and endpoint state when they are unaffected.
+
+
+### Interrupted host recovery
+
+After an unclean host/process stop, PostgreSQL performs its own normal WAL recovery. `Start -RecoverDatabase` is an explicit operator choice, bound to the same private configuration, expected PostgreSQL system identifier and previous owner/process ledger. It refuses occupied listeners, live/reused processes and unrelated PID files. It never deletes WAL/PID files, changes roles, repairs a filesystem or reprovisions a database. Ordinary `Start` still requires a clean stopped cluster. Back up data using the existing PostgreSQL backup guidance; forced process termination is not a normal shutdown workflow.
+
+Readiness uses the existing bounded liveness/health deadline. A single short HTTP timeout is retried within that deadline; the overall deadline, child-process exit and authentication/configuration errors still fail startup. Normal operation has no acceptance-window timer. A suspended host interrupts endpoint connectivity; clients retain identity/journal state and reconnect when the shared control plane and transport return.

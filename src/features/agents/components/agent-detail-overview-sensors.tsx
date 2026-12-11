@@ -6,14 +6,8 @@ import Link from "next/link";
 import { ContextRail, PageSurface, Section } from "@/components/experience/surfaces";
 import { Button } from "@/components/ui/button";
 import { StatusLabel } from "@/components/ui/badge";
-import {
-  AgentIntegrityNotice,
-  AgentSectionHeading,
-} from "@/features/agents/components/agent-experience-primitives";
-import {
-  Field,
-  formatLabel as formatAgentLabel,
-} from "@/features/agents/components/agent-detail-shared";
+import { AgentIntegrityNotice, AgentSectionHeading } from "@/features/agents/components/agent-experience-primitives";
+import { Field, formatLabel as formatAgentLabel } from "@/features/agents/components/agent-detail-shared";
 import type { AgentDetail } from "@/types/agent-control-plane";
 
 export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
@@ -24,45 +18,33 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
       <PageSurface>
         <Section className="px-5 sm:px-6">
           <AgentSectionHeading
-            eyebrow="Answer"
-            title={
-              agent.status === "healthy"
-                ? "This Agent is currently trustworthy for observation."
-                : "This Agent needs operational review."
-            }
-            description={
-              agent.status === "healthy"
-                ? "Heartbeat, policy acknowledgement and integrity are current. Review the signal details before requesting any action."
-                : "One or more freshness, sensor, policy or integrity conditions are reducing confidence in the endpoint view."
-            }
+            eyebrow="Collection review"
+            title="Provider health and collection boundaries"
+            description="Delivery, provider coverage and authorized response are separate facts."
           />
-          <div className="agent-answer-grid mt-5 grid gap-3 md:grid-cols-3">
-            <div>
-              <span>What changed</span>
-              <strong>
-                {agent.lastError ??
-                  (agent.lastHeartbeatAt
-                    ? `Last heartbeat observed at ${agent.lastHeartbeatAt}`
-                    : "No heartbeat has been observed")}
-              </strong>
-            </div>
-            <div>
-              <span>Why it matters</span>
-              <strong>
-                {agent.telemetryState === "streaming"
-                  ? "Evidence can reach the existing detection pipeline"
-                  : "Evidence freshness may be incomplete"}
-              </strong>
-            </div>
-            <div>
-              <span>Safe next step</span>
-              <strong>
-                {agent.status === "healthy"
-                  ? "Continue observation or run a governed connection test"
-                  : "Review the failing layer before issuing a command"}
-              </strong>
-            </div>
-          </div>
+          <ul className="mt-4 space-y-3">
+            {agent.sensorStates
+              .filter((s) => s.state === "degraded" || s.state === "error")
+              .map((sensor) => (
+                <li key={sensor.id} className="border-l-2 border-warning/50 pl-3">
+                  <strong className="text-sm capitalize">{sensor.id.replaceAll("_", " ")}</strong>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {sensor.quality?.detail ?? sensor.lastError ?? "Provider requires review."}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Coverage: {sensor.quality?.coverage ?? "unknown"}
+                  </p>
+                </li>
+              ))}
+          </ul>
+          {!agent.sensorStates.some((s) => s.state === "degraded" || s.state === "error") ? (
+            <p className="mt-3 text-sm">
+              No provider degradation reported. This does not establish complete user-day coverage.
+            </p>
+          ) : null}
+          <Button asChild variant="outline" className="mt-4">
+            <Link href={`/agents/${encodeURIComponent(agent.id)}?tab=sensors`}>Inspect providers and evidence</Link>
+          </Button>
         </Section>
         <Section className="px-5 sm:px-6">
           <AgentSectionHeading
@@ -174,7 +156,9 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
             </>
           ) : (
             <p className="mt-4 text-sm text-muted-foreground">
-              {"The Agent has not reported the versioned current USB inventory contract. Historical connect/remove events are not used to reconstruct current state."}
+              {
+                "The Agent has not reported the versioned current USB inventory contract. Historical connect/remove events are not used to reconstruct current state."
+              }
             </p>
           )}
         </Section>

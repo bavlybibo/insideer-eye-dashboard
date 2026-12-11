@@ -26,12 +26,16 @@ export function projectAgentTelemetry(
   const supported = agent.sensorStates.filter((sensor) => sensor.supported);
   if (supported.length && supported.every((sensor) => sensor.state === "disabled")) return "disabled";
   const observing = supported.some((sensor) => sensor.state === "active");
-  const failing = supported.some((sensor) => sensor.state === "error" || sensor.state === "degraded");
-  if (failing || agent.lastError || agent.queuedTelemetryEvents > 0) return "delayed";
+  // A degraded optional provider is a collection-health issue, not evidence of failed delivery.
+  if (agent.lastError) return "delayed";
   if (!observing) return history ? "delayed" : "not_available";
-  return matching && event.truthState === "provider_observed" && recent(event.ingestedAt) && recent(event.occurredAt)
+  // Partial collection can deliver current evidence. This state does not promote its coverage or actor truth.
+  return matching &&
+    ["provider_observed", "partial"].includes(event.truthState) &&
+    recent(event.ingestedAt) &&
+    recent(event.occurredAt)
     ? "streaming"
-    : history
+    : history || agent.queuedTelemetryEvents > 0
       ? "delayed"
       : "not_available";
 }

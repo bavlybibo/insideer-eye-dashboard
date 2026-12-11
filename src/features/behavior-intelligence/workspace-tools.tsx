@@ -167,12 +167,20 @@ export function BehaviorWorkspaceTools({
               className="rounded-lg border border-border p-3 focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="flex justify-between gap-3">
-                <span className="text-sm font-medium capitalize">{endpoint.platform}</span>
+                <span className="text-sm font-semibold">{endpoint.hostname ?? endpoint.platform}</span>
                 <Tag value={endpoint.status} />
               </div>
-              <p className="mt-1 truncate text-xs">{endpoint.deviceId}</p>
+              <p className="mt-1 text-sm capitalize">
+                {endpoint.platform} · {data.bindings.filter((b) => b.device_id === endpoint.deviceId).length} verified
+                actor bindings
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {label(endpoint.telemetryState)} · {endpoint.lastHeartbeatAt ?? "No heartbeat"}
+                Delivery: {label(endpoint.telemetryState)} ·{" "}
+                {endpoint.lastHeartbeatAt ? "Heartbeat received" : "No heartbeat"}
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {endpoint.collection?.filter((s) => s.coverage === "partial").length ?? 0} partial providers. Delivery
+                does not establish a complete user-day.
               </p>
             </Link>
           ))}
