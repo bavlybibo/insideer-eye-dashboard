@@ -29,6 +29,18 @@ export function BehaviorOperatingSummary() {
   const unavailable = errorEnv === environment.id || data?.status === "unavailable";
   const summary = data?.status === "available" ? summarizeBehaviorReview(data) : undefined;
   const priority = summary?.needsReview.slice(0, 3) ?? [];
+  const controlledInputs =
+    summary?.controlled.filter((row) => String(row.record.provenance) === "controlled_test_input") ?? [];
+  const controlledReplay =
+    data?.analyses.filter(
+      (row) =>
+        String(row.record.provenance) === "controlled_replay" &&
+        row.state === "completed" &&
+        typeof row.record.prediction?.rawScore === "number" &&
+        Number.isFinite(row.record.prediction.rawScore),
+    ) ?? [];
+  const unclassified =
+    summary?.unattributed.filter((row) => String(row.record.provenance) !== "controlled_replay") ?? [];
   return (
     <section
       className="behavior-operating-summary"
@@ -91,13 +103,19 @@ export function BehaviorOperatingSummary() {
                 : "Native behavioral analysis begins with verified user attribution and complete daily source coverage."}
             </p>
           )}
-          {summary.controlled.length ? (
+          {controlledInputs.length ? (
             <p className="behavior-reference-note">
-              {summary.controlled.length} controlled-input result(s) retained separately.{" "}
-              <Link href={analysisHref(summary.controlled[0].id)}>Inspect reference evidence</Link>
+              {controlledInputs.length} controlled test input result(s) retained separately.{" "}
+              <Link href={analysisHref(controlledInputs[0].id)}>Inspect reference evidence</Link>
             </p>
           ) : null}
-          {summary.unattributed.length ? (
+          {controlledReplay.length ? (
+            <p className="behavior-reference-note">
+              {controlledReplay.length} controlled replay result(s) retained separately.{" "}
+              <Link href={analysisHref(controlledReplay[0].id)}>Inspect controlled replay</Link>
+            </p>
+          ) : null}
+          {unclassified.length ? (
             <p>Some retained scores have no verified source classification; they are excluded from native counts.</p>
           ) : null}
           <small>

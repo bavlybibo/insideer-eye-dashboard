@@ -3,7 +3,8 @@ import { authenticateApi, authorizeApi } from "@/lib/api/auth";
 import { getCorrelationId, parseJsonBody } from "@/lib/api/request";
 import { apiError, apiOk } from "@/lib/api/response";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
-import { appendBehaviorReview, bindBehaviorActor } from "@/repositories/behavior-intelligence.repository";
+import { bindBehaviorActor } from "@/repositories/behavior-source.repository";
+import { appendBehaviorReview } from "@/repositories/behavior-intelligence.repository";
 import { executeBehaviorJob, getBehaviorWorkspace, prepareBehaviorDay } from "@/services/behavior-intelligence.service";
 const id = z
   .string()
@@ -13,7 +14,7 @@ const id = z
 const mutation = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("prepare"), userId: id, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict(),
   z.object({ operation: z.literal("run"), analysisId: id }).strict(),
-  z.object({ operation: z.literal("bind"), deviceId: id, localActor: id, userId: id }).strict(),
+  z.object({ operation: z.literal("bind"), deviceId: id, localActor: id, userId: id, proofEventId: id }).strict(),
   z
     .object({
       operation: z.literal("review"),
@@ -50,7 +51,15 @@ export async function POST(request: Request) {
       const device = await getAgentControlPlaneRepository().getAgentByDeviceId(auth.scope, action.deviceId);
       if (!device)
         return apiError("The endpoint is not in the authorized environment.", 404, undefined, "RESOURCE_NOT_FOUND");
-      result = await bindBehaviorActor(auth.scope, action.deviceId, action.localActor, action.userId, auth.user.id);
+      result = await bindBehaviorActor(
+        auth.scope,
+        action.deviceId,
+        action.localActor,
+        action.userId,
+        auth.user.id,
+        action.proofEventId,
+        device.os,
+      );
     } else
       result = await appendBehaviorReview(auth.scope, action.analysisId, auth.user.id, action.disposition, action.note);
     return apiOk(result, { scope: auth.scope, correlationId: getCorrelationId(request) });

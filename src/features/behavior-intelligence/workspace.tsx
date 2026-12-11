@@ -9,7 +9,7 @@ import type { BehaviorAnalysisView, BehaviorWorkspaceView } from "@/types/behavi
 
 import { BehaviorAnalysisDetail } from "./analysis-detail";
 import { BehaviorWorkspaceTools } from "./workspace-tools";
-import { panel, input, score, Tag } from "./workspace-presentation";
+import { panel, input, score, Tag, behaviorSourceLabel } from "./workspace-presentation";
 import { readBehaviorWorkspace, mutateBehaviorWorkspace } from "@/services/behavior-intelligence.client";
 import { selectBehaviorAnalysis } from "./presentation";
 
@@ -48,7 +48,10 @@ export function BehaviorIntelligenceWorkspace({
         if (!controller.signal.aborted) setResource({ env: environment.id, data });
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Unable to load behavior evidence.");
+        if (!controller.signal.aborted) {
+          setResource(null);
+          setError(e instanceof Error ? e.message : "Unable to load behavior evidence.");
+        }
       });
     return () => controller.abort();
   }, [environment.id, revision]);
@@ -74,7 +77,9 @@ export function BehaviorIntelligenceWorkspace({
           >
             {row.user_id}
           </button>
-          <p className="mt-1 text-xs text-muted-foreground">{row.analysis_date}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {row.analysis_date} UTC · {behaviorSourceLabel(row.record.provenance)}
+          </p>
         </div>
       ),
     },
@@ -179,7 +184,7 @@ export function BehaviorIntelligenceWorkspace({
           <Database className="size-4" />
           <strong>Evidence store unavailable.</strong>{" "}
           {data.reason === "schema_not_initialized"
-            ? "The behavior migration is required."
+            ? "Behavior Intelligence migration 49 is required."
             : "The source could not be read."}{" "}
           Missing data is not zero activity.
         </div>
@@ -201,12 +206,13 @@ export function BehaviorIntelligenceWorkspace({
           <p>Endpoint actor → directory user</p>
         </div>
       </dl>
-      {analyses.some((row) => row.record.provenance === "controlled_test_input") ? (
+      {analyses.some((row) => ["controlled_test_input", "controlled_replay"].includes(row.record.provenance ?? "")) ? (
         <div role="note" className="behavior-controlled-note">
           <TriangleAlert className="size-4 shrink-0" />
           <p>
-            <strong>Controlled test inputs.</strong> Actual model outputs on synthetic user-days. These are not native
-            telemetry or validated detections.
+            <strong>Controlled evidence retained.</strong> Controlled test inputs and controlled replay are labeled by
+            their recorded provenance. They do not establish native telemetry, complete native coverage or validated
+            detections.
           </p>
         </div>
       ) : null}
@@ -261,6 +267,7 @@ export function BehaviorIntelligenceWorkspace({
       <BehaviorWorkspaceTools
         key={environment.id}
         data={data}
+        readError={!data ? error : undefined}
         canAnalyze={canAnalyze}
         canBind={canBind}
         busy={busy}

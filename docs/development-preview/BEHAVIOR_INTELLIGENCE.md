@@ -1,6 +1,6 @@
 # Behavior Intelligence engineering preview
 
-This opt-in workspace extends the existing shared Windows/Linux Backend and PostgreSQL database. The controlled PostgreSQL/Backend/scheduler/model runtime passed its documented core checkpoints on10December2026; screenshot automation failed afterward and the full window remains FAIL. Concurrent endpoint acceptance remains pending. The subsequent authenticated native-desktop review and independent read-only retained-result checks passed; the original failed window remains preserved separately. Existing immutable Windows and Linux releases remain unchanged. Current source version: **0.63.3-r13.7-operations-preview**.
+This opt-in workspace extends the existing shared Windows/Linux Backend and PostgreSQL database. The controlled PostgreSQL/Backend/scheduler/model runtime passed its documented core checkpoints on10December2026; screenshot automation failed afterward and the full window remains FAIL. Concurrent authenticated Windows/Linux operation, telemetry persistence and signed diagnostics are retained as separate native runtime evidence; this does not establish an eligible full native user-day. The subsequent authenticated native-desktop review and independent read-only retained-result checks passed; the original failed window remains preserved separately. Existing immutable Windows and Linux releases remain unchanged. Current source version: **0.63.3-r13.7-operations-preview**.
 
 ## What is implemented
 
@@ -30,7 +30,7 @@ The decision unit is a closed observed user-day. Version 1 accepts UTC days expl
 | Model category | Existing normalized events | Acceptance boundary |
 |---|---|---|
 | logon_events | user_login, session_logon, session_logoff | Actual OS actor, native event provenance and scoped directory binding; session snapshots excluded |
-| file_events | file_created, file_modified, file_copied, file_moved, file_deleted, file_uploaded | Actual acting user; foreground-process context or unresolved source process does not establish file ownership |
+| file_events | file_created, file_read, file_written, file_modified, file_copied, file_moved, file_deleted, file_uploaded | Actual acting user; foreground-process context or unresolved source process does not establish file ownership |
 | device_events | usb_connected, usb_removed | Actual acting user; endpoint device inventories and machine owners do not establish the actor |
 
 Bindings map an observed endpoint-local SID/identity to an active IAM user within the same tenant, organization and environment. No raw user identifier enters the predictor. Conflicting duplicate events and ambiguous bindings fail closed. Genuine partial observations are retained as partial; a partial observation invalidates complete coverage for that category.
@@ -65,3 +65,15 @@ See [architecture](ARCHITECTURE.md), [operations](../OPERATIONS_RUNBOOK.md), [se
 ### Windows access evidence and model compatibility
 
 The beta.6 Windows candidate can report opt-in audited write access (`file_write_access`, `AUDITED_ACCESS_USED`) alongside watcher observations. These are separate investigation facts, not extra CERT file-operation rows. Correlated transfers cannot establish completed operations; device presence cannot establish a human actor. The normalization adapter excludes these overlapping/unsupported observations from model counts and retains omission reasons. Known system/service principals are excluded even if a directory binding was supplied. Native file watching with foreground-only context remains unattributed. The frozen model, schema order, rolling features and threshold are unchanged; incomplete daily coverage remains unavailable rather than zero.
+
+## Source-backed preparation contract
+
+Migration 49 adds immutable native source-event proof to actor bindings. An authorized administrator selects an actual endpoint event and an active scoped directory identity; endpoint owner names or foreground activity cannot establish the binding. Existing bindings without source proof remain retained and are unverified for new native preparation. Windows Security 4663 proves its subject principal and audited write access; it remains excluded from completed file-operation counts.
+
+Authenticated Agent batches accept `behavior_coverage_report` with the strict `behavior-source-coverage-v1` receipt. The registered platform, actor, ordered digest chain, UTC and monotonic interval, scope, generation and loss evidence are validated. Raw source reports arriving before a directory binding remain retained; binding catches up their projection. Duplicate retries project the authoritative stored event, so a downstream coverage failure can recover without recollection or accepting changed duplicate contents.
+
+Daily preparation reduces adjacent receipts from one qualified provider and scope. Gaps, conflicting generations, unknown losses and partial intervals cannot establish complete coverage or genuine zero counts. Only events matching that provider/scope contribute to an eligible category, preventing overlapping inotify, audit-access and correlation providers from inflating the frozen model inputs. Partial interval boundaries retain their actual UTC extent.
+
+The scheduler considers closed observed days in the preceding 31 days, with bounded catch-up. It reuses the same eligibility and feature calculation as analyst preparation. Changed source evidence creates a new immutable input identity; an earlier blocked preparation does not permanently prevent corrected source evidence from becoming eligible. Inference remains separately controlled and never triggers an endpoint response.
+
+The Linux audit dispatcher integration is an explicit operating-system provider. Its root-owned adapter and metadata journal remain separate from the non-root Agent, which only reads an immutable group-readable sanitized spool. The native dispatcher, kernel and reader continuity must be verified before complete receipts are emitted. Native syscall counts and CERT file-row counts are not asserted to have identical observational granularity; production calibration remains unverified. Controlled fixtures are explicitly separate from native collection and do not establish a completed native day.

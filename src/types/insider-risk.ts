@@ -34,7 +34,10 @@ export type {
 
 export const telemetryEventTypes = [
   "agent_heartbeat",
+  "behavior_coverage_report",
   "user_login",
+  "session_authenticated",
+  "session_started",
   "failed_login",
   ...sessionPresenceEventTypes,
   "privileged_access",
@@ -47,6 +50,8 @@ export const telemetryEventTypes = [
   "usb_connected",
   "usb_removed",
   "file_created",
+  "file_read",
+  "file_written",
   "file_modified",
   "file_write_access",
   "file_copied",

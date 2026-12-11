@@ -1,5 +1,5 @@
 {
   "schemaVersion": "1.0",
-  "latestMigration": "048_behavior_intelligence.sql",
-  "migrationCount": 48
+  "latestMigration": "049_behavior_actor_source_proof.sql",
+  "migrationCount": 49
 }

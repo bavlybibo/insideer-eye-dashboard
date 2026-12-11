@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, FileSearch, ShieldAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { BehaviorAnalysisView, BehaviorWorkspaceView } from "@/types/behavior-intelligence";
-import { panel, input, action, score, label, Tag, HistoryChart } from "./workspace-presentation";
+import { panel, input, action, score, label, Tag, HistoryChart, behaviorSourceLabel } from "./workspace-presentation";
 export function BehaviorAnalysisDetail({
   current,
   history,
@@ -36,13 +36,8 @@ export function BehaviorAnalysisDetail({
               <p className="analyst-eyebrow">Selected user-day</p>
               <h2 className="mt-1 break-words text-xl font-semibold">{current.user_id}</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {current.analysis_date} ·{" "}
-                {current.record.provenance === "controlled_test_input"
-                  ? "Controlled input"
-                  : current.record.provenance === "native_telemetry"
-                    ? "Native telemetry"
-                    : "Source unclassified"}{" "}
-                · {current.record.features?.historyRows ?? "Unknown"} prior observations
+                {current.analysis_date} UTC · {behaviorSourceLabel(current.record.provenance)} ·{" "}
+                {current.record.features?.historyRows ?? "Unknown"} prior observations
               </p>
             </div>
             <Tag value={current.state} />
@@ -73,7 +68,27 @@ export function BehaviorAnalysisDetail({
               )}
             </p>
           </div>
-          <HistoryChart rows={history} />
+          {current.state === "blocked" ? (
+            <div role="status" className="analyst-warning mt-3">
+              <strong>Preparation blocked: {current.record.features?.status ?? current.state}</strong>
+              {current.record.features?.missing?.length ? (
+                <ul className="mt-2 list-inside list-disc text-sm">
+                  {current.record.features.missing.map((reason) => (
+                    <li className="break-all" key={reason}>
+                      {reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <p className="mt-2 text-xs">
+                Inspect identity, source coverage and retained history before preparing this user-day again.
+              </p>
+            </div>
+          ) : null}
+          <HistoryChart rows={history.filter((row) => row.record.provenance === current.record.provenance)} />
+          <p className="mt-1 text-xs text-muted-foreground">
+            History includes only the selected source classification: {behaviorSourceLabel(current.record.provenance)}.
+          </p>
           <div className="behavior-counts" role="group" aria-label="Current counts and historical baseline">
             {["logon_events", "file_events", "device_events"].map((key, i) => (
               <div key={key}>
@@ -150,7 +165,7 @@ export function BehaviorAnalysisDetail({
             <button
               type="button"
               className={action + " mt-4"}
-              disabled={busy || !canAnalyze || !data?.model.enabled}
+              disabled={busy || !canAnalyze || data?.status !== "available" || !data.model.enabled}
               onClick={() => mutate({ operation: "run", analysisId: current.id })}
             >
               Run authorized inference <ArrowRight className="size-4" />
@@ -192,7 +207,7 @@ export function BehaviorAnalysisDetail({
                       maxLength={2000}
                     />
                   </label>
-                  <button className={action + " mt-3"} disabled={busy || !note.trim()}>
+                  <button className={action + " mt-3"} disabled={busy || data?.status !== "available" || !note.trim()}>
                     Retain review
                   </button>
                   <p className="mt-2 text-xs text-muted-foreground">Append-only. No automated response.</p>

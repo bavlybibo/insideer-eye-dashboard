@@ -4,6 +4,7 @@ import { getPostgresClient } from "@/repositories/postgres-insider-risk/client";
 import { withRlsScope } from "@/repositories/postgres-insider-risk/rls";
 import type { BehaviorScope, DailyBehaviorRow } from "@/lib/behavior-intelligence/features";
 import type { ActorBinding, BehaviorSourceEvent, DayCoverage } from "@/lib/behavior-intelligence/telemetry";
+import { coverageForDay, type StoredCoverageReceipt } from "@/lib/behavior-intelligence/coverage";
 type JsonRecord = Record<string, unknown>;
 function jsonValue(value: JsonRecord) {
   const encoded = JSON.stringify(value, (_key, item: unknown) => {
@@ -29,13 +30,29 @@ export async function behaviorWorkspace(scope: BehaviorScope) {
     >`select id,state,record,user_id,analysis_date::text,updated_at::text from behavior_analyses
    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
    order by analysis_date desc,updated_at desc limit 100`;
-    const bindings = await tx`select device_id,local_actor,user_id,verified_by from behavior_actor_bindings
+    const bindings =
+      await tx`select device_id,local_actor,user_id,verified_by,source_proof_event_id from behavior_actor_bindings
    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId} order by device_id,user_id limit 500`;
     const reviews =
       await tx`select id,analysis_id,reviewer_id,disposition,note,created_at::text from behavior_review_events
    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
    order by created_at desc limit 100`;
+    const actors =
+      await tx`select distinct on (record->>'deviceId',record->>'userId') record->>'deviceId' as "deviceId",
+      record->>'userId' as "localActor", id as "eventId", record#>>'{metadata,provider}' as provider,
+      occurred_at::text as "occurredAt", record#>>'{metadata,actorKind}' as "actorKind" from telemetry_events
+      where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
+      and record->>'userId' is not null and record#>>'{metadata,actorAttribution}' in ('kernel_audit_loginuid','native_audit_subject_sid')
+      and truth_state in ('provider_observed','partial') and record->>'simulatedScenarioId' is null
+      order by record->>'deviceId',record->>'userId',occurred_at desc limit 500`;
+    const coverage =
+      await tx`select device_id as "deviceId",user_id as "userId",category,state,start_utc::text as "startUtc",end_utc::text as "endUtc",
+      record#>>'{receipt,provider}' as provider,record#>>'{receipt,scopeHash}' as "scopeHash" from behavior_coverage_evidence
+      where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
+      order by end_utc desc limit 500`;
     return {
+      actors: Array.from(actors),
+      coverage: Array.from(coverage),
       analyses: analyses.map((analysis) => {
         const evidence = Array.isArray(analysis.record.evidenceIds) ? analysis.record.evidenceIds : [];
         return {
@@ -58,14 +75,14 @@ export async function behaviorDaySources(scope: BehaviorScope, userId: string, d
     const directory = await tx`select id from iam_users where tenant_id=${scope.tenantId}
    and organization_id=${scope.organizationId} and environment_id=${scope.environmentId} and id=${userId} and active=true`;
     if (directory.length !== 1) throw new Error("BEHAVIOR_DIRECTORY_IDENTITY_NOT_FOUND");
-    const raw = await tx`select device_id,local_actor,user_id from behavior_actor_bindings
+    const raw = await tx`select device_id,local_actor,user_id,source_proof_event_id from behavior_actor_bindings
    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId} and user_id=${userId}`;
     const bindings: ActorBinding[] = raw.map((b) => ({
       ...scope,
       deviceId: String(b.device_id),
       localActor: String(b.local_actor),
       userId: String(b.user_id),
-      verified: true,
+      verified: Boolean(b.source_proof_event_id),
     }));
     const events = await tx<{ record: BehaviorSourceEvent }[]>`select e.record from telemetry_events e
    join behavior_actor_bindings b on b.tenant_id=e.tenant_id and b.organization_id=e.organization_id and b.environment_id=e.environment_id
@@ -74,10 +91,13 @@ export async function behaviorDaySources(scope: BehaviorScope, userId: string, d
     and b.user_id=${userId} and e.occurred_at >= ${date}::date at time zone 'UTC'
     and e.occurred_at < (${date}::date+1) at time zone 'UTC' order by e.occurred_at,e.id limit 100001`;
     if (events.length > 100000) throw new Error("BEHAVIOR_DAY_EVENT_BUDGET_EXCEEDED");
-    const coverage = await tx<{ record: DayCoverage }[]>`select record from behavior_coverage_evidence
+    const coverage = await tx<
+      { record: DayCoverage & { receipt?: StoredCoverageReceipt; sourceEventId: string; receiptHash: string } }[]
+    >`select record from behavior_coverage_evidence
    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
-    and user_id=${userId} and start_utc <= ${date}::date at time zone 'UTC'
-    and end_utc >= (${date}::date+1) at time zone 'UTC'`;
+    and user_id=${userId} and end_utc > ${date}::date at time zone 'UTC'
+    and start_utc < (${date}::date+1) at time zone 'UTC' order by start_utc limit 100001`;
+    if (coverage.length > 100000) throw new Error("BEHAVIOR_COVERAGE_BUDGET_EXCEEDED");
     const history = await tx<
       { record: { row: DailyBehaviorRow }; input_sha256: string }[]
     >`select record,input_sha256 from (select distinct on (analysis_date) record,input_sha256,analysis_date from behavior_daily_inputs
@@ -86,7 +106,17 @@ export async function behaviorDaySources(scope: BehaviorScope, userId: string, d
     return {
       bindings,
       events: events.map((r) => r.record),
-      coverage: coverage.map((r) => r.record),
+      coverage: [...new Set(bindings.filter((b) => b.verified).map((b) => b.deviceId))].flatMap((deviceId) =>
+        coverageForDay(
+          scope,
+          userId,
+          deviceId,
+          date,
+          coverage
+            .filter((r) => r.record.deviceId === deviceId && r.record.receipt)
+            .map((r) => ({ ...r.record.receipt!, eventId: r.record.sourceEventId, receiptHash: r.record.receiptHash })),
+        ),
+      ),
       history: history.map((r) => r.record.row),
       historyInputs: history.map((r) => r.input_sha256),
     };
@@ -164,27 +194,6 @@ export async function appendBehaviorReview(
     return { id };
   });
 }
-export async function bindBehaviorActor(
-  scope: BehaviorScope,
-  deviceId: string,
-  localActor: string,
-  userId: string,
-  reviewerId: string,
-) {
-  return withRlsScope(getPostgresClient(), scope, async (tx) => {
-    const user =
-      await tx`select id from iam_users where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId}
-   and environment_id=${scope.environmentId} and id=${userId} and active`;
-    if (user.length !== 1) throw new Error("BEHAVIOR_DIRECTORY_IDENTITY_NOT_FOUND");
-    const rows =
-      await tx`insert into behavior_actor_bindings(tenant_id,organization_id,environment_id,device_id,local_actor,user_id,verified_by)
-   values(${scope.tenantId},${scope.organizationId},${scope.environmentId},${deviceId},${localActor},${userId},${reviewerId})
-   on conflict do nothing returning device_id`;
-    if (rows.length !== 1) throw new Error("BEHAVIOR_ACTOR_ALREADY_BOUND");
-    return { deviceId, userId };
-  });
-}
-
 export async function getBehaviorAnalysis(scope: BehaviorScope, id: string) {
   return withRlsScope(getPostgresClient(), scope, async (tx) => {
     const rows = await tx<
@@ -195,26 +204,20 @@ export async function getBehaviorAnalysis(scope: BehaviorScope, id: string) {
   });
 }
 
-/** Only closed UTC days with native observations, active identities and full provider coverage are eligible. */
+/** Bounded catch-up candidates; the same source validation as manual preparation decides readiness. */
 export async function eligibleBehaviorUserDays(scope: BehaviorScope) {
   return withRlsScope(getPostgresClient(), scope, async (tx) => {
-    const rows = await tx<
-      { user_id: string; analysis_date: string }[]
-    >`with day as (select ((clock_timestamp() at time zone 'UTC')::date-1) as d)
-   select distinct b.user_id,day.d::text as analysis_date from behavior_actor_bindings b cross join day
-   join iam_users u on u.id=b.user_id and u.tenant_id=b.tenant_id and u.organization_id=b.organization_id and u.environment_id=b.environment_id and u.active
-   where b.tenant_id=${scope.tenantId} and b.organization_id=${scope.organizationId} and b.environment_id=${scope.environmentId}
-   and exists(select 1 from telemetry_events e where e.tenant_id=b.tenant_id and e.organization_id=b.organization_id and e.environment_id=b.environment_id
-    and e.record->>'deviceId'=b.device_id and e.record->>'userId'=b.local_actor
-    and e.truth_state='provider_observed' and e.occurred_at>=day.d at time zone 'UTC' and e.occurred_at<(day.d+1) at time zone 'UTC')
-   and not exists(select 1 from behavior_actor_bindings all_b cross join unnest(array['logon_events','file_events','device_events']) category
-    where all_b.tenant_id=b.tenant_id and all_b.organization_id=b.organization_id and all_b.environment_id=b.environment_id and all_b.user_id=b.user_id
-    and not exists(select 1 from behavior_coverage_evidence c where c.tenant_id=b.tenant_id and c.organization_id=b.organization_id and c.environment_id=b.environment_id
-     and c.user_id=b.user_id and c.device_id=all_b.device_id and c.category=category and c.state='complete'
-     and c.start_utc<=day.d at time zone 'UTC' and c.end_utc>=(day.d+1) at time zone 'UTC' and jsonb_array_length(c.record->'evidenceIds')>0))
-   and not exists(select 1 from behavior_daily_inputs prior where prior.tenant_id=b.tenant_id and prior.organization_id=b.organization_id and prior.environment_id=b.environment_id
-    and prior.user_id=b.user_id and prior.analysis_date=day.d)
-   order by b.user_id limit 1`;
+    const rows = await tx<{ user_id: string; analysis_date: string }[]>`select distinct b.user_id,
+      (e.occurred_at at time zone 'UTC')::date::text as analysis_date from behavior_actor_bindings b
+      join iam_users u on u.id=b.user_id and u.tenant_id=b.tenant_id and u.organization_id=b.organization_id and u.environment_id=b.environment_id and u.active
+      join telemetry_events e on e.tenant_id=b.tenant_id and e.organization_id=b.organization_id and e.environment_id=b.environment_id
+        and e.record->>'deviceId'=b.device_id and e.record->>'userId'=b.local_actor
+      where b.tenant_id=${scope.tenantId} and b.organization_id=${scope.organizationId} and b.environment_id=${scope.environmentId}
+      and b.source_proof_event_id is not null and e.truth_state in ('provider_observed','partial')
+      and e.occurred_at >= clock_timestamp()-interval '31 days' and e.occurred_at < date_trunc('day',clock_timestamp() at time zone 'UTC') at time zone 'UTC'
+      and not exists(select 1 from behavior_analyses a where a.tenant_id=b.tenant_id and a.organization_id=b.organization_id and a.environment_id=b.environment_id
+        and a.user_id=b.user_id and a.analysis_date=(e.occurred_at at time zone 'UTC')::date and a.state in ('pending','running','completed'))
+      order by analysis_date,b.user_id limit 20`;
     return Array.from(rows);
   });
 }

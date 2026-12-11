@@ -1,17 +1,22 @@
 "use client";
-import Link from "next/link";
-import { Activity, Clock3, FileSearch, TriangleAlert } from "lucide-react";
+import { Clock3, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { BehaviorWorkspaceView } from "@/types/behavior-intelligence";
-import { input, action, label, Tag } from "./workspace-presentation";
+import { action } from "./workspace-presentation";
+import { BehaviorSourceReadiness } from "./source-readiness";
+import { BehaviorObservedActors } from "./observed-actors";
+import { BehaviorSourceEndpoints } from "./source-endpoints";
+
 export function BehaviorWorkspaceTools({
   data,
+  readError,
   canAnalyze,
   canBind,
   busy,
   mutate,
 }: {
   data?: BehaviorWorkspaceView;
+  readError?: string;
   canAnalyze: boolean;
   canBind: boolean;
   busy: boolean;
@@ -19,110 +24,65 @@ export function BehaviorWorkspaceTools({
 }) {
   const [userId, setUserId] = useState("");
   const [date, setDate] = useState(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
-  const [deviceId, setDeviceId] = useState("");
-  const [localActor, setLocalActor] = useState("");
+  const dayStart = Date.parse(date + "T00:00:00Z");
+  const closedDay =
+    Number.isFinite(dayStart) &&
+    new Date(dayStart).toISOString().slice(0, 10) === date &&
+    date < new Date().toISOString().slice(0, 10);
+  const prepareBlocker = !canAnalyze
+    ? "Analysis preparation requires detections.manage permission."
+    : data?.status !== "available"
+      ? "Restore the evidence read before preparation."
+      : !data.model.analysisEnabled
+        ? "Analysis preparation is disabled by server configuration."
+        : !userId.trim()
+          ? "Enter the directory user ID in Source readiness."
+          : !closedDay
+            ? "Choose a valid, closed UTC day in Source readiness."
+            : "";
   return (
     <>
+      <BehaviorSourceReadiness
+        data={data}
+        readError={readError}
+        userId={userId}
+        date={date}
+        setUserId={setUserId}
+        setDate={setDate}
+      />
       <div className="behavior-tools-grid">
-        <details className="analyst-disclosure">
+        <details className="analyst-disclosure" open>
           <summary>
             <Clock3 className="size-4" />
-            Prepare a user-day
+            Prepare the selected user-day
           </summary>
-          <div>
-            <p className="mb-3 text-xs text-muted-foreground">
-              Requires complete attributable telemetry for the closed UTC day.
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Requires complete attributable telemetry for the closed UTC day. The server checks source coverage and
+              records actual blockers. Preparation does not run inference.
             </p>
+            <p className="break-all text-sm">
+              Directory: {userId.trim() || "Not selected"} · UTC day: {date || "Not selected"}
+            </p>
+            {prepareBlocker ? (
+              <p role="status" className="analyst-warning">
+                {prepareBlocker}
+              </p>
+            ) : null}
             <form
-              className="space-y-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                mutate({ operation: "prepare", userId, date });
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (busy || prepareBlocker) return;
+                void mutate({ operation: "prepare", userId: userId.trim(), date });
               }}
             >
-              <label className="block text-sm">
-                Directory user ID
-                <input
-                  className={input + " mt-1"}
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  required
-                  maxLength={200}
-                />
-              </label>
-              <label className="block text-sm">
-                Closed UTC date
-                <input
-                  type="date"
-                  className={input + " mt-1"}
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                />
-              </label>
-              <button
-                className={action}
-                disabled={busy || !canAnalyze || !data?.model.analysisEnabled || data.status !== "available"}
-              >
+              <button className={action} disabled={busy || Boolean(prepareBlocker)}>
                 Prepare analysis
               </button>
             </form>
           </div>
         </details>
-        {canBind ? (
-          <details className="analyst-disclosure">
-            <summary>
-              <FileSearch className="size-4" />
-              Verify actor identity
-            </summary>
-            <div>
-              <p className="mb-3 text-xs text-muted-foreground">
-                Bind an observed endpoint identity to an active directory user. Device ownership is not actor evidence.
-              </p>
-              <form
-                className="space-y-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  mutate({ operation: "bind", deviceId, localActor, userId });
-                }}
-              >
-                <label className="block text-sm">
-                  Endpoint device ID
-                  <input
-                    className={input + " mt-1"}
-                    value={deviceId}
-                    onChange={(e) => setDeviceId(e.target.value)}
-                    required
-                    maxLength={200}
-                  />
-                </label>
-                <label className="block text-sm">
-                  Observed local actor
-                  <input
-                    className={input + " mt-1"}
-                    value={localActor}
-                    onChange={(e) => setLocalActor(e.target.value)}
-                    required
-                    maxLength={256}
-                  />
-                </label>
-                <label className="block text-sm">
-                  Directory user ID
-                  <input
-                    className={input + " mt-1"}
-                    value={userId}
-                    onChange={(e) => setUserId(e.target.value)}
-                    required
-                    maxLength={200}
-                  />
-                </label>
-                <button className={action} disabled={busy || !userId.trim() || data?.status !== "available"}>
-                  Retain verified binding
-                </button>
-              </form>
-            </div>
-          </details>
-        ) : null}
+        <BehaviorObservedActors data={data} canBind={canBind} busy={busy} mutate={mutate} />
         <details className="analyst-disclosure">
           <summary>
             <TriangleAlert className="size-4" />
@@ -142,55 +102,16 @@ export function BehaviorWorkspaceTools({
               or threshold adjustment was performed.
             </p>
             <p>
-              {data?.model.configured
-                ? "Worker paths are configured. Retained predictions establish only their actual recorded executions."
-                : "Inference worker is not configured."}
+              {!data
+                ? "Worker configuration is unavailable."
+                : data.model.configured
+                  ? "Worker paths are configured. Retained predictions establish only their actual recorded executions."
+                  : "Inference worker is not configured."}
             </p>
           </div>
         </details>
       </div>
-      <section className="behavior-endpoints">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <Activity className="size-4" />
-            Related endpoint context
-          </h2>
-          <Link className="text-sm text-primary underline-offset-4 hover:underline" href="/devices">
-            Open fleet →
-          </Link>
-        </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {data?.endpoints.map((endpoint) => (
-            <Link
-              key={endpoint.id}
-              href={"/agents/" + encodeURIComponent(endpoint.id)}
-              className="rounded-lg border border-border p-3 focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <div className="flex justify-between gap-3">
-                <span className="text-sm font-semibold">{endpoint.hostname ?? endpoint.platform}</span>
-                <Tag value={endpoint.status} />
-              </div>
-              <p className="mt-1 text-sm capitalize">
-                {endpoint.platform} · {data.bindings.filter((b) => b.device_id === endpoint.deviceId).length} verified
-                actor bindings
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Delivery: {label(endpoint.telemetryState)} ·{" "}
-                {endpoint.lastHeartbeatAt ? "Heartbeat received" : "No heartbeat"}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {endpoint.collection?.filter((s) => s.coverage === "partial").length ?? 0} partial providers. Delivery
-                does not establish a complete user-day.
-              </p>
-            </Link>
-          ))}
-        </div>
-        {data?.status === "available" && !data.endpoints.length ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            No endpoint enrolled in this environment. Controlled model inputs do not establish native connectivity.
-          </p>
-        ) : null}
-      </section>
+      <BehaviorSourceEndpoints data={data} />
     </>
   );
 }

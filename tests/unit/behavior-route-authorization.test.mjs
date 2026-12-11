@@ -40,11 +40,13 @@ function fixture({ role = "it_admin", signedIn = true, targetDeny = false } = {}
     "@/repositories/agent-control-plane.repository.factory": {
       getAgentControlPlaneRepository: () => ({ getAgentByDeviceId: async () => null }),
     },
-    "@/repositories/behavior-intelligence.repository": {
+    "@/repositories/behavior-source.repository": {
       bindBehaviorActor: async (...a) => {
         calls.push(["bind", ...a]);
         return {};
       },
+    },
+    "@/repositories/behavior-intelligence.repository": {
       appendBehaviorReview: async (...a) => {
         calls.push(["review", ...a]);
         return {};
@@ -95,7 +97,7 @@ test("each mutation checks its actual operation permission and rejects unscoped 
   for (const body of [
     { operation: "prepare", userId: "u", date: "2026-12-01" },
     { operation: "run", analysisId: "a" },
-    { operation: "bind", deviceId: "foreign-device", localActor: "actor", userId: "u" },
+    { operation: "bind", proofEventId: "source-proof", deviceId: "foreign-device", localActor: "actor", userId: "u" },
     { operation: "review", analysisId: "a", disposition: "needs_context", note: "Retain observed evidence" },
   ]) {
     const denied = fixture({ role: "employee" });
@@ -106,7 +108,13 @@ test("each mutation checks its actual operation permission and rejects unscoped 
   assert.equal(
     (
       await bound.route.POST(
-        request({ operation: "bind", deviceId: "foreign-device", localActor: "actor", userId: "u" }),
+        request({
+          operation: "bind",
+          proofEventId: "source-proof",
+          deviceId: "foreign-device",
+          localActor: "actor",
+          userId: "u",
+        }),
       )
     ).status,
     404,
@@ -132,7 +140,11 @@ test("malformed operation cannot reach preparation inference binding or review",
 });
 
 test("actual internal Behavior route requires scheduler authority and independently enabled work", async () => {
-  const previous = { token: process.env.PLATFORM_SCHEDULER_TOKEN, inference: process.env.BEHAVIOR_INFERENCE_ENABLED, prepare: process.env.BEHAVIOR_AUTO_PREPARE_ENABLED };
+  const previous = {
+    token: process.env.PLATFORM_SCHEDULER_TOKEN,
+    inference: process.env.BEHAVIOR_INFERENCE_ENABLED,
+    prepare: process.env.BEHAVIOR_AUTO_PREPARE_ENABLED,
+  };
   const token = "fixture-only-scheduler-token-00000001";
   process.env.PLATFORM_SCHEDULER_TOKEN = token;
   process.env.BEHAVIOR_INFERENCE_ENABLED = "0";
@@ -140,15 +152,42 @@ test("actual internal Behavior route requires scheduler authority and independen
   let calls = 0;
   try {
     const route = load(file("app/api/internal/behavior-intelligence/run/route.ts"), {
-      "@/repositories/behavior-intelligence-scheduler.repository": { dueBehaviorJobs: async () => { calls++; return [] } },
-      "@/services/behavior-intelligence.service": { prepareScheduledBehaviorDays: async () => { calls++; return { status: "fixture", prepared: 0 } }, executeBehaviorJob: async () => { throw Error("NO_MODEL_EXECUTION_ALLOWED") } },
+      "@/repositories/behavior-intelligence-scheduler.repository": {
+        dueBehaviorJobs: async () => {
+          calls++;
+          return [];
+        },
+      },
+      "@/services/behavior-intelligence.service": {
+        prepareScheduledBehaviorDays: async () => {
+          calls++;
+          return { status: "fixture", prepared: 0 };
+        },
+        executeBehaviorJob: async () => {
+          throw Error("NO_MODEL_EXECUTION_ALLOWED");
+        },
+      },
     });
-    const request = token => new Request("http://127.0.0.1/api/internal/behavior-intelligence/run", { method: "POST", headers: token ? { authorization: "Bearer " + token } : {} });
-    for (const invalid of [undefined, "incorrect-token"]) assert.equal((await route.POST(request(invalid))).status, 401);
-    assert.equal((await route.POST(request(token))).status, 409); assert.equal(calls, 0);
+    const request = (token) =>
+      new Request("http://127.0.0.1/api/internal/behavior-intelligence/run", {
+        method: "POST",
+        headers: token ? { authorization: "Bearer " + token } : {},
+      });
+    for (const invalid of [undefined, "incorrect-token"])
+      assert.equal((await route.POST(request(invalid))).status, 401);
+    assert.equal((await route.POST(request(token))).status, 409);
+    assert.equal(calls, 0);
     process.env.BEHAVIOR_AUTO_PREPARE_ENABLED = "1";
-    assert.equal((await route.POST(request(token))).status, 200); assert.equal(calls, 1);
+    assert.equal((await route.POST(request(token))).status, 200);
+    assert.equal(calls, 1);
   } finally {
-    for (const [key, value] of [["PLATFORM_SCHEDULER_TOKEN", previous.token], ["BEHAVIOR_INFERENCE_ENABLED", previous.inference], ["BEHAVIOR_AUTO_PREPARE_ENABLED", previous.prepare]]) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    for (const [key, value] of [
+      ["PLATFORM_SCHEDULER_TOKEN", previous.token],
+      ["BEHAVIOR_INFERENCE_ENABLED", previous.inference],
+      ["BEHAVIOR_AUTO_PREPARE_ENABLED", previous.prepare],
+    ]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });

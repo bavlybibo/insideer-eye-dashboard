@@ -9,6 +9,14 @@ export const action =
 export const score = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value.toFixed(6) : "Not scored";
 export const label = (value: string) => value.replaceAll("_", " ");
+export const behaviorSourceLabel = (provenance?: string) =>
+  provenance === "native_telemetry"
+    ? "Native telemetry"
+    : provenance === "controlled_replay"
+      ? "Controlled replay"
+      : provenance === "controlled_test_input"
+        ? "Controlled test input"
+        : "Source unclassified";
 export function Tag({ value }: { value: string }) {
   return (
     <span

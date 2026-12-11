@@ -5,7 +5,7 @@ export type BehaviorAnalysisView = {
   analysis_date: string;
   updated_at: string;
   record: {
-    provenance?: "native_telemetry" | "controlled_test_input";
+    provenance?: "native_telemetry" | "controlled_test_input" | "controlled_replay";
     userId?: string;
     date?: string;
     endpointIds?: string[];
@@ -51,6 +51,24 @@ export type BehaviorWorkspaceView = {
   };
   analyses: BehaviorAnalysisView[];
   bindings: { device_id: string; local_actor: string; user_id: string; verified_by: string }[];
+  actors?: {
+    deviceId: string;
+    localActor: string;
+    eventId: string;
+    provider: string;
+    occurredAt: string;
+    actorKind?: string;
+  }[];
+  coverage?: {
+    deviceId: string;
+    userId: string;
+    category: string;
+    state: string;
+    startUtc: string;
+    endUtc: string;
+    provider?: string;
+    scopeHash?: string;
+  }[];
   reviews: {
     id: string;
     analysis_id: string;

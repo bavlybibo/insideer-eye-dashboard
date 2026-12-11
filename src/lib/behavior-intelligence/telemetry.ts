@@ -5,6 +5,8 @@ export const behaviorEventMapping: Readonly<Record<string, BehaviorCategory>> = 
   session_logon: "logon_events",
   session_logoff: "logon_events",
   file_created: "file_events",
+  file_read: "file_events",
+  file_written: "file_events",
   file_modified: "file_events",
   file_copied: "file_events",
   file_moved: "file_events",
@@ -33,6 +35,8 @@ export type DayCoverage = BehaviorScope & {
   evidenceIds: string[];
   startUtc: string;
   endUtc: string;
+  provider?: string;
+  scopeHash?: string;
 };
 function scoped(a: BehaviorScope, b: BehaviorScope) {
   return a.tenantId === b.tenantId && a.organizationId === b.organizationId && a.environmentId === b.environmentId;
@@ -49,8 +53,11 @@ export function normalizeBehaviorEvent(
   // establish CERT-equivalent user operations. Keep them as investigation evidence.
   if (event.eventType === "file_write_access" || event.behavior?.operationSemantics === "AUDITED_ACCESS_USED")
     return { status: "excluded", reason: "audited_access_is_not_completed_file_operation" } as const;
-  if (event.behavior?.truthClass === "CORRELATED" || event.behavior?.operationSemantics === "CORRELATED_TRANSFER" ||
-      event.metadata.observationMode === "presence_reconciliation")
+  if (
+    event.behavior?.truthClass === "CORRELATED" ||
+    event.behavior?.operationSemantics === "CORRELATED_TRANSFER" ||
+    event.metadata.observationMode === "presence_reconciliation"
+  )
     return { status: "excluded", reason: "correlation_or_presence_is_not_user_operation" } as const;
   const category = behaviorEventMapping[event.eventType];
   if (!category) return { status: "excluded", reason: "unmapped_event_type" } as const;
@@ -127,6 +134,18 @@ export function aggregateBehaviorDay(
     }
     const at = Date.parse(mapped.occurredAt);
     if (mapped.userId !== userId || at < start || at >= end) continue;
+    const qualified = windows.filter(
+      (w) => w.deviceId === mapped.deviceId && w.category === mapped.category && w.state === "complete" && w.provider,
+    );
+    if (
+      qualified.length &&
+      !qualified.some(
+        (w) => w.provider === event.metadata.behaviorProvider && w.scopeHash === event.metadata.behaviorScopeHash,
+      )
+    ) {
+      omissions.outside_qualified_source_scope = (omissions.outside_qualified_source_scope ?? 0) + 1;
+      continue;
+    }
     const signature = JSON.stringify(mapped);
     if (seen.has(mapped.eventId)) {
       if (seen.get(mapped.eventId) !== signature) throw new Error("BEHAVIOR_CONFLICTING_EVENT_ID");
@@ -147,6 +166,13 @@ export function aggregateBehaviorDay(
   };
   const acceptedCounts: DailyBehaviorRow["counts"] = { logon_events: null, file_events: null, device_events: null };
   for (const category of ["logon_events", "file_events", "device_events"] as const) {
+    const intersecting = windows.filter(
+      (w) =>
+        requiredDevices.includes(w.deviceId) &&
+        w.category === category &&
+        Date.parse(w.startUtc) < end &&
+        Date.parse(w.endUtc) > start,
+    );
     const matching = requiredDevices.map((deviceId) =>
       windows.filter(
         (w) =>
@@ -160,16 +186,16 @@ export function aggregateBehaviorDay(
     const complete =
       !partialCategories.has(category) &&
       matching.length > 0 &&
-      matching.every((ws) => ws.some((w) => w.state === "complete"));
+      matching.every((ws) => ws.length === 1 && ws[0].state === "complete");
     coverage[category] = complete
       ? "complete"
-      : partialCategories.has(category) || matching.flat().some((w) => w.state === "partial")
+      : partialCategories.has(category) || intersecting.some((w) => w.state === "partial")
         ? "partial"
-        : matching.flat().some((w) => w.state === "unsupported")
+        : intersecting.some((w) => w.state === "unsupported")
           ? "unsupported"
           : "missing";
     if (complete) acceptedCounts[category] = counts[category];
-    for (const w of matching.flat()) for (const id of w.evidenceIds) evidence.add(id);
+    for (const w of intersecting) for (const id of w.evidenceIds) evidence.add(id);
   }
   const row: DailyBehaviorRow = {
     ...scope,
