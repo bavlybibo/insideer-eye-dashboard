@@ -1,3 +1,4 @@
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import type { BehaviorAnalysisView } from "@/types/behavior-intelligence";
 import { behaviorCategories } from "./source-readiness";
 import { label, Tag } from "./workspace-presentation";
@@ -12,6 +13,33 @@ const featureNames = behaviorCategories
 export function BehaviorFeatureValues({ analysis }: { analysis: BehaviorAnalysisView }) {
   const features = analysis.record.features;
   const reportedNames = features && "names" in features && Array.isArray(features.names) ? features.names : undefined;
+  const rows = (features?.vector ?? []).map((value, index) => ({
+    index: index + 1,
+    name:
+      typeof reportedNames?.[index] === "string"
+        ? label(reportedNames[index])
+        : featureNames[index]
+          ? label(featureNames[index])
+          : `Feature ${index + 1}`,
+    value,
+  }));
+  const columns: DataTableColumn<(typeof rows)[number]>[] = [
+    { key: "index", header: "Index", cell: (row) => <span className="text-muted-foreground">{row.index}</span> },
+    {
+      key: "name",
+      header: "Feature",
+      priority: "primary",
+      cell: (row) => <span className="break-words">{row.name}</span>,
+    },
+    {
+      key: "value",
+      header: "Recorded value",
+      className: "text-right",
+      cell: (row) => (
+        <span className="font-mono tabular-nums">{Number.isFinite(row.value) ? String(row.value) : "Unavailable"}</span>
+      ),
+    },
+  ];
   return (
     <details className="analyst-disclosure mt-4">
       <summary>
@@ -35,39 +63,14 @@ export function BehaviorFeatureValues({ analysis }: { analysis: BehaviorAnalysis
         ) : null}
         {features?.vector?.length ? (
           <div className="max-h-80 overflow-auto">
-            <table className="w-full text-left text-xs">
-              <caption className="sr-only">Recorded feature values in frozen model input order</caption>
-              <thead className="sticky top-0 bg-card text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-2 pr-3">
-                    Index
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Feature
-                  </th>
-                  <th scope="col" className="py-2 text-right">
-                    Recorded value
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {features.vector.map((value, index) => (
-                  <tr key={index} className="border-t border-border">
-                    <td className="py-2 pr-3 text-muted-foreground">{index + 1}</td>
-                    <th scope="row" className="break-words py-2 pr-3 font-normal">
-                      {typeof reportedNames?.[index] === "string"
-                        ? label(reportedNames[index])
-                        : featureNames[index]
-                          ? label(featureNames[index])
-                          : `Feature ${index + 1}`}
-                    </th>
-                    <td className="py-2 text-right font-mono tabular-nums">
-                      {Number.isFinite(value) ? String(value) : "Unavailable"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              rows={rows}
+              columns={columns}
+              getRowKey={(row) => String(row.index)}
+              ariaLabel="Recorded feature values in frozen model input order"
+              density="compact"
+              showFieldbar={false}
+            />
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">No feature vector retained for this analysis.</p>
