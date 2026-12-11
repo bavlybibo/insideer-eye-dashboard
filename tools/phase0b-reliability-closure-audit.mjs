@@ -87,9 +87,7 @@ check(
   telemetryService.includes("isWellFormedUnsupportedTelemetryEventSchemaVersion") &&
     telemetryService.includes('"EVENT_SCHEMA_UNSUPPORTED"') &&
     telemetryService.includes('retryable ? "retryable_failure" : "permanent_rejection"') &&
-    telemetryService.includes(
-      '"Event schema is not supported by this control-plane version; retry after a compatibility update.", true',
-    ) &&
+    /"Event schema is not supported by this control-plane version; retry after a compatibility update\."\s*,\s*true\s*,?\s*\)/u.test(telemetryService) &&
     telemetryContract.includes("/^\\d+\\.\\d+$/"),
 );
 check(
