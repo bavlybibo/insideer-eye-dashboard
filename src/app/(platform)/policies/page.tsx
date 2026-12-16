@@ -1,8 +1,8 @@
 import { CheckCircle2, Clock3, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageContainer } from "@/components/layout/page-container";
-import { EndpointCommandPanel } from "@/components/operational/endpoint-command-panel";
 import { EndpointPrivilegePanel } from "@/features/remediation/endpoint-privilege-panel";
 import { FilePolicyWorkspace } from "@/features/policies/file-policy-workspace";
 import { StatusLabel } from "@/components/ui/badge";
@@ -19,9 +19,11 @@ export default async function PoliciesPage() {
   if (!user) redirect("/login");
   if (!hasPermission(user.role, "policies.view")) redirect("/unauthorized");
 
-  const data = await getLivePolicies(user);
-  const filePolicyData = await getFilePolicyWorkspace(user);
-  const privilegeData = hasPermission(user.role, "privilege.view") ? await getEndpointPrivilegeWorkspace(user) : null;
+  const [data, filePolicyData, privilegeData] = await Promise.all([
+    getLivePolicies(user),
+    getFilePolicyWorkspace(user),
+    hasPermission(user.role, "privilege.view") ? getEndpointPrivilegeWorkspace(user) : null,
+  ]);
   const assigned = data.policies.reduce((sum, policy) => sum + policy.assignedDevices, 0);
   const acknowledged = data.policies.reduce((sum, policy) => sum + policy.acknowledged, 0);
   const pending = data.policies.reduce((sum, policy) => sum + policy.pending, 0);
@@ -37,53 +39,26 @@ export default async function PoliciesPage() {
 
   return (
     <PageContainer className="pb-14">
-      <section className="rounded-2xl border border-border/70 bg-card/62 p-6 sm:p-7">
-        <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusLabel tone={!assigned ? "neutral" : failed ? "danger" : pending ? "warning" : "success"}>
-                {!assigned ? "No assignments" : failed ? "Delivery failures" : pending ? "Delivery pending" : "Fleet acknowledged"}
-              </StatusLabel>
-              <span className="text-xs text-muted-foreground">
-                Observed {new Date(data.generatedAt).toLocaleString()}
-              </span>
-            </div>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-              Policy delivery control plane
-            </p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-[-0.045em]">Policies</h1>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Versioned policy delivery, acknowledgement and refresh state across connected Native Agents —
-              separated from endpoint investigation so this page stays focused on enforcement posture.
-            </p>
-          </div>
-
-          <div className="w-full min-w-0 xl:w-80 rounded-xl border border-border/65 bg-background/30 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Acknowledgement coverage</span>
-              <strong className="text-2xl">{assigned ? `${coverage}%` : "—"}</strong>
-            </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
-              <span
-                className="block h-full rounded-full bg-gradient-to-r from-primary to-cyan-400"
-                style={{ width: `${coverage}%` }}
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs text-muted-foreground">
-              <span><b className="block text-sm text-foreground">{assigned}</b>assigned</span>
-              <span><b className="block text-sm text-warning">{pending}</b>pending</span>
-              <span><b className="block text-sm text-danger">{failed}</b>failed</span>
-            </div>
-          </div>
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <h1 className="text-page-title">Policies</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Compare assigned versions with endpoint acknowledgements.</p>
         </div>
-      </section>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 w-full sm:w-96 space-y-2">
+          <div className="flex justify-between gap-2 text-sm">
+            <strong>{acknowledged} of {assigned} acknowledged</strong>
+            <span>{assigned ? coverage + "%" : "Unassigned"}</span>
+          </div>
+          <div className="flex h-2 overflow-hidden rounded bg-secondary" aria-hidden="true">
+            <span className="bg-primary" style={{ width: coverage + "%" }} />
+            {assigned > 0 && <span className="bg-danger" style={{ width: (failed / assigned) * 100 + "%" }} />}
+          </div>
+          <p className="text-sm text-muted-foreground">{pending} pending · {failed} failed</p>
+        </div>
+      </header>
+      <div className="mt-4 space-y-3">
         <section className="space-y-3">
           {data.policies.map((policy) => {
-            const policyCoverage = policy.assignedDevices
-              ? Math.round((policy.acknowledged / policy.assignedDevices) * 100)
-              : 0;
             const state = !policy.assignedDevices ? "neutral" : policy.failed ? "danger" : policy.pending ? "warning" : "success";
 
             return (
@@ -92,7 +67,7 @@ export default async function PoliciesPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <ShieldCheck className="size-4 text-primary" />
-                      <h2 className="text-sm font-semibold">{policy.id}</h2>
+                      <h2 className="break-all text-base font-semibold">{policy.id}</h2>
                       <StatusLabel tone={state}>{!policy.assignedDevices ? "Unassigned" : policy.failed ? "Review" : policy.pending ? "Delivering" : "Acknowledged"}</StatusLabel>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
@@ -102,42 +77,30 @@ export default async function PoliciesPage() {
                   <span className="text-xs text-muted-foreground">{policy.assignedDevices} managed assignments</span>
                 </div>
 
-                <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
-                  <div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Fleet delivery</span>
-                      <strong>{policy.assignedDevices ? `${policyCoverage}%` : "—"}</strong>
-                    </div>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
-                      <span className="block h-full rounded-full bg-primary" style={{ width: `${policyCoverage}%` }} />
-                    </div>
-                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <div className="mt-3 grid gap-x-6 lg:grid-cols-2">
                       {policy.agents.map((agent) => (
                         <div
-                          className="flex items-center justify-between gap-2 rounded-xl border border-border/55 bg-background/25 px-3 py-2.5"
+                          className="flex flex-wrap items-center gap-3 border-t border-border/65 py-3"
                           key={agent.id}
                         >
-                          <div className="min-w-0">
-                            <strong className="block truncate text-xs">{agent.hostname}</strong>
-                            <span className="text-xs text-muted-foreground">{agent.deviceId}</span>
+                          <div className="min-w-0 flex-1 basis-36">
+                            <strong className="block truncate text-sm">{hasPermission(user.role, "agents.view")
+                              ? <Link href={"/agents/" + encodeURIComponent(agent.id)} className="text-primary hover:underline">{agent.hostname}</Link>
+                              : agent.hostname}</strong>
+                            <span className="text-xs text-muted-foreground capitalize" title={agent.deviceId}>{agent.os}</span>
                           </div>
                           <StatusLabel tone={agent.state === "acknowledged" ? "success" : agent.state === "failed" ? "danger" : "warning"}>
                             {agent.state}
                           </StatusLabel>
+                          {hasPermission(user.role, "agents.view") && hasPermission(user.role, "agents.command.create") && (
+                            <Link className="text-sm font-medium text-primary hover:underline"
+                              aria-label={"Review commands for " + agent.hostname}
+                              href={"/agents/" + encodeURIComponent(agent.id) + "?tab=commands#agent-command-workspace"}>
+                              Commands →
+                            </Link>
+                          )}
                         </div>
                       ))}
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-border/60 bg-background/25 p-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.13em] text-muted-foreground">Delivery facts</p>
-                    <div className="mt-2 space-y-2 text-xs">
-                      <div className="flex justify-between"><span className="text-muted-foreground">Assigned</span><strong>{policy.assignedDevices}</strong></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Acknowledged</span><strong className="text-success">{policy.acknowledged}</strong></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Pending</span><strong className="text-warning">{policy.pending}</strong></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">Failed</span><strong className="text-danger">{policy.failed}</strong></div>
-                    </div>
-                  </div>
                 </div>
               </article>
             );
@@ -149,17 +112,7 @@ export default async function PoliciesPage() {
           ) : null}
         </section>
 
-        <aside className="space-y-4 xl:sticky xl:top-[8.6rem] xl:self-start">
-          <section className="rounded-2xl border border-border/70 bg-card/58 p-4">
-            <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /><h2 className="text-sm font-semibold">Policy operations</h2></div>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Refresh policy through the authenticated Agent. Policy authoring and endpoint evidence remain separate workflows.
-            </p>
-            {data.policies[0]?.agents[0]?.id ? (
-              <div className="mt-4"><EndpointCommandPanel agentId={data.policies[0].agents[0].id} compact /></div>
-            ) : null}
-          </section>
-
+        <aside>
           <details className="analyst-disclosure"><summary>Delivery state reference</summary><div>
             <div className="mt-3 space-y-3">
               {legend.map(({ icon: Icon, label, detail, tone }) => (

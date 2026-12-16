@@ -17,7 +17,7 @@ export function BehaviorOperatingSummary() {
   useEffect(() => {
     const controller = new AbortController();
     setErrorEnv("");
-    readBehaviorWorkspace(environment.id, controller.signal)
+    readBehaviorWorkspace(environment.id, controller.signal, true)
       .then((data) => {
         if (!controller.signal.aborted) setResource({ env: environment.id, data });
       })
@@ -52,7 +52,7 @@ export function BehaviorOperatingSummary() {
           <BrainCircuit aria-hidden="true" />
           <div>
             <p>Behavioral review</p>
-            <h2 id="behavior-operating-title">People, activity and supporting evidence</h2>
+            <h2 id="behavior-operating-title">Identity coverage & review</h2>
           </div>
         </div>
         <Link href="/behavior-intelligence">
@@ -72,6 +72,10 @@ export function BehaviorOperatingSummary() {
         <>
           <dl>
             <div>
+              <dt>Verified identities</dt>
+              <dd>{new Set(data?.bindings.map((row) => row.user_id)).size}</dd>
+            </div>
+            <div>
               <dt>Native user-days scored</dt>
               <dd>{summary.native.length || "Not observed"}</dd>
             </div>
@@ -81,7 +85,11 @@ export function BehaviorOperatingSummary() {
             </div>
             <div>
               <dt>Coverage or inference blocked</dt>
-              <dd>{summary.blocked.length}</dd>
+              <dd>{summary.blocked.length ? (
+                <Link className="text-primary underline underline-offset-4" href={analysisHref(summary.blocked[0].id)}>
+                  {summary.blocked.length} · Inspect latest
+                </Link>
+              ) : "0"}</dd>
             </div>
           </dl>
           {priority.length ? (
@@ -125,8 +133,7 @@ export function BehaviorOperatingSummary() {
             </p>
           ) : null}
           <small>
-            Latest authorized view, up to 100 user-days. End-of-day model signals require analyst review; no automatic
-            response.
+            Latest 100 analyses · Daily signals require analyst review.
           </small>
         </>
       )}

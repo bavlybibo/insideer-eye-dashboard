@@ -1,7 +1,9 @@
 "use client";
 
-import { Activity, ArrowRight, ShieldCheck, Signal, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { assignmentLabel, DeliveryFilters, DeliverySignals, inFocus, focusLabels, type DeliveryFocus } from "./delivery-focus";
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { DataState } from "@/components/ui/data-state";
@@ -37,6 +39,9 @@ export function AgentFleetView({
   clusterFilter?: { id: string; label: string; agentIds: string[] };
   onClearCluster?: () => void;
 }) {
+  const requested = useSearchParams().get("focus") ?? "";
+  const [focus, setFocus] = useState<DeliveryFocus>(Object.hasOwn(focusLabels, requested) ? requested as DeliveryFocus : "all");
+  const freshness = data.summary.heartbeatFreshnessSeconds;
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState<ManagedAgent["os"] | "all">("all");
   const [capability, setCapability] = useState("all");
@@ -45,7 +50,7 @@ export function AgentFleetView({
   const [expanded, setExpanded] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState(data.agents[0]?.id ?? "");
 
-  const rows = useMemo(() => {
+  const matches = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     const clusterAgentIds = new Set(clusterFilter?.agentIds ?? []);
     const filtered = data.agents.filter((agent) => {
@@ -62,6 +67,7 @@ export function AgentFleetView({
     return sortFleet(filtered, sort);
   }, [clusterFilter, data.agents, query, sort, status, platform, capability]);
 
+  const rows = matches.filter((row) => inFocus(row, focus, freshness));
   const columns: DataTableColumn<ManagedAgent>[] = [
     {
       key: "agent",
@@ -82,6 +88,7 @@ export function AgentFleetView({
             >
               {row.hostname}
             </Link>
+            <TextMetadata className="mt-1 block capitalize">{row.os} · v{row.version}</TextMetadata>
           </div>
         </div>
       ),
@@ -103,20 +110,7 @@ export function AgentFleetView({
       key: "operations",
       header: "Operational signals",
       className: "min-w-[220px]",
-      cell: (row) => (
-        <div className="agent-table-signal-stack grid gap-1.5 text-sm text-muted-foreground">
-          <span>
-            <Signal />{" "}
-            {row.heartbeatAgeSeconds === undefined ? "No heartbeat" : `${row.heartbeatAgeSeconds}s heartbeat age`}
-          </span>
-          <span>
-            <Activity /> {row.telemetryState.replaceAll("_", " ")} · {row.queuedTelemetryEvents} queued
-          </span>
-          <span>
-            <ShieldCheck /> Policy {row.policyState.replaceAll("_", " ")}
-          </span>
-        </div>
-      ),
+      cell: (row) => <DeliverySignals row={row} freshness={freshness} />,
     },
     {
       key: "sensors",
@@ -165,11 +159,9 @@ export function AgentFleetView({
         <div>
           <p className="font-medium">{row.department}</p>
           <TextMetadata className="mt-1 block">
-            {row.site} · {row.owner}
+            {row.site} · {assignmentLabel(row.owner)}
           </TextMetadata>
-          <TextMetadata className="mt-1 block capitalize">
-            {row.os} · {row.architecture} · v{row.version}
-          </TextMetadata>
+          <TextMetadata className="mt-1 block">{row.architecture}</TextMetadata>
         </div>
       ),
     },
@@ -219,6 +211,7 @@ export function AgentFleetView({
             )
           }
         />
+        <DeliveryFilters rows={matches} focus={focus} freshness={freshness} choose={setFocus} />
         <AgentFleetFilters
           query={query}
           setQuery={setQuery}
@@ -239,6 +232,7 @@ export function AgentFleetView({
             columns={columns}
             getRowKey={(row) => row.id}
             ariaLabel="Managed Agent fleet"
+            showFieldbar={false}
             expandedRowKey={expanded}
             onExpandedRowChange={setExpanded}
             onRowClick={(row) => {
@@ -320,6 +314,7 @@ export function AgentFleetView({
               size="sm"
               variant="outline"
               onClick={() => {
+                setFocus("all");
                 setQuery("");
                 setStatus("all");
                 setPlatform("all");

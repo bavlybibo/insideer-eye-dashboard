@@ -1,4 +1,5 @@
 import "server-only";
+import { calculateAgentStatus } from "@/lib/agents/status";
 
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
 import { getInsiderRiskRepository } from "@/repositories/insider-risk.repository.factory";
@@ -65,12 +66,16 @@ export async function getEndpointSnapshot(
     getAgentControlPlaneRepository().listAgents(scope, 500),
     getInsiderRiskRepository().listTelemetryEvents(scope, limit),
     getInsiderRiskRepository().listIncidents(scope),
-  ]).then(([agents, events, incidents]) => ({
-    agents,
-    events,
-    incidents,
-    observedAt: new Date().toISOString(),
-  }));
+  ]).then(([agents, events, incidents]) => {
+    // No heartbeat arrives to mark a disconnected endpoint offline.
+    const observed = new Date();
+    return {
+      agents: agents.map((agent) => ({ ...agent, status: calculateAgentStatus(agent, observed) })),
+      events,
+      incidents,
+      observedAt: observed.toISOString(),
+    };
+  });
 
   endpointSnapshotCache.set(key, {
     expiresAt: now + ENDPOINT_SNAPSHOT_CACHE_MS,

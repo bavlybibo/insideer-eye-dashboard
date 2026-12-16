@@ -42,12 +42,9 @@ export function projectAgentTelemetry(
 
 export function updateLastEvent(
   event: NormalizedTelemetryEvent,
-  current: { at?: string; userId?: string; userDisplayName?: string },
+  current: { at?: string },
 ) {
+  // Durable replay may arrive behind newer events. Event actors remain on
+  // the corresponding observations and never assign a device to a person.
   if (!current.at || event.occurredAt > current.at) current.at = event.occurredAt;
-  if (event.eventType === "behavior_coverage_report") return;
-  if (event.userId?.trim()) current.userId = event.userId.trim();
-  const displayName =
-    typeof event.metadata.userDisplayName === "string" ? event.metadata.userDisplayName.trim() : undefined;
-  if (displayName) current.userDisplayName = displayName;
 }

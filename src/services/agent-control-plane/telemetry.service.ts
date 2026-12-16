@@ -175,7 +175,7 @@ export async function ingestAgentEventBatch(
   }
 
   const handled = new Set<number>();
-  const lastEvent: { at?: string; userId?: string; userDisplayName?: string } = {};
+  const lastEvent: { at?: string } = {};
   const insiderRisk = getInsiderRiskRepository();
 
   for (const evidenceEntry of parsedEvents.filter(({ event }) => event.eventType === "detection_evidence")) {
@@ -324,9 +324,9 @@ export async function ingestAgentEventBatch(
     const next: ManagedAgentRecord = {
       ...agent,
       lastEventAt: agent.lastEventAt && agent.lastEventAt > lastEvent.at ? agent.lastEventAt : lastEvent.at,
-      owner: lastEvent.userDisplayName ?? lastEvent.userId ?? agent.owner,
+      // An event actor is not a device assignment. Keep the enrolled owner intact.
       telemetryState: "streaming" as const,
-      updatedAt: result.receivedAt,
+      updatedAt: new Date().toISOString(),
     };
     const persistedEvent = await insiderRisk.getLatestDeviceTelemetryEvent(identity, identity.deviceId);
     next.telemetryState = projectAgentTelemetry(next, persistedEvent, new Date(), config.heartbeatOfflineSeconds);

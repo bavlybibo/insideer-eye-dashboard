@@ -1,10 +1,11 @@
 import "server-only";
+import { telemetryEventTypes } from "@/types/insider-risk";
 
 import { projectAgentTelemetry } from "@/domain/truth/agent-telemetry";
 
 import { DEFAULT_ENTITY_SCOPE } from "@/config/tenant-defaults";
 import { getAgentControlPlaneConfig, getAgentTargetVersion } from "@/lib/agents/config";
-import { calculateAgentStatus } from "@/lib/agents/status";
+import { calculateAgentStatus, heartbeatAge } from "@/lib/agents/status";
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
 import { getInsiderRiskRepository } from "@/repositories/insider-risk.repository.factory";
 import { auditAgentControlPlaneEvent } from "@/services/agent-control-plane/audit";
@@ -99,15 +100,17 @@ export async function getAgentDetail(scope: EntityScope, agentId: string): Promi
   const repository = getAgentControlPlaneRepository();
   const agent = await repository.getAgent(scope, agentId);
   if (!agent) return null;
-  const [heartbeats, commands, commandEvents, policy, allEvents] = await Promise.all([
+  const [heartbeats, commands, commandEvents, policy, eventPage] = await Promise.all([
     repository.listHeartbeats(scope, agentId, 40),
     repository.listCommands(scope, agentId, 100),
     repository.listCommandEvents(scope, undefined, agentId),
     repository.getPolicy(scope, agentId),
-    getInsiderRiskRepository().listTelemetryEvents(scope, 250),
+    getInsiderRiskRepository().listTelemetryEventsForDevice(scope, agent.deviceId, { page: 1, pageSize: 100, eventTypes: [...telemetryEventTypes] }),
   ]);
   if (!policy) return null;
-  const events = allEvents.filter((event) => event.deviceId === agent.deviceId).slice(0, 100);
+  const events = eventPage.events.filter((event) => event.deviceId === agent.deviceId);
+  const age = heartbeatAge(agent, new Date());
+  const fresh = age !== undefined && age <= getAgentControlPlaneConfig().heartbeatHealthySeconds;
   return {
     agent: {
       ...agent,
@@ -125,9 +128,9 @@ export async function getAgentDetail(scope: EntityScope, agentId: string): Promi
       source: "insideer-eye-endpoint-agent",
       providerMode: repository.providerMode,
       truthState: truthStateFor(agent),
-      dataFreshness: agent.status === "offline" ? "delayed" : "current",
+      dataFreshness: fresh ? "current" : "delayed",
       lastObservedAt: agent.lastHeartbeatAt,
-      externalServiceConnected: Boolean(agent.lastHeartbeatAt) && agent.status !== "offline",
+      externalServiceConnected: fresh,
       contractVersion: "agent-control-v1",
     },
   };
@@ -148,12 +151,15 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
   const enrolling = enrollments.filter((enrollment) => ["contract_generated", "awaiting_deployment", "waiting_for_heartbeat"].includes(enrollment.state)).length;
   const policyAcknowledged = agents.filter((agent) => agent.policyState === "acknowledged").length;
   const telemetryCurrent = agents.filter((agent) => agent.telemetryState === "streaming").length;
-  const now = new Date().toISOString();
+  const observed = new Date();
+  const now = observed.toISOString();
+  const connected = agents.filter((agent) => (heartbeatAge(agent, observed) ?? Infinity) <= config.heartbeatHealthySeconds).length;
+  const serviceState = !agents.length ? "not_configured" : !connected ? "unavailable" : connected === agents.length ? "connected" : "degraded";
   return {
     ...scope,
     providerMode: "api" as const,
     providerLabel: repository.providerMode,
-    externalServiceConnected: agents.some((agent) => agent.status !== "offline" && Boolean(agent.lastHeartbeatAt)),
+    externalServiceConnected: connected > 0,
     dataFreshnessKind: "observed" as const,
     activeProviderMode: repository.providerMode,
     environmentLabel: "Native Agent Live",
@@ -161,7 +167,7 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
       ...scope,
       providerMode: "api" as const,
       providerLabel: repository.providerMode,
-      externalServiceConnected: agents.some((agent) => Boolean(agent.lastHeartbeatAt)),
+      externalServiceConnected: connected > 0,
       dataFreshnessKind: "observed" as const,
       installed: agents.length,
       healthy,
@@ -169,21 +175,21 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
       offline,
       outdated,
       enrolling,
-      coveragePercent: agents.length ? 100 : 0,
+      coveragePercent: agents.length ? Math.round(100 * connected / agents.length) : 0,
       latestStableVersion: agents.length > 0 && agents.every((agent) => agent.os === "linux")
         ? config.latestLinuxAgentVersion : config.latestAgentVersion,
       latestStableVersions: { windows: config.latestAgentVersion, linux: config.latestLinuxAgentVersion },
       heartbeatFreshnessSeconds: config.heartbeatHealthySeconds,
       policyAcknowledgementPercent: agents.length ? Math.round((policyAcknowledged / agents.length) * 100) : 0,
       telemetryCoveragePercent: agents.length ? Math.round((telemetryCurrent / agents.length) * 100) : 0,
-      serviceState: agents.length ? "connected" as const : "not_configured" as const,
+      serviceState,
       calculatedAt: now,
     },
     agents: agents.map((agent) => ({
       ...agent,
       department: agent.departmentName,
       site: agent.siteName,
-      heartbeatAgeSeconds: agent.lastHeartbeatAt ? Math.max(0, Math.floor((Date.now() - new Date(agent.lastHeartbeatAt).getTime()) / 1000)) : undefined,
+      heartbeatAgeSeconds: heartbeatAge(agent, observed),
       telemetryLastEventAt: agent.lastEventAt,
       policyName: agent.policyId,
     })),
@@ -207,7 +213,7 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
       secureStorageNotice: "One-time enrollment tokens and Agent credentials are never stored in browser storage or returned after issuance.",
     },
     service: {
-      state: agents.length ? "connected" as const : "not_configured" as const,
+      state: serviceState,
       label: repository.providerMode === "postgres" ? "PostgreSQL Agent Control Plane" : "Native Agent Control Plane",
       contractVersion: "agent-control-v1",
       capabilities: [

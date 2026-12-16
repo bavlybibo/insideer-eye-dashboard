@@ -1,4 +1,5 @@
 import "server-only";
+import { getAgentControlPlaneConfig } from "@/lib/agents/config";
 
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
 import { getPostgresClient } from "@/repositories/postgres-insider-risk.repository";
@@ -69,7 +70,7 @@ export function buildLiveApplications(snapshot: Awaited<ReturnType<typeof getEnd
     generatedAt: snapshot.observedAt,
     observation: {
       agentCount: snapshot.agents.length,
-      connectedAgents: snapshot.agents.filter((agent) => agent.status !== "offline").length,
+      connectedAgents: snapshot.agents.filter((agent) => !["offline", "enrolling", "unenrolled"].includes(agent.status)).length,
       telemetryEvents: snapshot.events.length,
     },
     applications,
@@ -203,7 +204,7 @@ export async function getLivePolicies(scope: EntityScope) {
       failed: assigned.filter((agent) => agent.policyState === "failed").length,
       lastObservedAt: assigned.map((agent) => agent.updatedAt).sort().at(-1) ?? new Date().toISOString(),
       document,
-      agents: assigned.map((agent) => ({ id: agent.id, deviceId: agent.deviceId, hostname: agent.hostname, state: agent.policyState })),
+      agents: assigned.map((agent) => ({ id: agent.id, deviceId: agent.deviceId, hostname: agent.hostname, os: agent.os, state: agent.policyState })),
     };
   }));
   return { generatedAt: new Date().toISOString(), policies };
@@ -291,6 +292,7 @@ export async function getLiveSituation(scope: EntityScope) {
   const network = buildLiveNetwork(snapshot);
   return {
     generatedAt: snapshot.observedAt,
+    freshnessSeconds: getAgentControlPlaneConfig().heartbeatHealthySeconds,
     agents: snapshot.agents,
     alerts,
     applications: applications.summary,

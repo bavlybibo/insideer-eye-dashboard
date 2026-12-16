@@ -25,7 +25,9 @@ export function BehaviorMonitoredUsers({
     ? [
         ...new Set([
           ...data.bindings.map((binding) => binding.user_id),
-          ...data.analyses.map((row) => row.user_id),
+          ...data.analyses
+            .filter((row) => ["native_telemetry", "experimental_native_window"].includes(row.record.provenance ?? ""))
+            .map((row) => row.user_id),
           ...(data.coverage ?? []).map((row) => row.userId),
         ]),
       ].sort()
@@ -77,7 +79,7 @@ export function BehaviorMonitoredUsers({
           </button>
           <p className="mt-1 text-xs text-muted-foreground">
             {user.bindings.length
-              ? `${user.bindings.length} verified actor binding(s)`
+              ? `${user.bindings.length} verified actor ${user.bindings.length === 1 ? "binding" : "bindings"}`
               : "No verified binding returned"}
           </p>
         </div>
@@ -114,9 +116,9 @@ export function BehaviorMonitoredUsers({
       header: "Sources",
       cell: (user) => (
         <span className="text-xs">
-          {user.devices.length} endpoint(s)
+          {user.devices.length} {user.devices.length === 1 ? "endpoint" : "endpoints"}
           <br />
-          {user.coverage === undefined ? "Coverage not supplied" : `${user.coverage.length} interval receipt(s)`}
+          {user.coverage === undefined ? "Coverage not supplied" : `${user.coverage.length} recent ${user.coverage.length === 1 ? "receipt" : "receipts"}`}
         </span>
       ),
     },

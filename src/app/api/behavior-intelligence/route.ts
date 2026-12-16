@@ -56,7 +56,8 @@ const mutation = z.discriminatedUnion("operation", [
 export async function GET(request: Request) {
   const auth = await authorizeApi("risk.view", request);
   if (!auth.ok) return apiError(auth.message, auth.status);
-  return apiOk(await getBehaviorWorkspace(auth.scope), { scope: auth.scope, correlationId: getCorrelationId(request) });
+  const summaryOnly = new URL(request.url).searchParams.get("view") === "summary";
+  return apiOk(await getBehaviorWorkspace(auth.scope, summaryOnly), { scope: auth.scope, correlationId: getCorrelationId(request) });
 }
 export async function POST(request: Request) {
   const principal = await authenticateApi(request);

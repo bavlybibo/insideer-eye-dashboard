@@ -13,7 +13,7 @@ import {
 } from "@/lib/behavior-intelligence/experimental-window";
 import * as repository from "@/repositories/behavior-intelligence.repository";
 import { predictBehavior, type InferenceRequest } from "@/services/behavior-intelligence/inference";
-export async function getBehaviorWorkspace(scope: BehaviorScope) {
+export async function getBehaviorWorkspace(scope: BehaviorScope, summaryOnly = false) {
   const model = {
     ...behaviorModel,
     analysisEnabled: process.env.BEHAVIOR_ANALYSIS_ENABLED === "1",
@@ -31,6 +31,7 @@ export async function getBehaviorWorkspace(scope: BehaviorScope) {
     telemetryState: string;
   }[] = [];
   try {
+    if (summaryOnly) return { status: "available" as const, model, endpoints, ...(await repository.behaviorWorkspace(scope, true)) };
     const agents = await getAgentControlPlaneRepository().listAgents(scope, 500);
     endpoints = agents.map((a) => ({
       id: a.id,
@@ -40,7 +41,8 @@ export async function getBehaviorWorkspace(scope: BehaviorScope) {
       collection: a.sensorStates.map((s) => ({ id: s.id, state: s.state, coverage: s.quality?.coverage ?? "unknown" })),
       status: calculateAgentStatus(a),
       lastHeartbeatAt: a.lastHeartbeatAt,
-      telemetryState: a.telemetryState,
+      telemetryState: !a.enabled || !a.lastHeartbeatAt ? "not_available"
+        : calculateAgentStatus(a) === "offline" && a.telemetryState === "streaming" ? "delayed" : a.telemetryState,
     }));
     return { status: "available" as const, model, endpoints, ...(await repository.behaviorWorkspace(scope)) };
   } catch (error) {
@@ -228,9 +230,13 @@ export async function prepareScheduledBehaviorDays() {
     ).values(),
   ];
   if (!scopes.length) return { status: "no_authorized_scopes", prepared: 0 };
-  // One configured scope per minute and one subject per call; later cycles rotate fairly.
+  // Bound work per cycle. A day over the evidence budget must never strand
+  // other subjects or exhaust the HTTP scheduler deadline on every tick.
   const scope = scopes[Math.floor(Date.now() / 60000) % scopes.length];
   const due = await repository.eligibleBehaviorUserDays(scope);
-  for (const row of due) await prepareBehaviorDay(scope, row.user_id, row.analysis_date);
-  return { status: "observed", prepared: due.length };
+  if (!due.length) return { status: "observed", prepared: 0 };
+  const cycle = Math.floor(Date.now() / 60000 / scopes.length);
+  const row = due[cycle % due.length];
+  await prepareBehaviorDay(scope, row.user_id, row.analysis_date);
+  return { status: "observed", prepared: 1 };
 }

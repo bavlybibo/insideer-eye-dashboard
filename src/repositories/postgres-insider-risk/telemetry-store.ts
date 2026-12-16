@@ -104,7 +104,7 @@ export async function getLatestDeviceTelemetryEvent(sql: Sql, scope: EntityScope
     where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId}
       and environment_id=${scope.environmentId} and record->>'deviceId'=${deviceId}
       and truth_state <> 'simulated'
-    order by record->>'ingestedAt' desc, id desc
+    order by created_at desc, id desc
     limit 1
   `;
   return (rows[0]?.record as NormalizedTelemetryEvent | undefined) ?? null;

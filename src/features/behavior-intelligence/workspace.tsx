@@ -12,7 +12,7 @@ import { BehaviorMonitoredUsers } from "./monitored-users";
 import { BehaviorWorkspaceTools } from "./workspace-tools";
 import { panel, input, score, Tag, behaviorSourceLabel, BehaviorMetricsStrip } from "./workspace-presentation";
 import { readBehaviorWorkspace, mutateBehaviorWorkspace } from "@/services/behavior-intelligence.client";
-import { analysisDecision, analysisInterval, isWindowExperiment, selectBehaviorAnalysis } from "./presentation";
+import { currentPreparations, analysisDecision, analysisInterval, isWindowExperiment, selectBehaviorAnalysis } from "./presentation";
 
 export function BehaviorIntelligenceWorkspace({
   canAnalyze,
@@ -59,7 +59,10 @@ export function BehaviorIntelligenceWorkspace({
     return () => controller.abort();
   }, [environment.id, revision]);
   const analyses = data?.analyses ?? [];
-  const scopedAnalyses = analyses.filter(
+  const [showEarlier, setShowEarlier] = useState(false);
+  const latest = currentPreparations(analyses);
+  const showAll = showEarlier || Boolean(selected && !latest.some((row) => row.id === selected));
+  const scopedAnalyses = (showAll ? analyses : latest).filter(
     (row) => !analysisKind || (analysisKind === "experiment" ? isWindowExperiment(row) : !isWindowExperiment(row)),
   );
   const { visible: visibleAnalyses, current: selectedAnalysis } = selectBehaviorAnalysis(
@@ -90,7 +93,7 @@ export function BehaviorIntelligenceWorkspace({
             type="button"
             aria-label={`Inspect ${row.user_id}: ${analysisInterval(row)}`}
             aria-pressed={row.id === current?.id}
-            className="max-w-64 truncate text-left font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="max-w-full sm:max-w-64 break-all text-left font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             onClick={() => setSelected(row.id)}
           >
             {row.user_id}
@@ -162,7 +165,7 @@ export function BehaviorIntelligenceWorkspace({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs text-muted-foreground">{environment.name}</span>
-          <Tag value={data ? (data.model.enabled ? "inference_enabled" : "inference_paused") : "unavailable"} />
+          <Tag value={data?.status === "available" ? (data.model.enabled ? "inference_enabled" : "inference_paused") : error || data ? "unavailable" : "loading"} />
           <button type="button" className="analyst-secondary-button" onClick={() => setRevision((r) => r + 1)}>
             Refresh evidence
           </button>
@@ -209,6 +212,7 @@ export function BehaviorIntelligenceWorkspace({
           Missing data is not zero activity.
         </div>
       ) : null}
+      {data?.status === "available" && <>
       <BehaviorMetricsStrip data={data} />
       <BehaviorMonitoredUsers
         key={environment.id}
@@ -263,6 +267,15 @@ export function BehaviorIntelligenceWorkspace({
               </button>
             ))}
           </div>
+          {latest.length < analyses.length && analysisKind !== "experiment" && (
+            <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" checked={showAll} onChange={(e) => {
+                setShowEarlier(e.target.checked);
+                if (!e.target.checked) setSelected("");
+              }} />
+              Show earlier blocked revisions ({analyses.length - latest.length})
+            </label>
+          )}
           <label className="mt-3 block">
             <span className="sr-only">Find analyses</span>
             <input
@@ -315,12 +328,13 @@ export function BehaviorIntelligenceWorkspace({
         key={environment.id + ":" + activeUserId}
         selectedUserId={activeUserId}
         data={data}
-        readError={!data ? error : undefined}
+        readError={error || undefined}
         canAnalyze={canAnalyze}
         canBind={canBind}
         busy={busy}
         mutate={mutate}
       />
+      </>}
     </PageContainer>
   );
 }

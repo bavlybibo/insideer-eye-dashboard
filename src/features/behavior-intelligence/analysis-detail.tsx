@@ -35,6 +35,8 @@ export function BehaviorAnalysisDetail({
   }, [current?.id]);
   const experimental = current ? isWindowExperiment(current) : false;
   const threshold = current?.record.prediction?.threshold ?? data?.model.threshold;
+  const interval = current?.record.window;
+  const duration = interval ? (Date.parse(interval.endUtc) - Date.parse(interval.startUtc)) / 1000 : NaN;
   return (
     <section className={panel + " behavior-evidence"} aria-label="Selected analysis">
       {current ? (
@@ -59,6 +61,7 @@ export function BehaviorAnalysisDetail({
           </div>
           {experimental ? (
             <p className="mt-3 text-xs text-muted-foreground">
+              {duration > 0 && Number.isFinite(duration) && <strong>{Number(duration.toFixed(3))} seconds · </strong>}
               Short-window model experiment; not a daily risk assessment. Production alerts are suppressed.
             </p>
           ) : null}
@@ -108,12 +111,12 @@ export function BehaviorAnalysisDetail({
           </div>
           {current.state === "blocked" ? (
             <div role="status" className="analyst-warning mt-3">
-              <strong>Preparation blocked: {current.record.features?.status ?? current.state}</strong>
+              <strong>Preparation blocked: {label(current.record.features?.status ?? current.state)}</strong>
               {current.record.features?.missing?.length ? (
                 <ul className="mt-2 list-inside list-disc text-sm">
                   {current.record.features.missing.map((reason) => (
                     <li className="break-all" key={reason}>
-                      {reason}
+                      {reason.replace(/^(\d{4}-\d{2}-\d{2}):(logon|device|file)_events:(.+)$/, "$1 · $2 · $3").replaceAll("_", " ")}
                     </li>
                   ))}
                 </ul>
@@ -145,7 +148,8 @@ export function BehaviorAnalysisDetail({
             {["logon_events", "file_events", "device_events"].map((key, i) => (
               <div key={key}>
                 <h3>{label(key)}</h3>
-                <strong>{current.record.observedCounts?.[key] ?? "Unavailable"}</strong>
+                <strong>{current.record.observedCounts?.[key] === 0 && current.record.coverage?.[key] !== "complete"
+                  ? "Unknown" : current.record.observedCounts?.[key] ?? "Unavailable"}</strong>
                 <Tag value={current.record.coverage?.[key] ?? "missing"} />
                 {!experimental && current.record.features?.historyStatus === "established" ? (
                   <p>
@@ -154,7 +158,8 @@ export function BehaviorAnalysisDetail({
                     SD {score(current.record.features?.vector?.[i * 5 + 2])}
                   </p>
                 ) : (
-                  <p>{experimental ? "Observed within this window" : "Historical baseline not established"}</p>
+                  <p>{current.record.coverage?.[key] !== "complete" ? "Incomplete source interval"
+                    : experimental ? "Observed within this window" : "Historical baseline not established"}</p>
                 )}
               </div>
             ))}

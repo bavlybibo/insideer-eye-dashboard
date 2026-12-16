@@ -8,8 +8,8 @@ function verifyEnvironment<T>(response: ApiEnvelope<T>, environmentId: string): 
     throw new ApiError("The response environment did not match the selected scope.", 502, "SCOPE_MISMATCH");
   return response.data;
 }
-export async function readBehaviorWorkspace(environmentId: string, signal?: AbortSignal) {
-  const response = await apiRequest<ApiEnvelope<BehaviorWorkspaceView>>(API_CONTRACTS.behaviorIntelligence, {
+export async function readBehaviorWorkspace(environmentId: string, signal?: AbortSignal, summaryOnly = false) {
+  const response = await apiRequest<ApiEnvelope<BehaviorWorkspaceView>>(API_CONTRACTS.behaviorIntelligence + (summaryOnly ? "?view=summary" : ""), {
     headers: { "x-environment-id": environmentId },
     signal,
   });

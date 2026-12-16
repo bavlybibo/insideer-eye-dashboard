@@ -41,15 +41,21 @@ export function AgentManagementWorkspace({
   canViewReadiness: boolean;
 }) {
   const router = useRouter();
+  const [enrollmentOpen, setEnrollmentOpen] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    if (refreshing || enrollmentOpen) return;
+    const refresh = () => {
       if (document.visibilityState === "visible") startRefresh(() => router.refresh());
-    }, 30_000);
-    return () => window.clearInterval(timer);
-  }, [router]);
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [router, refreshing, enrollmentOpen]);
   const [tab, setTab] = useState<AgentTab>("fleet");
-  const [enrollmentOpen, setEnrollmentOpen] = useState(false);
   const [fleetCluster, setFleetCluster] = useState<AgentFailureCluster | null>(null);
   const tabs = [
     { value: "fleet" as const, label: "Fleet", count: data.agents.length },
@@ -91,7 +97,7 @@ export function AgentManagementWorkspace({
                 ? "Provider-backed"
                 : truthState === "demo"
                   ? "Provider not configured"
-                  : "Provider degraded"}
+                  : "Provider issues"}
             </span>
             <span>Observed {formatObservedAt(data.service.lastObservedAt)}</span>
             <span>{data.activeProviderMode}</span>

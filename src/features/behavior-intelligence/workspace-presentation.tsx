@@ -149,7 +149,7 @@ export function BehaviorMetricsStrip({ data }: { data?: BehaviorWorkspaceView })
     <dl className="analyst-metric-strip">
       {[
         ["Monitored identities", metrics.monitored],
-        ["Users with retained scores", metrics.analyzed],
+        ["Users with native daily scores", metrics.analyzed],
         ["Native daily review signals", metrics.signals],
       ].map(([title, value]) => (
         <div key={title}>
@@ -160,7 +160,7 @@ export function BehaviorMetricsStrip({ data }: { data?: BehaviorWorkspaceView })
       <div>
         <dt>Observed endpoint actors</dt>
         <dd>{data?.status === "available" ? (metrics.observed ?? "Not supplied") : "—"}</dd>
-        <p>Returned events; attribution requires a verified binding</p>
+        <p>{metrics.experiments} window {metrics.experiments === 1 ? "experiment" : "experiments"} · excluded from daily scores</p>
       </div>
     </dl>
   );

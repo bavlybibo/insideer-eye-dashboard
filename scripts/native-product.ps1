@@ -131,7 +131,20 @@ if($Action -eq 'Status'){
     $state=Get-Content -Raw -LiteralPath $recordPath|ConvertFrom-Json
     if($state.ownerSid -cne $ownerSid -or $state.configurationSha256 -cne $configurationHash){throw 'Runtime owner/configuration differs from its startup record.'}
     $roles=@(foreach($record in $state.processes){[pscustomobject]@{role=$record.role;running=($null -ne (Exact-Process $record))}})
-    [pscustomobject]@{state=$state.state;origin="http://127.0.0.1:$port";processes=$roles};return
+    $running=@($roles|Where-Object running)
+    $complete=$running.Count -eq 3 -and @('postgres','backend','scheduler'|Where-Object {$_ -notin $running.role}).Count -eq 0
+    $ready=$false
+    if($complete){
+        # Trust readiness only from the loopback listener owned by this recorded Backend.
+        $owner=($state.processes|Where-Object role -eq backend).processId
+        $listener=@(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+        if($listener.Count -eq 1 -and $listener[0].LocalAddress -eq '127.0.0.1' -and $listener[0].OwningProcess -eq $owner){
+            try{$ready=(Invoke-WebRequest ("http://127.0.0.1:$port/api/health/ready") -NoProxy -MaximumRedirection 0 -TimeoutSec 5 -SkipHttpErrorCheck).StatusCode -eq 200}
+            catch [System.Net.Http.HttpRequestException]{}catch [System.OperationCanceledException]{}
+        }
+    }
+    $actual=if($ready){'running'}elseif($running.Count){'degraded'}elseif($state.state -in @('running','starting')){'interrupted'}else{$state.state}
+    [pscustomobject]@{state=$actual;recordedState=$state.state;ready=$ready;origin="http://127.0.0.1:$port";processes=$roles;buildId=$state.buildId};return
 }
 if($Action -eq 'Start'){
     if([IO.DriveInfo]::new('C:\').AvailableFreeSpace -lt 5GB){throw 'C: requires the established 5 GiB free-space floor.'}
@@ -172,7 +185,7 @@ try{
     $pg=$configuration.postgres
     if([int]$pg.port -lt 1024 -or [int]$pg.port -gt 65535 -or [string]$pg.expectedSystemIdentifier -notmatch '^[0-9]{10,20}$'){throw 'PostgreSQL port/system identity must be explicit.'}
     $control=& (Join-Path $pg.binDirectory 'pg_controldata.exe') $pg.dataDirectory
-    if($LASTEXITCODE -ne 0 -or ($control -join "`n") -notmatch ('Database system identifier:\s+'+[regex]::Escape([string]$pg.expectedSystemIdentifier))){throw 'Configured PostgreSQL does not match its expected identity.'}
+    if($LASTEXITCODE -ne 0 -or ($control -join "`n") -notmatch ('(?m)^Database system identifier:[ \t]+'+[regex]::Escape([string]$pg.expectedSystemIdentifier)+'[ \t]*$')){throw 'Configured PostgreSQL does not match its expected identity.'}
     $stateLines=@($control|Where-Object { $_ -like 'Database cluster state:*' })
     if($stateLines.Count -ne 1){throw 'PostgreSQL control state could not be parsed.'}
     $databaseState=([string]$stateLines[0]).Split(':',2)[1].Trim()
@@ -227,7 +240,7 @@ try{
         $state.processes+=Process-Record 'scheduler' $scheduler;Save-State $state
         $deadline=[datetime]::UtcNow.AddSeconds(90);$ready=$false
         while([datetime]::UtcNow -lt $deadline){
-            if($backend.HasExited){throw 'Backend exited during startup; see its private logs.'}
+            if($backend.HasExited -or $scheduler.HasExited){throw 'Backend or scheduler exited during startup; see the component logs.'}
             try{$response=Invoke-WebRequest ($expectedOrigin+'/api/health/ready') -TimeoutSec 3 -SkipHttpErrorCheck;if($response.StatusCode -eq 200){$ready=$true;break}}catch [System.Net.Http.HttpRequestException]{}catch [System.OperationCanceledException]{}
             Start-Sleep -Milliseconds 500
         }

@@ -44,7 +44,7 @@
 .behavior-operating-summary h2 { font-size: 1.125rem; font-weight: 600; margin-top: .25rem; }
 .behavior-operating-summary a { display: inline-flex; align-items: center; gap: .5rem; color: var(--primary); font-size: .875rem; text-underline-offset: .2em; }
 .behavior-operating-summary a:hover { text-decoration: underline; }
-.behavior-operating-summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-block: 1.25rem; max-width: 64rem; }
+.behavior-operating-summary dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: 1rem; margin-block: 1rem; }
 .behavior-operating-summary dt { font-size: .8125rem; color: var(--muted-foreground); }
 .behavior-operating-summary dd { font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .35rem; }
 .behavior-operating-summary > p { font-size: .875rem; color: var(--muted-foreground); margin-top: .75rem; }
@@ -93,3 +93,79 @@
 .analyst-page .agent-detail-hero-identity { align-items: start; }
 .analyst-page .agent-detail-hero-identity > div:last-child { max-width: 72ch; }
 .analyst-page .agent-detail-hero .agent-truth-ribbon { position: static; grid-column: 1 / -1; justify-self: start; }
+
+/* Investigation surfaces. Keep scan order stable between pointer and keyboard. */
+.security-reality-shell .analyst-page .command-change-field {
+  display: grid; align-items: start; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(17rem, .88fr);
+}
+.ops-pulse, .analyst-page .command-decision-queue {
+  min-width: 0; background: var(--card); border: 1px solid var(--border);
+  border-radius: .75rem; box-shadow: none;
+}
+.ops-pulse header, .ops-pulse footer { display:flex; gap:.75rem; padding:.9rem 1rem; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.ops-pulse li {
+  display:grid; grid-template-columns:minmax(9rem,1.65fr) repeat(3,minmax(5.5rem,1fr)) minmax(6rem,.9fr);
+  border-block: 1px solid var(--border); align-items:center; padding:var(--operation-row-pad) 1rem; gap: .8rem;
+}
+.ops-pulse li + li { border-top:0; }
+.ops-pulse .ops-host, .ops-pulse a { display:flex; align-items:center; gap:.55rem; }
+.ops-pulse li :is(div,nav) { min-width:0; overflow-wrap:anywhere; }
+.ops-pulse .ops-host svg { color:var(--primary); flex-shrink:0; }
+.ops-pulse :is(small,footer) { display:block; color:var(--muted-foreground); font-size:var(--font-metadata); line-height:1.5; }
+.ops-pulse .ops-host small { text-transform:capitalize; }
+.ops-pulse strong { font-weight:600; font-size:.9375rem; font-variant-numeric:tabular-nums; }
+.ops-pulse header > strong { font-size:1rem; }
+.ops-pulse nav { display:flex; flex-direction:column; gap:.2rem; align-items:start; }
+.ops-pulse a, .ops-filters button[aria-pressed=true] { color:var(--primary); }
+.ops-pulse :is(header,nav) a { font-size:.875rem; font-weight:550; }
+.ops-pulse a:hover { text-decoration:underline; text-underline-offset:.2rem; }
+.ops-pulse > p { padding:1rem; }
+.analyst-page [data-tone="current"] { color:var(--success); }
+.analyst-page [data-tone="attention"] { color:var(--warning); }
+.ops-filters { display:flex; gap: .3rem .5rem; flex-wrap:wrap; margin:.8rem 0; }
+.ops-filters button {
+  display:inline-flex; align-items:center; gap:.5rem; min-height:2.2rem; padding:.4rem .7rem; font-size:.875rem;
+  line-height:1.4; font-weight:500; border:1px solid transparent; border-radius:.45rem; color:var(--muted-foreground);
+}
+.ops-filters button b { font-variant-numeric:tabular-nums; font-weight:650; }
+.ops-filters button:hover { background:var(--muted); color:var(--foreground); }
+.ops-filters button[aria-pressed=true] { background:color-mix(in srgb,var(--primary) 9%,var(--card)); border-color:color-mix(in srgb,var(--primary) 35%,var(--border)); }
+.security-reality-shell .analyst-page .reality-table tbody tr[aria-selected=true] { background:color-mix(in srgb,var(--primary) 9%,var(--card)); }
+.analyst-page .reality-table th { font-variant-numeric:tabular-nums; }
+.analyst-page .reality-table tbody tr[aria-selected=true] td:first-child { box-shadow:inset 3px 0 var(--primary); }
+.analyst-page .data-table-mobile-card { overflow-wrap:anywhere; }
+.security-reality-shell .analyst-page .command-evidence-table [role=cell] { min-width:0; overflow-wrap:anywhere; }
+.security-reality-shell .analyst-page .agent-fleet-toolbar { padding:1rem 1.25rem; }
+.security-reality-shell .analyst-page .behavior-operating-summary { background:var(--card); border:1px solid var(--border); border-radius:.75rem; padding:1.2rem; margin-block:1rem; }
+.analyst-page .behavior-operating-summary > small { margin-block-start:1rem; }
+.analyst-page .behavior-operating-summary .behavior-reference-note { border:0; padding:0; }
+.analyst-page .behavior-operating-summary dl dd { font-size:1.125rem; }
+.analyst-page .behavior-operating-summary dl > div { border-top:1px solid var(--border); padding-top:.75rem; }
+.analyst-page .behavior-endpoints details summary { padding:.35rem 0; }
+.analyst-page .behavior-endpoints details ul { overscroll-behavior:contain; }
+.analyst-page .reality-table :is(a,button):focus-visible { outline-offset:1px; }
+@media(max-width: 1360px) {
+  .security-reality-shell .analyst-page .command-change-field { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 810px) {
+  .ops-pulse li { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .ops-pulse .ops-host,.ops-pulse nav { grid-column:1/-1; }
+  .ops-pulse nav { flex-direction:row; gap:1.25rem; }
+  .ops-pulse nav a { min-height:2rem; }
+  .ops-filters { gap:.25rem; }
+  .ops-filters button { font-size:.8125rem; padding:.4rem; }
+}
+
+.analyst-page .behavior-selection-heading { flex-wrap:wrap; }
+.analyst-page .behavior-selection-heading > div { min-width:0; overflow-wrap:anywhere; }
+.analyst-page .behavior-queue button[aria-pressed=true] { color:var(--primary); }
+.analyst-page .behavior-evidence .analyst-warning li { overflow-wrap:anywhere; word-break:normal; }
+@media(min-width: 880px) {
+  .analyst-page .agent-detail-hero { grid-template-columns:minmax(0,1fr) auto; gap:1rem; }
+  .analyst-page .agent-detail-hero .agent-truth-ribbon { grid-column:2; align-self:center; }
+}
+@media(max-width: 620px) {
+  .analyst-page .behavior-queue, .analyst-page .behavior-evidence { min-width:0; padding:1rem; }
+  .analyst-page .behavior-selection-heading h2 { font-size:1.06rem; overflow-wrap:anywhere; }
+  .analyst-page .behavior-queue button { white-space:normal; overflow-wrap:anywhere; }
+}

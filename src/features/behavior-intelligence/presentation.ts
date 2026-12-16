@@ -32,6 +32,19 @@ export function analysisDecision(row: BehaviorAnalysisView) {
   return prediction.alert ? "Review signal" : "Below threshold";
 }
 
+// Rows arrive newest first. Keep distinct provenance, all experimental windows
+// and every completed result. Suppress only superseded blocked preparations.
+export function currentPreparations(rows: BehaviorAnalysisView[]) {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    if (isWindowExperiment(row)) return true;
+    const key = JSON.stringify([row.user_id, row.analysis_date, row.record.provenance]);
+    if (row.state === "blocked" && seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function summarizeBehaviorReview(data: BehaviorWorkspaceView) {
   const latestReview = new Map<string, BehaviorWorkspaceView["reviews"][number]>();
   for (const review of data.reviews) {
@@ -56,7 +69,7 @@ export function summarizeBehaviorReview(data: BehaviorWorkspaceView) {
     ),
     signals,
     needsReview: signals.filter((row) => latestReview.get(row.id)?.disposition !== "benign_anomaly"),
-    blocked: data.analyses.filter((row) => row.state === "blocked" || row.state === "failed"),
+    blocked: currentPreparations(data.analyses).filter((row) => row.state === "blocked" || row.state === "failed"),
     // Unlabeled historical records are never silently promoted to native evidence.
     unattributed: completed.filter(
       (row) =>
@@ -95,7 +108,8 @@ export function behaviorWorkspaceMetrics(data?: BehaviorWorkspaceView) {
   );
   return {
     monitored: new Set(data?.bindings.map((binding) => binding.user_id)).size,
-    analyzed: new Set(scored.map((row) => row.user_id)).size,
+    analyzed: new Set(scored.filter((row) => row.record.provenance === "native_telemetry").map((row) => row.user_id)).size,
+    experiments: scored.filter(isWindowExperiment).length,
     signals: scored.filter(
       (row) => row.record.provenance === "native_telemetry" && row.record.prediction?.alert === true,
     ).length,

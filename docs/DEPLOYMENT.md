@@ -92,6 +92,22 @@ pwsh -NoProfile -File .\scripts\native-product.ps1 -Action Stop -ConfigPath D:\I
 
 Run as the same standard Windows account. The application and PostgreSQL bind to loopback; signing/enrollment authority and authentication remain explicit configuration. The scheduler starts before readiness is evaluated. There is no automatic restart/retry or fixed presentation lifetime. Private runtime logs and an exact PID/creation-time/executable ledger are kept in the configured runtime directory. Stop refuses changed process identities or a different startup configuration, stops the owned application processes and verifies clean PostgreSQL shutdown. It does not claim a graceful Windows signal to Next.js. Endpoint identities, database data and unrelated processes are preserved. Stop the endpoints through their own supported lifecycle before stopping their shared control plane when a complete platform shutdown is required.
 
+### Interrupted operation and delivery
+
+Check `Status` first. A running installation needs all three recorded processes, the owned loopback listener and a successful readiness response. If the host lost power and Status reports `interrupted`, verify the configured cluster and that no instance is running. Use the same Start command with `-RecoverDatabase` to permit PostgreSQL's own recovery. Never remove a PID file or replace an endpoint identity to resolve a stale status.
+
+Open **Agents → Pending delivery** for the queue reported at the last heartbeat. The endpoint detail page shows that device's most recent evidence. A healthy heartbeat alone cannot establish uninterrupted collection. Inspect Sensors and the daily coverage reasons in Behavior Intelligence before interpreting a missing score. A retained experiment never establishes daily coverage.
+
+### Optional online indexes
+
+After migration 049, an authorized database owner can apply [telemetry-online-indexes.sql](../database/telemetry-online-indexes.sql) to a busy installation. Use a protected PostgreSQL service profile and run from the repository root in autocommit mode.
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -d "service=insideer_owner" -f database/telemetry-online-indexes.sql
+```
+
+The indexes support scoped arrival order and the latest attributed observation per actor. Concurrent builds need space for the index and temporary sort files. Verify both indexes are valid in `pg_index` before relying on them. If a build is interrupted, have the database owner inspect the invalid index before retrying. Keep owner credentials out of the web and scheduler environments.
+
 Development/evaluation operation does not establish Production Windows Service, signed installer or clean-machine qualification. Production ingress and managed service deployment remain separate supported deployment work.
 
 

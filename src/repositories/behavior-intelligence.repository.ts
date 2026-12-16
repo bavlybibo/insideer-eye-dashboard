@@ -43,7 +43,7 @@ function analysisView(analysis: Stored) {
     },
   };
 }
-export async function behaviorWorkspace(scope: BehaviorScope) {
+export async function behaviorWorkspace(scope: BehaviorScope, summaryOnly = false) {
   return withRlsScope(getPostgresClient(), scope, async (tx) => {
     const analyses = await tx<
       Stored[]
@@ -52,11 +52,19 @@ export async function behaviorWorkspace(scope: BehaviorScope) {
    order by analysis_date desc,updated_at desc limit 100`;
     const bindings =
       await tx`select device_id,local_actor,user_id,verified_by,source_proof_event_id from behavior_actor_bindings
-   where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId} order by device_id,user_id limit 500`;
+   where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
+   and source_proof_event_id is not null order by device_id,user_id limit 500`;
     const reviews =
       await tx`select id,analysis_id,reviewer_id,disposition,note,created_at::text from behavior_review_events
    where tenant_id=${scope.tenantId} and organization_id=${scope.organizationId} and environment_id=${scope.environmentId}
    order by created_at desc limit 100`;
+    if (summaryOnly) return {
+      actors: [], coverage: [], bindings: Array.from(bindings),
+      reviews: reviews.map(({analysis_id, created_at, disposition}) => ({analysis_id, created_at, disposition})),
+      analyses: analyses.map(({record, ...row}) => ({
+        ...row, record: { provenance: record.provenance, prediction: record.prediction },
+      })),
+    };
     const actors =
       await tx`select distinct on (record->>'deviceId',record->>'userId') record->>'deviceId' as "deviceId",
       record->>'userId' as "localActor", id as "eventId", record#>>'{metadata,provider}' as provider,
@@ -306,18 +314,25 @@ export async function getBehaviorAnalysis(scope: BehaviorScope, id: string) {
 /** Bounded catch-up candidates; the same source validation as manual preparation decides readiness. */
 export async function eligibleBehaviorUserDays(scope: BehaviorScope) {
   return withRlsScope(getPostgresClient(), scope, async (tx) => {
-    const rows = await tx<{ user_id: string; analysis_date: string }[]>`select distinct b.user_id,
-      (e.occurred_at at time zone 'UTC')::date::text as analysis_date from behavior_actor_bindings b
+    const rows = await tx<{ user_id: string; analysis_date: string }[]>`with observed as materialized (
+      select b.user_id, (e.occurred_at at time zone 'UTC')::date as day, max(e.created_at) as received
+      from behavior_actor_bindings b
       join iam_users u on u.id=b.user_id and u.tenant_id=b.tenant_id and u.organization_id=b.organization_id and u.environment_id=b.environment_id and u.active
       join telemetry_events e on e.tenant_id=b.tenant_id and e.organization_id=b.organization_id and e.environment_id=b.environment_id
         and e.record->>'deviceId'=b.device_id and e.record->>'userId'=b.local_actor
       where b.tenant_id=${scope.tenantId} and b.organization_id=${scope.organizationId} and b.environment_id=${scope.environmentId}
       and b.source_proof_event_id is not null and e.truth_state in ('provider_observed','partial')
-      and e.occurred_at >= clock_timestamp()-interval '31 days' and e.occurred_at < date_trunc('day',clock_timestamp() at time zone 'UTC') at time zone 'UTC'
-      and not exists(select 1 from behavior_analyses a where a.tenant_id=b.tenant_id and a.organization_id=b.organization_id and a.environment_id=b.environment_id
-        and a.user_id=b.user_id and a.analysis_date=(e.occurred_at at time zone 'UTC')::date and a.state in ('pending','running','completed')
-        and a.record->>'provenance' is distinct from 'experimental_native_window')
-      order by analysis_date,b.user_id limit 20`;
+      and e.occurred_at >= ((now() at time zone 'UTC')::date - 31) at time zone 'UTC'
+      and e.occurred_at < (now() at time zone 'UTC')::date at time zone 'UTC' and e.simulated_scenario_id is null
+      group by b.user_id, (e.occurred_at at time zone 'UTC')::date
+    )
+    select distinct b.user_id,b.day::text as analysis_date from observed b
+    where not exists(select 1 from behavior_analyses a where a.tenant_id=${scope.tenantId}
+        and a.organization_id=${scope.organizationId} and a.environment_id=${scope.environmentId}
+        and a.user_id=b.user_id and a.analysis_date=b.day
+        and a.record->>'provenance' is distinct from 'experimental_native_window'
+        and (a.state in ('pending','running','completed') or (a.state in ('blocked','failed') and a.updated_at >= b.received)))
+    order by analysis_date,b.user_id limit 20`;
     return Array.from(rows);
   });
 }

@@ -39,7 +39,7 @@ flowchart LR
 
 ## Current engineering candidate
 
-Source version **0.63.3-r13.6-behavior-intelligence-preview** adds [opt-in end-of-day Behavior Intelligence](docs/development-preview/BEHAVIOR_INTELLIGENCE.md) and platform-aware endpoint controls. Model inference and the new database/UI flow await their separately authorized runtime acceptance; the immutable downloads below retain their original versions.
+Source version **0.63.3-r13.7-operations-preview** adds endpoint delivery filters, device-scoped activity and [Behavior Intelligence](docs/development-preview/BEHAVIOR_INTELLIGENCE.md). The [native lifecycle](docs/DEPLOYMENT.md) supports the shared PostgreSQL, Backend and scheduler installation. Windows beta.7 and Linux 0.39.0-dev.5 streamed to the same development environment. The retained short-window experiment is separate from daily scoring, which requires independently established source coverage. The immutable downloads below retain their original versions.
 
 ## Downloads
 

@@ -50,7 +50,13 @@ function services(agents) {
     "@/repositories/insider-risk.repository.factory": {
       getInsiderRiskRepository: () => ({
         getLatestDeviceTelemetryEvent: async () => null,
-        listTelemetryEvents: async () => [],
+        listTelemetryEventsForDevice: async (context, deviceId, query) => {
+          assert.deepEqual(context, scope);
+          assert.equal(deviceId, agents[0].deviceId);
+          assert.equal(query.page, 1);
+          assert.ok(query.eventTypes.includes("file_read"));
+          return { events: [], total: 0, page: query.page, pageSize: query.pageSize };
+        },
       }),
     },
     "@/services/agent-control-plane/audit": { auditAgentControlPlaneEvent: async () => {} },

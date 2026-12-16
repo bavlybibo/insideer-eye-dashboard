@@ -1,5 +1,6 @@
 "use client";
 
+import { assignmentLabel } from "./delivery-focus";
 import { Activity, ArrowLeft, Cpu, Database, FileKey, Network, RefreshCw, SquareTerminal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -54,6 +55,7 @@ export function AgentDetailWorkspace({
   useEffect(() => setTab(initialTab), [initialTab]);
   useEffect(() => setCommands(initial.commands), [initial.commands]);
   const agent = initial.agent;
+  const issues = agent.sensorStates.filter((s) => s.state === "error" || s.state === "degraded");
   const latestHeartbeat = initial.heartbeats[0];
   const tabs = [
     { value: "overview" as const, label: "Overview" },
@@ -116,7 +118,7 @@ export function AgentDetailWorkspace({
       />
       <UniversalContextBar
         freshness={initial.runtime.lastObservedAt ?? agent.updatedAt}
-        owner={agent.owner}
+        owner={assignmentLabel(agent.owner)}
         scope={`${agent.departmentName} · ${agent.siteName}`}
         source={initial.runtime.source}
         status={initial.runtime.truthState === "simulated" ? "demo" : agent.status === "offline" ? "stale" : "current"}
@@ -143,17 +145,16 @@ export function AgentDetailWorkspace({
             <h2>
               {agent.status === "healthy"
                 ? "Connected with current collection health"
-                : agent.status === "offline"
+                : !agent.lastHeartbeatAt ? "Waiting for first heartbeat" : agent.status === "offline"
                   ? "Endpoint disconnected"
                   : "Connected · collection needs review"}
             </h2>
             <TextSecondary>
-              {agent.lastError ??
-                (agent.sensorStates
-                  .filter((s) => s.state === "degraded" || s.state === "error")
-                  .map((s) => `${s.id.replaceAll("_", " ")}: ${s.quality?.detail ?? s.lastError ?? s.state}`)
-                  .join(" · ") ||
-                  `Policy ${agent.policyState}; telemetry ${agent.telemetryState}.`)}
+              {agent.lastError || (agent.status === "offline" ? "Showing the last reported state."
+                : issues.length ? issues.length + (issues.length === 1 ? " provider needs review." : " providers need review.")
+                : "Policy " + agent.policyState + " · Telemetry " + agent.telemetryState)}
+              {issues.length > 0 && <button type="button" onClick={() => setTab("sensors")}
+                className="ml-2 text-primary underline underline-offset-4">Inspect sensors →</button>}
             </TextSecondary>
           </div>
         </div>
@@ -175,7 +176,7 @@ export function AgentDetailWorkspace({
         <AgentMetric
           label="Queue depth"
           value={latestHeartbeat?.telemetry.queueDepth ?? agent.queuedTelemetryEvents}
-          detail="Events awaiting delivery"
+          detail={agent.status === "offline" ? "Last reported queue" : "Events awaiting delivery"}
           icon={Database}
           tone={(latestHeartbeat?.telemetry.queueDepth ?? agent.queuedTelemetryEvents) > 0 ? "warning" : "success"}
         />

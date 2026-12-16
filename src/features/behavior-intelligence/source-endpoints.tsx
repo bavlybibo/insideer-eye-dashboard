@@ -32,9 +32,10 @@ export function BehaviorSourceEndpoints({ data }: { data?: BehaviorWorkspaceView
               </Link>
               <Tag value={endpoint.status} />
             </div>
-            <p className="break-all text-xs">
-              Device {endpoint.deviceId} · {endpoint.platform}
-            </p>
+            <p className="text-sm capitalize">{endpoint.platform}</p>
+            <Link className="text-sm text-primary hover:underline" href={"/behavior-intelligence?endpoint=" + encodeURIComponent(endpoint.deviceId)}>
+              Inspect activity and users →
+            </Link>
             <p className="text-xs text-muted-foreground">Delivery: {label(endpoint.telemetryState)}</p>
             <p className="text-xs text-muted-foreground">Last heartbeat: {utcTime(endpoint.lastHeartbeatAt)}</p>
             <p className="text-xs">
@@ -44,7 +45,9 @@ export function BehaviorSourceEndpoints({ data }: { data?: BehaviorWorkspaceView
                 : "Actor bindings unavailable"}
             </p>
             {endpoint.collection?.length ? (
-              <ul className="max-h-48 space-y-2 overflow-y-auto border-t border-border pt-2 text-xs">
+              <details className="border-t border-border pt-2 text-sm">
+                <summary className="cursor-pointer font-medium">{endpoint.collection.length} providers · {endpoint.collection.filter((s) => ["error","degraded"].includes(s.state)).length} need review</summary>
+              <ul className="max-h-48 space-y-2 overflow-y-auto pt-2 text-sm">
                 {endpoint.collection.map((source) => (
                   <li key={source.id} className="space-y-1">
                     <p className="break-all">{label(source.id)}</p>
@@ -55,6 +58,7 @@ export function BehaviorSourceEndpoints({ data }: { data?: BehaviorWorkspaceView
                   </li>
                 ))}
               </ul>
+              </details>
             ) : (
               <p className="text-xs text-muted-foreground">Provider collection states not reported.</p>
             )}
