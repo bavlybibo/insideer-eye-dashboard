@@ -144,6 +144,8 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
     repository.listCommands(scope, undefined, 250),
   ]);
   const config = getAgentControlPlaneConfig();
+  // New production enrollments must satisfy the Windows non-demo policy audience check.
+  const managedPolicy = process.env.INSIDEER_ENVIRONMENT === "production" ? "policy_managed" : "policy_default";
   const healthy = agents.filter((agent) => agent.status === "healthy").length;
   const attention = agents.filter((agent) => agent.status === "attention").length;
   const offline = agents.filter((agent) => agent.status === "offline").length;
@@ -203,10 +205,10 @@ export async function getAgentWorkspace(scope: EntityScope): Promise<AgentManage
       supportedOs: process.env.AGENT_PILOT_ROSTER !== undefined ? ["windows"] : ["windows", "linux"],
       supportedArchitectures: ["x64"],
       supportedChannels: process.env.AGENT_PILOT_ROSTER !== undefined ? ["preview"] : ["stable", "preview", "extended"],
-      policies: process.env.AGENT_PILOT_ROSTER !== undefined ? [{ ...scope, id: "policy_service_health", label: "Service health only" }] : [{ ...scope, id: "policy_default", label: "Default privacy-first endpoint policy" }],
+      policies: process.env.AGENT_PILOT_ROSTER !== undefined ? [{ ...scope, id: "policy_service_health", label: "Service health only" }] : [{ ...scope, id: managedPolicy, label: "Default privacy-first endpoint policy" }],
       departments: process.env.AGENT_PILOT_ROSTER !== undefined ? [{ ...scope, id: "department_pilot", label: "IT monitoring" }] : [{ ...scope, id: "department_security", label: "Security" }, { ...scope, id: "department_finance", label: "Finance" }],
       sites: process.env.AGENT_PILOT_ROSTER !== undefined ? [{ ...scope, id: "site_pilot", label: "Private network" }] : [{ ...scope, id: "site_cairo", label: "Cairo" }, { ...scope, id: "site_remote", label: "Remote" }],
-      defaultPolicyId: process.env.AGENT_PILOT_ROSTER !== undefined ? "policy_service_health" : "policy_default",
+      defaultPolicyId: process.env.AGENT_PILOT_ROSTER !== undefined ? "policy_service_health" : managedPolicy,
       defaultDepartmentId: process.env.AGENT_PILOT_ROSTER !== undefined ? "department_pilot" : "department_security",
       defaultSiteId: process.env.AGENT_PILOT_ROSTER !== undefined ? "site_pilot" : "site_cairo",
       heartbeatTimeoutSeconds: config.heartbeatOfflineSeconds,

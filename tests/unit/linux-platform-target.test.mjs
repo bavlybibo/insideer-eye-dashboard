@@ -105,6 +105,20 @@ test("detail projects Linux target and mixed fleet exposes platform targets", as
   assert.equal(workspace.summary.latestStableVersion, "0.20.0-beta.5");
   assert.deepEqual(workspace.enrollment.supportedOs, ["windows", "linux"]);
 });
+test("production enrollment offers a managed policy accepted by the standard Windows service", async () => {
+  const previous = process.env.INSIDEER_ENVIRONMENT;
+  try {
+    process.env.INSIDEER_ENVIRONMENT = "production";
+    const s = services([record("windows")]);
+    const fleet = load(path("src/services/agent-control-plane/fleet.service.ts"), s.mocks);
+    const { enrollment } = await fleet.getAgentWorkspace(scope);
+    assert.equal(enrollment.defaultPolicyId, "policy_managed");
+    assert.deepEqual(enrollment.policies.map((policy) => policy.id), [enrollment.defaultPolicyId]);
+  } finally {
+    if (previous === undefined) delete process.env.INSIDEER_ENVIRONMENT;
+    else process.env.INSIDEER_ENVIRONMENT = previous;
+  }
+});
 test("Linux-only summary uses Linux target; Windows target remains unchanged", async () => {
   for (const os of ["linux", "windows"]) {
     const s = services([record(os)]);
