@@ -4,27 +4,31 @@ import { AlignJustify, Rows3 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useExperiencePreferencesStore } from "@/store/experience-preferences.store";
-import { defaultWorkspaceDisplayMode } from "@/types/experience";
+import { useShellStore } from "@/store/shell.store";
 import type { SessionUser } from "@/types/user";
 
 export function WorkspaceDisplayToggle({ user, className }: { user: SessionUser; className?: string }) {
-  const preference = useExperiencePreferencesStore((state) => state.preferences[user.id]);
+  const density = useShellStore((state) => state.interfaceDensity);
+  const setDensity = useShellStore((state) => state.setInterfaceDensity);
   const setDisplayMode = useExperiencePreferencesStore((state) => state.setDisplayMode);
-  const mode = preference?.displayMode ?? defaultWorkspaceDisplayMode(user.role);
-  const compact = mode === "compact";
+  const compact = density !== "comfortable";
+  const label = density === "dense" ? "Dense" : compact ? "Compact" : "Comfortable";
   const Icon = compact ? Rows3 : AlignJustify;
 
   return (
     <button
-      aria-label={compact ? "Switch to comfortable density" : "Switch to analyst dense mode"}
+      aria-label={compact ? "Switch to comfortable density" : "Switch to compact density"}
       aria-pressed={compact}
       className={cn("workspace-display-toggle", className)}
-      onClick={() => setDisplayMode(user.id, compact ? "immersive" : "compact")}
-      title={compact ? "Analyst Dense · switch to Comfortable" : "Comfortable · switch to Analyst Dense"}
+      onClick={() => {
+        setDensity(compact ? "comfortable" : "compact");
+        setDisplayMode(user.id, compact ? "immersive" : "compact");
+      }}
+      title={`${label} density · switch to ${compact ? "Comfortable" : "Compact"}. Dense is available in Settings.`}
       type="button"
     >
       <Icon aria-hidden="true" className="size-3.5" />
-      <span>{compact ? "Analyst Dense" : "Comfortable"}</span>
+      <span>{label}</span>
     </button>
   );
 }

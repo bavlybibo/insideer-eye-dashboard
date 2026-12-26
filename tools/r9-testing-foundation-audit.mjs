@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -12,7 +13,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(root, file));
 const pkg = JSON.parse(read("package.json"));
 
-check("R9 release identity", ["0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("R9 release identity", isCurrentProductRelease(pkg.version));
 check("Playwright test runner is exactly pinned", pkg.devDependencies?.["@playwright/test"] === "1.62.1");
 for (const script of ["test", "test:unit", "test:integration:preflight", "test:integration", "test:e2e:preflight", "test:e2e", "r9:testing:audit"]) {
   check(`test script exists: ${script}`, Boolean(pkg.scripts?.[script]));

@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -43,7 +44,7 @@ check("Pinned workspace support remains", sidebar.includes("Pinned") && sidebar.
 check("User menu hides Settings without effective permission", userMenu.includes('effectivePermissions.includes("settings.view")'));
 check("Employee profile copy is role-aware", profile.includes('const employee = user.role === "employee"') && profile.includes("Access level for your employee portal"));
 check("Employee profile omits raw tenant/org/environment rows", profile.includes("const operatorScopeRows = employee ? []"));
-check("R13.1 package version is set", ["0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("R13.1 package version is set", isCurrentProductRelease(pkg.version));
 
 for (const result of checks) console.log(`${result.ok ? "PASS" : "FAIL"}  ${result.name}`);
 const failed = checks.filter((item) => !item.ok);

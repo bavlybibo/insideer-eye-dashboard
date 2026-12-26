@@ -73,5 +73,10 @@ test("real heartbeat service does not promote an unpersisted queue event", async
   assert.equal((await heartbeat(null, { lastEventAt: new Date().toISOString() })).telemetryState, "not_available"));
 test("real heartbeat service denies foreign-scope evidence", async () =>
   assert.equal((await heartbeat({ environmentId: "other" })).telemetryState, "not_available"));
-test("real heartbeat service treats fresh queue backlog as delayed", async () =>
-  assert.equal((await heartbeat({}, { queueDepth: 2 })).telemetryState, "delayed"));
+test("real heartbeat service keeps current delivery and pending queue evidence separate", async () => {
+  const delivered = await heartbeat({}, { queueDepth: 2 });
+  assert.equal(delivered.telemetryState, "streaming");
+  assert.equal(delivered.queuedTelemetryEvents, 2);
+  assert.equal((await heartbeat(null, { queueDepth: 2 })).telemetryState, "delayed");
+  assert.equal((await heartbeat({ ingestedAt: new Date(Date.now() - 121000).toISOString() }, { queueDepth: 2 })).telemetryState, "delayed");
+});

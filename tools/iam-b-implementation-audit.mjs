@@ -92,8 +92,8 @@ const discoveredPages = filesBelow(platformRoot, "page.tsx")
   .sort();
 const registeredPages = pageRegistry.pages.map((page) => page.source).sort();
 check(
-  pageRegistry.pages.length === 40,
-  `protected page registry must contain 40 pages, found ${pageRegistry.pages.length}`,
+  pageRegistry.pages.length === 41,
+  `protected page registry must contain 41 pages, found ${pageRegistry.pages.length}`,
 );
 exactSet(registeredPages, discoveredPages, "protected page source registry");
 for (const page of pageRegistry.pages) {
@@ -130,9 +130,9 @@ for (const path of protectedApiFiles) {
     }
   }
 }
-// A2D3 adds one protected Agent-metadata route with GET and PATCH handlers.
-check(protectedApiFiles.length === 144, `protected API file count changed: ${protectedApiFiles.length}`);
-check(protectedApiHandlers === 184, `protected API handler count changed: ${protectedApiHandlers}`);
+// A2D3 metadata plus Behavior Intelligence GET/POST remain explicitly inventoried.
+check(protectedApiFiles.length === 145, `protected API file count changed: ${protectedApiFiles.length}`);
+check(protectedApiHandlers === 186, `protected API handler count changed: ${protectedApiHandlers}`);
 
 const migration = read("database/migrations/042_iam_b_shadow_authorization.sql");
 const receiptMigration = read("database/migrations/044_iam_b1_decision_authentication_context.sql");

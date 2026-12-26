@@ -41,9 +41,7 @@ check(
 );
 check(
   "EVT-002 active duplicate is retry-safe to Agent",
-  agentTelemetry.includes(
-    '"PROCESSING_ALREADY_ACTIVE", "Event processing is already active; retry delivery later.", true',
-  ) && agentTelemetry.includes('retryable ? "retryable_failure" : "permanent_rejection"'),
+  /"PROCESSING_ALREADY_ACTIVE"\s*,\s*"Event processing is already active; retry delivery later\."\s*,\s*true\s*,?\s*\)/u.test(agentTelemetry) && agentTelemetry.includes('retryable ? "retryable_failure" : "permanent_rejection"'),
 );
 check(
   "REM-002 requested_at is not a successful verification fallback",

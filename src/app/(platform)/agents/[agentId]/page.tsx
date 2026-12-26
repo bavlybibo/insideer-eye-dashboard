@@ -62,5 +62,5 @@ export default async function AgentDetailPage({
       };
     } catch { support = undefined; }
   }
-  return <AgentDetailWorkspace initial={detail} initialTab={initialTab === "support" && !support ? "overview" : initialTab} agent0191={agent0191} canApproveTechnician={hasPermission(user.role, "support.manage")} canManageEndpoint={hasPermission(user.role, "remediation.manage")} canCreateCommand={hasPermission(user.role, "agents.command.create")} canManageAgent={hasPermission(user.role, "agents.manage")} support={support} />;
+  return <AgentDetailWorkspace initial={detail} initialTab={initialTab === "support" && !support ? "overview" : initialTab} agent0191={agent0191} canApproveTechnician={process.env.AGENT_PILOT_ROSTER === undefined && hasPermission(user.role, "support.manage")} canManageEndpoint={process.env.AGENT_PILOT_ROSTER === undefined && hasPermission(user.role, "remediation.manage")} canCreateCommand={process.env.AGENT_PILOT_ROSTER === undefined && hasPermission(user.role, "agents.command.create")} canManageAgent={process.env.AGENT_PILOT_ROSTER === undefined && hasPermission(user.role, "agents.manage")} support={support} />;
 }

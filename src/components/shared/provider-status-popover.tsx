@@ -38,7 +38,7 @@ function truthLabel(state: OperationalTruthState): string {
   if (state === "stale") return "Degraded";
   if (state === "not-configured") return "Setup required";
   if (state === "error") return "Provider error";
-  return "Data unavailable";
+  return "Provider setup incomplete";
 }
 
 function observedLabel(value?: string): string {

@@ -72,7 +72,11 @@ test("6. analyst dense and comfortable modes preserve the same queue", () => {
   assert.match(queue, /"comfortable" \| "dense"/);
   assert.match(queue, /Analyst Dense/);
   assert.match(queue, /density=\{density\}/);
-  assert.match(read("src/components/shared/workspace-display-toggle.tsx"), /Comfortable.*Analyst Dense/s);
+  const toggle = read("src/components/shared/workspace-display-toggle.tsx");
+  assert.match(toggle, /interfaceDensity/);
+  assert.match(toggle, /Switch to comfortable density/);
+  assert.match(toggle, /Switch to compact density/);
+  assert.match(toggle, /Dense is available in Settings/);
 });
 
 test("7. context rail and origin continuity are explicit", () => {
@@ -124,7 +128,7 @@ test("12. login trust surface stays concise and endpoint-grounded", () => {
 });
 
 test("13. Wave 1 pages have distinct signatures", () => {
-  assert.match(read("src/app/(platform)/page.tsx"), /Security Command Center/);
+  assert.match(read("src/app/(platform)/page.tsx"), /Security overview/);
   assert.match(queue, /Triage Cockpit|Detection queue truth/);
   assert.match(detail, /Evidence spine/);
   assert.match(endpoint, /Endpoint Operational Twin/);

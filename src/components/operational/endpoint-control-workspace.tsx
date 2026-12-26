@@ -169,13 +169,13 @@ export function EndpointControlWorkspace({
     setTab("overview");
   }
   return (
-    <div className="endpoint-control-workspace mx-auto w-full max-w-[1760px] px-[var(--page-gutter)] pb-14 pt-5">
+    <div className="endpoint-control-workspace analyst-page mx-auto min-w-0 w-full px-[var(--page-gutter)] pb-14 pt-5">
       <header className="endpoint-control-hero relative overflow-hidden border-y border-primary/18 bg-card/50 p-5 sm:p-6">
         <div className="relative z-10 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusLabel tone="success">Live endpoint provider</StatusLabel>
-              <span className="text-xs text-muted-foreground">Verified endpoint telemetry and actions</span>
+              <StatusLabel tone={agents.length ? "info" : "neutral"}>{agents.length ? `${agents.length} managed endpoints` : "No managed endpoints"}</StatusLabel>
+              <span className="text-xs text-muted-foreground">Actions require authenticated endpoint capabilities</span>
               <span className="text-xs text-muted-foreground">Observed {formatObserved(observedAt)}</span>
             </div>
             <p className="mt-4 text-xs font-semibold uppercase text-primary">Authenticated endpoint operations</p>

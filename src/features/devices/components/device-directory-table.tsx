@@ -105,7 +105,7 @@ export function DeviceDirectoryTable({
               );
             },
           },
-          { key: "user", header: <SortableHeader column="user" label="User" onSort={onSort} sort={sort} />, mobileLabel: "User", cell: (device) => <><p className="text-sm font-medium">{device.user}</p><p className="mt-0.5 max-w-44 truncate text-sm text-muted-foreground">{device.userEmail}</p></> },
+          { key: "user", header: <SortableHeader column="user" label="User" onSort={onSort} sort={sort} />, mobileLabel: "User", cell: (device) => <><p title={device.user} className="max-w-36 truncate text-sm font-medium">{/^[a-f0-9]{64}$/i.test(device.user) ? "Endpoint identity" : device.user}</p><p className="mt-0.5 max-w-36 truncate text-sm text-muted-foreground" title={device.userEmail}>{device.userEmail}</p></> },
           { key: "department", header: <SortableHeader column="department" label="Department" onSort={onSort} sort={sort} />, mobileLabel: "Department", cell: (device) => <span className="text-sm text-muted-foreground">{device.department}</span> },
           { key: "platform", header: "Platform", cell: (device) => <><p className="text-sm font-medium">{device.os}</p><p className="mt-0.5 max-w-40 truncate text-sm text-muted-foreground">{device.osVersion}</p></> },
           { key: "state", header: "State", cell: (device) => <><DeviceStatusBadge status={device.status} /><div className="mt-1.5"><AgentStatusIndicator status={device.agentStatus} /></div></> },

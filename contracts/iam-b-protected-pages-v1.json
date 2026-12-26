@@ -1,6 +1,7 @@
 {
   "registry_version": "1.0.0",
   "pages": [
+    { "route": "/behavior-intelligence", "source": "src/app/(platform)/behavior-intelligence/page.tsx", "permission": "risk.view" },
     { "route": "/", "source": "src/app/(platform)/page.tsx", "permission": "dashboard.view" },
     { "route": "/agents", "source": "src/app/(platform)/agents/page.tsx", "permission": "agents.view" },
     { "route": "/agents/[agentId]", "source": "src/app/(platform)/agents/[agentId]/page.tsx", "permission": "agents.view" },

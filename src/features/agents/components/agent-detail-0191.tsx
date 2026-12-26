@@ -2,6 +2,7 @@
 
 import { Activity, Gauge, HeartPulse, ShieldCheck, Wrench } from "lucide-react";
 import { useState } from "react";
+import { agentStateTone as stateTone, endpointActionSupportedOnPlatform } from "@/lib/agents/platform-actions";
 
 import { PageSurface } from "@/components/experience/surfaces";
 import { TextMetadata, TextSecondary } from "@/components/experience/typography";
@@ -9,13 +10,6 @@ import { StatusLabel } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Agent0191OperationalSnapshot, AgentCapabilityId, EndpointOperationsAction, ManagedAgentRecord } from "@/types/agent-control-plane";
 
-function stateTone(value?: string): "success" | "warning" | "danger" | "info" | "neutral" {
-  const normalized = (value ?? "").toLowerCase();
-  if (["healthy", "active", "normal", "verified", "authorized", "ready", "current"].some((word) => normalized.includes(word))) return "success";
-  if (["failed", "error", "critical", "blocked"].some((word) => normalized.includes(word))) return "danger";
-  if (["degraded", "pending", "warning", "conserve", "drift", "required"].some((word) => normalized.includes(word))) return "warning";
-  return value ? "info" : "neutral";
-}
 
 type ActionKind = EndpointOperationsAction["kind"];
 const actionOptions: Record<ActionKind, readonly string[]> = {
@@ -43,7 +37,7 @@ export function Agent0191OperationsTab({ agent, snapshot, canApproveTechnician, 
   function changeActionKind(kind: ActionKind) { setActionKind(kind); setActionName(actionOptions[kind][0]); setActionTarget(kind === "self_heal" ? "endpoint_health_issue" : ""); }
 
   async function queueEndpointAction() {
-    setActionMessage("Queueing typed endpoint action…");
+    setActionMessage("Queueing typed endpoint actionâ€¦");
     const response = await fetch(`/api/agents/${encodeURIComponent(agent.id)}/endpoint-operations/actions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: actionKind, action: actionName, target: actionTarget.trim(), reason: actionReason.trim() }) });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) { setActionMessage(payload?.error?.message ?? "Endpoint action failed."); return; }
@@ -52,7 +46,7 @@ export function Agent0191OperationsTab({ agent, snapshot, canApproveTechnician, 
 
   async function approveRequested() {
     if (!technician?.challengeId || !technician.requestedCapabilities.length || !/^\d{6}$/.test(challengeCode)) return;
-    setMessage("Authorizing a bounded technician session…");
+    setMessage("Authorizing a bounded technician sessionâ€¦");
     const response = await fetch(`/api/agents/${encodeURIComponent(agent.id)}/technician-access`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -68,7 +62,7 @@ export function Agent0191OperationsTab({ agent, snapshot, canApproveTechnician, 
   return (
     <div className="grid gap-5">
       <div className="grid gap-4 xl:grid-cols-4">
-        <PageSurface className="p-4"><div className="flex items-center gap-2"><Gauge className="size-4 text-primary" /><strong className="text-sm">Adaptive performance</strong></div><div className="mt-3 flex items-center gap-2"><StatusLabel tone={stateTone(performance?.adaptiveMode)}>{performance?.adaptiveMode ?? "Not reported"}</StatusLabel><TextMetadata>{performance ? `${performance.cpuPercent}% CPU · ${performance.queueUtilizationPercent}% queue` : "fleet-performance-v1 pending"}</TextMetadata></div></PageSurface>
+        <PageSurface className="p-4"><div className="flex items-center gap-2"><Gauge className="size-4 text-primary" /><strong className="text-sm">Adaptive performance</strong></div><div className="mt-3 flex items-center gap-2"><StatusLabel tone={stateTone(performance?.adaptiveMode)}>{performance?.adaptiveMode ?? "Not reported"}</StatusLabel><TextMetadata>{performance ? `${performance.cpuPercent}% CPU Â· ${performance.queueUtilizationPercent}% queue` : "fleet-performance-v1 pending"}</TextMetadata></div></PageSurface>
         <PageSurface className="p-4"><div className="flex items-center gap-2"><HeartPulse className="size-4 text-primary" /><strong className="text-sm">Device health</strong></div><div className="mt-3 flex items-center gap-2"><StatusLabel tone={stateTone(operations?.deviceHealth.state)}>{operations?.deviceHealth.state ?? "Not reported"}</StatusLabel><TextMetadata>{operations ? `${operations.deviceHealth.score}/100` : "endpoint-operations-v1 pending"}</TextMetadata></div></PageSurface>
         <PageSurface className="p-4"><div className="flex items-center gap-2"><Wrench className="size-4 text-primary" /><strong className="text-sm">Patch / software</strong></div><div className="mt-3 flex flex-wrap gap-2"><StatusLabel tone={stateTone(String(operations?.patchManagement.state ?? ""))}>{String(operations?.patchManagement.state ?? "Not reported")}</StatusLabel><StatusLabel tone={stateTone(String(operations?.softwareManagement.state ?? ""))}>{String(operations?.softwareManagement.state ?? "Software pending")}</StatusLabel></div></PageSurface>
         <PageSurface className="p-4"><div className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /><strong className="text-sm">Self-healing</strong></div><div className="mt-3 flex items-center gap-2"><StatusLabel tone={stateTone(String(operations?.selfHealing.state ?? ""))}>{String(operations?.selfHealing.state ?? "Not reported")}</StatusLabel><TextMetadata>{operations?.selfHealing.successes24h !== undefined ? `${operations.selfHealing.successes24h} successful / 24h` : "Typed only"}</TextMetadata></div></PageSurface>
@@ -88,7 +82,7 @@ export function Agent0191OperationsTab({ agent, snapshot, canApproveTechnician, 
         <div className="flex flex-wrap items-start justify-between gap-4"><div><h3 className="text-sm font-semibold">Typed Endpoint Operations</h3><TextSecondary>The managed Agent accepts only the exact patch/software/self-healing contract. Patch and software actions remain provider-required until a trusted provider attests execution.</TextSecondary></div><StatusLabel tone={canManageEndpoint && heartbeatCapabilities.has("endpoint_operations_v1") ? "success" : "neutral"}>{canManageEndpoint ? "Governed actions" : "Read only"}</StatusLabel></div>
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_1.4fr]">
           <label className="text-xs text-muted-foreground">Kind<select className="mt-1 w-full rounded-md border border-border bg-background px-2 py-2 text-xs text-foreground" disabled={!canManageEndpoint} onChange={(event) => changeActionKind(event.target.value as ActionKind)} value={actionKind}>{(Object.keys(actionOptions) as ActionKind[]).filter((kind) => heartbeatCapabilities.has(actionCapability[kind]) && heartbeatCapabilities.has("endpoint_operations_v1")).map((kind) => <option key={kind} value={kind}>{kind.replaceAll("_", " ")}</option>)}</select></label>
-          <label className="text-xs text-muted-foreground">Action<select className="mt-1 w-full rounded-md border border-border bg-background px-2 py-2 text-xs text-foreground" disabled={!canManageEndpoint} onChange={(event) => setActionName(event.target.value)} value={actionName}>{actionOptions[actionKind].map((action) => <option key={action} value={action}>{action.replaceAll("_", " ")}</option>)}</select></label>
+          <label className="text-xs text-muted-foreground">Action<select className="mt-1 w-full rounded-md border border-border bg-background px-2 py-2 text-xs text-foreground" disabled={!canManageEndpoint} onChange={(event) => setActionName(event.target.value)} value={actionName}>{actionOptions[actionKind].filter((action)=>endpointActionSupportedOnPlatform(agent.os,action)).map((action) => <option key={action} value={action}>{action.replaceAll("_", " ")}</option>)}</select></label>
           <label className="text-xs text-muted-foreground">Target<input className="mt-1 w-full rounded-md border border-border bg-background px-2 py-2 text-xs text-foreground" disabled={!canManageEndpoint} maxLength={500} onChange={(event) => setActionTarget(event.target.value)} placeholder="CVE/package/health issue identifier" value={actionTarget} /></label>
         </div>
         <div className="mt-3 flex flex-col gap-3 md:flex-row"><input className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground" disabled={!canManageEndpoint} maxLength={1000} onChange={(event) => setActionReason(event.target.value)} value={actionReason} /><Button disabled={!canManageEndpoint || !heartbeatCapabilities.has("endpoint_operations_v1") || actionReason.trim().length < 10 || (actionKind !== "patch_scan" && !actionTarget.trim())} onClick={queueEndpointAction} variant="outline"><Wrench />Queue typed action</Button></div>
@@ -128,7 +122,7 @@ export function Agent0191OperationsTab({ agent, snapshot, canApproveTechnician, 
                     value={challengeCode}
                   />
                 </label>
-                <Button disabled={!/^\d{6}$/.test(challengeCode)} onClick={approveRequested}>Verify code + approve · 15m</Button>
+                <Button disabled={!/^\d{6}$/.test(challengeCode)} onClick={approveRequested}>Verify code + approve Â· 15m</Button>
               </div>
             ) : null}
             {message ? <p className="mt-3 text-xs text-muted-foreground">{message}</p> : null}

@@ -12,11 +12,17 @@ function compareVersions(left: string, right: string) {
   return 0;
 }
 
+export function heartbeatAge(agent: Pick<ManagedAgentRecord, "lastHeartbeatAt" | "enabled">, now: Date) {
+  if (!agent.enabled || !agent.lastHeartbeatAt) return undefined;
+  const elapsed = now.getTime() - Date.parse(agent.lastHeartbeatAt);
+  return Number.isFinite(elapsed) && elapsed >= 0 ? Math.floor(elapsed / 1000) : undefined;
+}
+
 export function calculateAgentStatus(agent: ManagedAgentRecord, now = new Date()) {
   const config = getAgentControlPlaneConfig();
   if (!agent.lastHeartbeatAt) return "enrolling" as const;
-  const ageSeconds = Math.max(0, Math.floor((now.getTime() - new Date(agent.lastHeartbeatAt).getTime()) / 1000));
-  if (ageSeconds > config.heartbeatOfflineSeconds) return "offline" as const;
+  const ageSeconds = heartbeatAge(agent, now);
+  if (ageSeconds === undefined || ageSeconds > config.heartbeatOfflineSeconds) return "offline" as const;
   if (compareVersions(agent.version, agent.latestVersion) < 0) return "outdated" as const;
   if (
     ageSeconds > config.heartbeatHealthySeconds ||

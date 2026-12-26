@@ -50,3 +50,9 @@ qualification/**/lockfile-*-attempt.txt
 *.tmp
 Thumbs.db
 .DS_Store
+
+# Optional local inference environment and private model inputs
+__pycache__/
+*.pyc
+.venv*/
+deployment/behavior-intelligence/models/

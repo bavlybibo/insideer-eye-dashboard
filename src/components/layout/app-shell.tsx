@@ -14,7 +14,7 @@ import { buildScopedStorageKey, migrateLegacyStorageValue } from "@/lib/browser-
 import { cn } from "@/lib/utils";
 import { useExperiencePreferencesStore } from "@/store/experience-preferences.store";
 import { useShellStore } from "@/store/shell.store";
-import { defaultExperienceMode, defaultPersonaForRole, defaultWorkspaceDisplayMode, resolveWorkspacePersona } from "@/types/experience";
+import { defaultExperienceMode, defaultPersonaForRole, resolveWorkspacePersona } from "@/types/experience";
 import type { Permission } from "@/types/auth";
 import type { ShellData } from "@/types/shell";
 import type { SessionUser } from "@/types/user";
@@ -39,7 +39,8 @@ export function AppShell({
   const initializeUser = useExperiencePreferencesStore((state) => state.initializeUser);
   const persona = resolveWorkspacePersona(preference?.persona ?? defaultPersonaForRole(user.role), user.role);
   const experienceMode = preference?.mode ?? defaultExperienceMode(user.role);
-  const displayMode = preference?.displayMode ?? defaultWorkspaceDisplayMode(user.role);
+  // One density preference drives both Settings and the header. Retain legacy stored display preferences.
+  const displayMode = density === "comfortable" ? "immersive" : "compact";
 
   useEffect(() => {
     let active = true;
@@ -99,6 +100,7 @@ export function AppShell({
         data-workspace-density={experienceProfile.density}
         data-experience-mode={experienceMode}
         data-workspace-display={displayMode}
+        data-interface-density={density}
         data-workspace-persona={persona}
         style={{
           "--workspace-accent": chromaticProfile.primary,
@@ -114,7 +116,7 @@ export function AppShell({
           <Sidebar effectivePermissions={effectivePermissions} shell={shell} user={user} />
           <div
             className={cn(
-              "flex min-h-dvh flex-col transition-[padding] duration-300",
+              "analyst-shell-body flex min-h-dvh min-w-0 flex-col transition-[padding] duration-300",
               collapsed ? "lg:pl-[4.5rem]" : "lg:pl-[16.5rem]",
             )}
           >

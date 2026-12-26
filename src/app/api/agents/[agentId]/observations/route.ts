@@ -30,7 +30,7 @@ const querySchema = z
 
 const eventTypes: Record<Exclude<(typeof observationKinds)[number], "process_current">, string[]> = {
   process_history: ["process_start", "process_stop"],
-  files: ["file_created", "file_modified", "file_copied", "file_moved", "file_deleted", "bulk_directory_copy"],
+  files: ["file_created", "file_modified", "file_write_access", "file_copied", "file_moved", "file_deleted", "bulk_directory_copy"],
   network: ["network_connection", "network_listener"],
   usb: ["usb_connected", "usb_removed", "removable_storage_connected", "removable_storage_removed"],
   foreground: ["foreground_application_changed"],
@@ -65,7 +65,7 @@ const coverage = {
   files: {
     mode: "observed_events",
     statement:
-      "Paged filesystem and removable-boundary history with explicit operation and truth classes. Foreground process is context only; FILE_OPEN and source-to-destination copy causality remain unavailable unless a provider proves them.",
+      "Paged filesystem and removable-boundary history with explicit operation and truth classes. Optional Windows audit write-access records carry the native subject identity and remain partial; they do not prove a completed copy or full-day coverage. Foreground process is context only; FILE_OPEN and source-to-destination copy causality remain unavailable unless a provider proves them.",
   },
   network: {
     mode: "bounded_reconciliation",

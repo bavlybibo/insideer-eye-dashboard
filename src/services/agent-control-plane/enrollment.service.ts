@@ -1,6 +1,8 @@
 import "server-only";
 
 import { getAgentControlPlaneConfig, getAgentTargetVersion } from "@/lib/agents/config";
+import { approvedWindowsHost, monitoringPilot } from "@/lib/agents/monitoring-pilot";
+import type { DevicePeerIdentity } from "@/lib/agents/device-identity-core";
 import { hasIncompatiblePlatformCapability } from "@/lib/agents/platform-capabilities";
 import {
   createAgentCredential,
@@ -30,6 +32,29 @@ import type { AgentEnrollmentRequest } from "@/types/agent-management";
 import type { EntityScope } from "@/types/tenancy";
 import type { SessionUser } from "@/types/user";
 
+// Explicit public projection shared by initial enrollment and idempotent lookup.
+// Only the first successful creation may add the one-time token.
+function bootstrapFields(record: StoredAgentEnrollment) {
+  return {
+    id: record.id,
+    state: record.state,
+    tokenPrefix: record.tokenPrefix,
+    expiresAt: record.expiresAt,
+    apiBaseUrl: agentControlPlaneBaseUrl(),
+    os: record.os,
+    architecture: record.architecture,
+    channel: record.channel,
+    policyId: record.policyId,
+    departmentId: record.departmentId,
+    siteId: record.siteId,
+    auditReference: record.auditReference,
+    contractVersion: "agent-control-v1",
+    checksum: "pending-signed-artifact-manifest",
+    certificateMode: "bearer_credential",
+    createdAt: record.createdAt,
+  } as const;
+}
+
 export async function createAgentEnrollment(input: {
   scope: EntityScope;
   actor: Pick<SessionUser, "id" | "name" | "role">;
@@ -41,24 +66,9 @@ export async function createAgentEnrollment(input: {
   if (existing) {
     return {
       ...input.scope,
-      id: existing.id,
-      state: existing.state,
-      tokenPrefix: existing.tokenPrefix,
-      expiresAt: existing.expiresAt,
-      apiBaseUrl: agentControlPlaneBaseUrl(),
+      ...bootstrapFields(existing),
       command: "Enrollment token was already shown and cannot be retrieved again.",
-      os: existing.os,
-      architecture: existing.architecture,
-      channel: existing.channel,
-      policyId: existing.policyId,
-      departmentId: existing.departmentId,
-      siteId: existing.siteId,
-      auditReference: existing.auditReference,
-      contractVersion: "agent-control-v1",
-      checksum: "pending-signed-artifact-manifest",
-      certificateMode: "bearer_credential",
       rawTokenAvailable: false,
-      createdAt: existing.createdAt,
     };
   }
 
@@ -109,25 +119,10 @@ export async function createAgentEnrollment(input: {
 
   return {
     ...input.scope,
-    id: record.id,
-    state: record.state,
+    ...bootstrapFields(record),
     enrollmentToken: token,
-    tokenPrefix: prefix,
-    expiresAt,
-    apiBaseUrl: agentControlPlaneBaseUrl(),
     command: createBootstrapCommand({ id: record.id, os: record.os }),
-    os: record.os,
-    architecture: record.architecture,
-    channel: record.channel,
-    policyId: record.policyId,
-    departmentId: record.departmentId,
-    siteId: record.siteId,
-    auditReference,
-    contractVersion: "agent-control-v1",
-    checksum: "pending-signed-artifact-manifest",
-    certificateMode: "bearer_credential",
     rawTokenAvailable: true,
-    createdAt: record.createdAt,
   };
 }
 
@@ -201,6 +196,7 @@ export async function cancelAgentEnrollment(input: {
 export async function exchangeAgentEnrollment(
   input: AgentEnrollmentExchangeInput,
   correlationId: string,
+  peer?: DevicePeerIdentity | null,
 ): Promise<AgentEnrollmentExchange> {
   const config = getAgentControlPlaneConfig();
   const normalizedVersion = input.agent.version.toLowerCase();
@@ -232,22 +228,32 @@ export async function exchangeAgentEnrollment(
     throw new AgentControlPlaneError("AUTHENTICATION_FAILED", "Enrollment token is invalid.", 401);
   }
   if (input.device.os !== enrollment.os || input.device.architecture !== enrollment.architecture) {
-    throw new AgentControlPlaneError(
-      "SCOPE_MISMATCH",
-      "Endpoint platform does not match the enrollment contract.",
-      403,
-    );
+    throw new AgentControlPlaneError("SCOPE_MISMATCH", "Endpoint platform does not match the enrollment contract.", 403);
   }
 
   if (hasIncompatiblePlatformCapability(enrollment.os, input.agent.capabilities)) {
-    throw new AgentControlPlaneError(
-      "CAPABILITY_PLATFORM_MISMATCH",
-      "Provider capability does not match the enrolled platform.",
-      422,
-    );
+    throw new AgentControlPlaneError("CAPABILITY_PLATFORM_MISMATCH", "Provider capability does not match the enrolled platform.", 422);
   }
   const now = new Date();
   const existingAgent = await repository.getAgentByDeviceId(enrollment, input.device.deviceId);
+  if (monitoringPilot()) {
+    const host = approvedWindowsHost(process.env.AGENT_PILOT_ROSTER ?? "", peer?.fingerprintSha256 ?? "");
+    if (!host || enrollment.policyId !== "policy_service_health" || config.authMode !== "mtls-proxy" || existingAgent || host !== enrollment.hostname.toLowerCase()
+        || host !== input.device.hostname.toLowerCase() || input.device.os !== "windows" || input.device.architecture !== "x64"
+        || input.agent.channel !== "preview" || enrollment.channel !== "preview"
+        || input.agent.capabilities.length !== 1 || input.agent.capabilities[0] !== "health") {
+      throw new AgentControlPlaneError("PILOT_BINDING_REQUIRED", "Check the approved certificate, Windows hostname, preview channel and new device identity.", 403);
+    }
+  }
+  const deviceFingerprint = config.authMode === "mtls-proxy" ? peer?.fingerprintSha256 : undefined;
+  if (config.authMode === "mtls-proxy") {
+    if (!deviceFingerprint || !/^[a-f0-9]{64}$/.test(deviceFingerprint)) {
+      throw new AgentControlPlaneError("AGENT_MTLS_IDENTITY_REQUIRED", "Enrollment requires a verified client certificate.", 401);
+    }
+    if (existingAgent || !enrollment.hostname || enrollment.hostname.toLowerCase() !== input.device.hostname.toLowerCase()) {
+      throw new AgentControlPlaneError("SCOPE_MISMATCH", "Use the authorized hostname and a new device. Rotate existing identities separately.", 403);
+    }
+  }
   const agentId = existingAgent?.id ?? createAgentControlPlaneId("agent");
   const previousCredential = existingAgent
     ? await repository.getLatestCredentialForAgent(enrollment, existingAgent.id)
@@ -269,9 +275,8 @@ export async function exchangeAgentEnrollment(
   };
   const sensorStates = input.agent.capabilities.map((capability) => ({
     id: capability,
-    state: "active" as const,
+    state: "starting" as const,
     supported: true,
-    lastObservedAt: input.observedAt,
   }));
   const agent: ManagedAgentRecord = {
     ...(existingAgent ?? {
@@ -323,7 +328,10 @@ export async function exchangeAgentEnrollment(
     lastTransitionAt: now.toISOString(),
     updatedAt: now.toISOString(),
   };
-  await repository.consumeEnrollmentAndCreateAgent({ enrollment: consumedEnrollment, agent, credential });
+  await repository.consumeEnrollmentAndCreateAgent({
+    enrollment: consumedEnrollment, agent, credential,
+    ...(deviceFingerprint ? { deviceFingerprint } : {}),
+  });
   await auditAgentControlPlaneEvent({
     ...enrollment,
     type: "agent.enrollment.consumed",

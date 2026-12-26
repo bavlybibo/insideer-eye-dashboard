@@ -37,3 +37,12 @@ The release catalog expects version, channel, OS, architecture, signature state,
 ## Remote actions
 
 This sprint does not add remote execution. Future command contracts must support draft, approval, queued, acknowledged, running, verifying, completed, failed, rolled-back, cancelled and expired states with reason, scope preview, verification result and audit reference.
+
+
+## Windows native evidence additions (beta.6 candidate)
+
+`metadata.nativeProcessCreationTime100ns` is a decimal uint64 string, never a JavaScript number. It preserves exact Windows process generations even when actor-token access is unavailable. Missing process ownership stays missing; artifact-signature caching cannot supply a user SID.
+
+The optional native file-audit provider sends `file_write_access` with `behavior.operationSemantics=AUDITED_ACCESS_USED`, partial truth/coverage, a hashed native subject SID, record ID and original timestamp. This proves audited access-right use, including possible directory access, not a completed copy/delete or a human attribution. Backend ingestion validates the evidence shape. It does not promote the producer's assertions into independently verified collection coverage.
+
+Investigation views keep this evidence separate from filesystem changes, correlated transfers and device presence. Audit access and correlated transfers are excluded from the frozen-model event counts to prevent counting overlapping providers as independent user actions. System/service principals and unattributed presence are also excluded. A SID hash is bound to a directory user only through an explicit tenant/organization/environment/device-scoped verified binding. No full-day coverage or AI score is inferred from healthy providers, missing events or an endpoint's owner.

@@ -1,10 +1,10 @@
 "use client";
 
-import { Download, RadioTower, RefreshCw, ShieldCheck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Download, RefreshCw, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 import { ObservationDivider, ObservationMark } from "@/components/experience/insideer-eye-system";
-import { CompetitiveWorkspaceHeader, WorkspacePulse } from "@/components/experience/competitive-workspace";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
@@ -39,14 +39,31 @@ export function AgentManagementWorkspace({
   canEnroll: boolean;
   canViewReadiness: boolean;
 }) {
-  const [tab, setTab] = useState<AgentTab>("fleet");
+  const router = useRouter();
   const [enrollmentOpen, setEnrollmentOpen] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  useEffect(() => {
+    if (refreshing || enrollmentOpen) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") startRefresh(() => router.refresh());
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [router, refreshing, enrollmentOpen]);
+  const [tab, setTab] = useState<AgentTab>("fleet");
   const [fleetCluster, setFleetCluster] = useState<AgentFailureCluster | null>(null);
+  const monitoring = data.enrollment.monitoringOnly;
   const tabs = [
     { value: "fleet" as const, label: "Fleet", count: data.agents.length },
     { value: "enrollments" as const, label: "Enrollments", count: data.enrollments.length },
+    ...(monitoring ? [] : [
     { value: "commands" as const, label: "Commands", count: data.commands.length },
     { value: "releases" as const, label: "Releases", count: data.releases.length },
+    ]),
     ...(canViewReadiness
       ? [{ value: "readiness" as const, label: "Backend readiness", count: data.readiness.items.length }]
       : []),
@@ -55,110 +72,72 @@ export function AgentManagementWorkspace({
 
   return (
     <PageContainer className="v25-agents-page agent-control-plane-page ie-primary-workspace pb-14">
-      <CompetitiveWorkspaceHeader
-        anatomy="agents"
-        actions={
-          <>
-            <Button onClick={() => window.location.reload()} variant="outline">
-              <RefreshCw /> Refresh
-            </Button>
-            <Button
-              disabled={!canEnroll}
-              onClick={() => setEnrollmentOpen(true)}
-              title={canEnroll ? "Create an enrollment" : "Your role cannot create enrollments."}
-            >
-              <Download /> Enroll agent
-            </Button>
-          </>
-        }
-        description="Operate deployment, connectivity, sensor health and controlled commands from one fleet narrative."
-        eyebrow="Endpoint control plane"
-        icon={RadioTower}
-        meta={
-          <>
-            <span>{data.providerLabel}</span>
-            <span>
-              {truthState === "live"
-                ? "Provider-backed"
-                : truthState === "demo"
-                  ? "Provider not configured"
-                  : "Provider degraded"}
-            </span>
-            <span>Observed {formatObservedAt(data.service.lastObservedAt)}</span>
-            <span>{data.activeProviderMode}</span>
-          </>
-        }
-        title="Agents"
-      />
+      <header className="fleet-titlebar">
+        <div>
+          <h1>Agents</h1>
+          <span>{monitoring ? "Service health only" : "Endpoint connections"} · {data.providerLabel} · {truthState === "live" ? "Heartbeat observed" : data.agents.length ? "No fresh heartbeat" : "Awaiting first endpoint"}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => startRefresh(() => router.refresh())} disabled={refreshing} variant="outline">
+            <RefreshCw /> {refreshing ? "Refreshing…" : "Refresh"}
+          </Button>
+          <Button disabled={!canEnroll} onClick={() => setEnrollmentOpen(true)}
+            title={canEnroll ? "Create an enrollment" : "Your role cannot create enrollments."}>
+            <Download /> Enroll agent
+          </Button>
+        </div>
+      </header>
 
-      <AgentFleetField
-        canManage={canManage}
-        data={data}
-        selectedClusterId={fleetCluster?.id}
-        onSelectCluster={(cluster) => {
-          setFleetCluster((current) => (current?.id === cluster.id ? null : cluster));
-          setTab("fleet");
-          requestAnimationFrame(() => {
-            document.getElementById("agent-fleet-matrix")?.focus({ preventScroll: true });
-            document.getElementById("agent-fleet-matrix")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
-        }}
-      />
-
-      <WorkspacePulse
-        anatomy="agents"
-        className="mt-4"
-        description="Connectivity, telemetry and command authority in one fleet-level readout."
-        items={[
-          {
-            id: "policy",
-            label: "Policy acknowledgement",
-            value: `${data.summary.policyAcknowledgementPercent}%`,
-            detail: "Provider-reported fleet summary",
-            tone: data.summary.policyAcknowledgementPercent >= 90 ? "success" : "warning",
-          },
-          {
-            id: "telemetry",
-            label: "Telemetry coverage",
-            value: `${data.summary.telemetryCoveragePercent}%`,
-            detail: "Sensors reporting into scope",
-            tone: data.summary.telemetryCoveragePercent >= 90 ? "success" : "warning",
-          },
-          {
-            id: "service",
-            label: "Service state",
-            value: data.service.label,
-            detail: data.externalServiceConnected ? "Connectivity observed" : "External service unavailable",
-            tone: data.externalServiceConnected ? "success" : "warning",
-          },
-          {
-            id: "authority",
-            label: "Authority",
-            value: canManage ? "Managed" : "View only",
-            detail: canManage ? "Governed commands available" : "No command permission",
-            tone: canManage ? "info" : "neutral",
-          },
-        ]}
-        segments={[
-          { id: "healthy", label: "Connected", value: data.summary.healthy, tone: "success" },
-          { id: "attention", label: "Attention", value: data.summary.attention, tone: "warning" },
-          { id: "offline", label: "Offline", value: data.summary.offline, tone: "critical" },
-          { id: "enrolling", label: "Enrolling", value: data.summary.enrolling, tone: "info" },
-        ]}
-        title="Fleet signal"
-      />
+      <dl className="analyst-metric-strip" aria-label="Live endpoint fleet summary">
+        <div>
+          <dt>Managed endpoints</dt>
+          <dd>{data.agents.length}</dd>
+          <p>
+            {data.agents.filter((a) => a.os === "windows").length} Windows ·{" "}
+            {data.agents.filter((a) => a.os === "linux").length} Linux
+          </p>
+        </div>
+        <div>
+          <dt>Connected now</dt>
+          <dd>
+            {
+              data.agents.filter(
+                (a) =>
+                  a.lastHeartbeatAt &&
+                  a.heartbeatAgeSeconds !== undefined &&
+                  a.heartbeatAgeSeconds <= data.summary.heartbeatFreshnessSeconds,
+              ).length
+            }
+            <span className="text-sm text-muted-foreground"> / {data.agents.length}</span>
+          </dd>
+          <p>Fresh authenticated heartbeat</p>
+        </div>
+        <div>
+          <dt>Policy acknowledged</dt>
+          <dd>
+            {data.agents.filter((a) => a.policyState === "acknowledged").length}
+            <span className="text-sm text-muted-foreground"> / {data.agents.length}</span>
+          </dd>
+          <p>Last reported synchronization</p>
+        </div>
+        <div>
+          <dt>Needs review</dt>
+          <dd>{data.agents.filter((a) => a.status !== "healthy" || !a.lastHeartbeatAt || (a.heartbeatAgeSeconds ?? Infinity) > data.summary.heartbeatFreshnessSeconds || a.telemetryState === "delayed" || a.lastError).length}</dd>
+          <p>Collection health and connection issues</p>
+        </div>
+      </dl>
 
       <div className="agent-workstream-bar ie-agent-tabs flex flex-col gap-3 ie-divider-bottom pb-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs ariaLabel="Agent Control Plane sections" items={tabs} value={tab} onValueChange={setTab} />
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>
             <ShieldCheck className="mr-1 inline size-3.5" />
-            Commands remain governed and auditable
+            {monitoring ? "Monitoring only · remote actions disabled" : "Authorized operations · auditable results"}
           </span>
         </div>
       </div>
 
-      <main className="agent-workstream-content min-h-[28rem] pt-3">
+      <main className="agent-workstream-content min-h-0 pt-3">
         {tab === "fleet" ? (
           <AgentFleetView
             data={data}
@@ -176,7 +155,39 @@ export function AgentManagementWorkspace({
         {tab === "readiness" && canViewReadiness ? <AgentBackendReadinessPanel readiness={data.readiness} /> : null}
       </main>
 
-      <FleetOperationsOverview data={data} />
+      <details className="analyst-disclosure mt-4">
+        <summary>Diagnose shared fleet issues</summary>
+        <p>{data.activeProviderMode} · Updated {formatObservedAt(data.summary.calculatedAt)}</p>
+        <div>
+          {data.agents.length > 0 ? (
+            <AgentFleetField
+              canManage={canManage && !monitoring}
+              data={data}
+              selectedClusterId={fleetCluster?.id}
+              onSelectCluster={(cluster) => {
+                setFleetCluster((current) => (current?.id === cluster.id ? null : cluster));
+                setTab("fleet");
+                requestAnimationFrame(() => {
+                  document.getElementById("agent-fleet-matrix")?.focus({ preventScroll: true });
+                  document.getElementById("agent-fleet-matrix")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+              }}
+            />
+          ) : (
+            <p role="status" className="analyst-notice mt-4">
+              No Agent is enrolled in this environment. Platform and sensor availability require actual endpoint
+              observations.
+            </p>
+          )}
+        </div>
+      </details>
+
+      <details className="analyst-disclosure mt-4">
+        <summary>Platform inventory, releases & enrollment history</summary>
+        <div>
+          <FleetOperationsOverview data={data} />
+        </div>
+      </details>
 
       <AgentEnrollmentDrawer open={enrollmentOpen} onOpenChange={setEnrollmentOpen} data={data} />
     </PageContainer>
@@ -209,13 +220,11 @@ function FleetOperationsOverview({ data }: { data: AgentManagementWorkspaceData 
         {osRows.map((row) => (
           <article key={row.os}>
             <span>
-              <ObservationMark compact tone={row.drift ? "warning" : "success"} />
+              <ObservationMark compact tone={!row.total ? "info" : row.drift ? "warning" : "success"} />
             </span>
             <div>
               <strong>{row.os}</strong>
-              <p>
-                {row.healthy}/{row.total} healthy
-              </p>
+              <p>{row.total ? `${row.healthy}/${row.total} healthy` : "No endpoint observed"}</p>
             </div>
             <small>{row.drift} version drift</small>
           </article>

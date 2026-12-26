@@ -218,16 +218,22 @@ export function AgentEnrollmentDrawer({
             </div>
 
             <div className="agent-bootstrap-command rounded-xl ie-outline bg-muted/25 p-4">
-              <div><span>Agent connection command</span><span className="ie-inline-meta">Run from elevated PowerShell after installing the signed Agent MSI</span></div>
+              <div><span>Agent connection command</span><span className="ie-inline-meta">{options.monitoringOnly ? "Run in the verified Windows pilot folder" : contract.os === "windows" ? "Run from elevated PowerShell after installing the signed Agent MSI" : "Run on the enrolled platform"}</span></div>
               <pre>{contract.command}</pre>
               <Button variant="outline" onClick={() => copy(contract.command, "Bootstrap command")}><Clipboard /> Copy command</Button>
-              <TextMetadata>Use this generated installed enrollment command for the current external Agent. Bundled legacy connector assets remain compatibility-only and are not the production enrollment path.</TextMetadata>
+              <TextMetadata>
+                {options.monitoringOnly
+                  ? "Use the computer name on the approved certificate roster. Enter the one-time token only at the secure prompt."
+                  : contract.os === "windows"
+                    ? "Use the installed enrollment command above. Legacy connector assets are compatibility-only."
+                    : "Use the installed endpoint package that matches the selected platform."}
+              </TextMetadata>
             </div>
 
             <dl className="agent-contract-metadata grid gap-3 sm:grid-cols-2">
               <div><dt>Enrollment ID</dt><dd><TextTechnical>{contract.id}</TextTechnical></dd></div>
               <div><dt>Policy</dt><dd>{contract.policyId}</dd></div>
-              <div><dt>Certificate mode</dt><dd>{contract.certificateMode}</dd></div>
+              <div><dt>Certificate mode</dt><dd>{options.monitoringOnly ? "Device mTLS" : contract.certificateMode}</dd></div>
               <div><dt>Token prefix</dt><dd><TextTechnical>{contract.tokenPrefix}</TextTechnical></dd></div>
               <div><dt>API base</dt><dd>{contract.apiBaseUrl}</dd></div>
               <div><dt>Audit</dt><dd><TextTechnical>{contract.auditReference}</TextTechnical></dd></div>

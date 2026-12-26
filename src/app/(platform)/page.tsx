@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowRight,
   BellRing,
+  BrainCircuit,
   CircleGauge,
   HardDrive,
   MessageSquareMore,
@@ -16,21 +17,23 @@ import { redirect } from "next/navigation";
 
 import { DecisionStrip, TruthBar } from "@/components/experience/security-truth";
 import { PageContainer } from "@/components/layout/page-container";
-import { StatusLabel } from "@/components/ui/badge";
+import { EndpointPulse } from "@/features/command/endpoint-pulse";
+import { heartbeatAge } from "@/lib/agents/status";
 import { DataState } from "@/components/ui/data-state";
 import { hasPermission } from "@/config/rbac";
+import { BehaviorOperatingSummary } from "@/features/behavior-intelligence/operating-summary";
 import { CommandEvidenceLedger } from "@/features/command/command-evidence-ledger";
 import { requirePagePermission } from "@/lib/auth/page-authorization";
 import { getLiveSituation } from "@/services/operational-views.service";
 import { getSupportQueuePage } from "@/services/support-query.service";
 
 export const dynamic = "force-dynamic";
-
 // R13.4 migration context: WorkspacePriorityStrip / "What needs attention now" became Operational Pulse.
 // Network geography was Secondary context and a Geographic reference with "Decorative land reference only";
 // it was removed because it did not represent endpoint locations or support an operator decision.
 
 const pivots = [
+  { href: "/behavior-intelligence", label: "Behavior Intelligence", detail: "Inspect retained user-days, baselines and source evidence", icon: BrainCircuit },
   {
     href: "/alerts",
     label: "Detection triage",
@@ -62,7 +65,6 @@ const pivots = [
     icon: Network,
   },
 ] as const;
-
 export default async function SituationPage() {
   const user = await requirePagePermission("dashboard.view");
   if (!user) redirect("/login");
@@ -77,8 +79,11 @@ export default async function SituationPage() {
     }
   }
 
-  const online = data.agents.filter((agent) => agent.status !== "offline").length;
-  const offline = data.agents.length - online;
+  const observed = new Date(data.generatedAt);
+  const reporting = data.agents.filter((agent) => (heartbeatAge(agent, observed) ?? Infinity) <= data.freshnessSeconds);
+  const online = reporting.length;
+  const offline = data.agents.filter((agent) => agent.status === "offline").length;
+  const queued = data.agents.filter((agent) => agent.queuedTelemetryEvents > 0).length;
   const openIncidents = data.incidents.filter((incident) => incident.status !== "resolved").length;
   const weakEvidence = data.alerts.alerts.filter(
     (alert) =>
@@ -86,36 +91,32 @@ export default async function SituationPage() {
       alert.detectionEvidence.integrityState !== "verified" ||
       alert.detectionEvidence.completeness !== "complete",
   ).length;
-  const degradedTruth = data.alerts.alerts.filter(
-    (alert) =>
-      alert.detectionEvidence &&
-      (alert.detectionEvidence.providerState !== "active" ||
-        alert.detectionEvidence.truthState !== "provider_observed"),
-  ).length;
-  const responseReady = data.alerts.alerts.filter((alert) => alert.responseState === "available").length;
-  const supportAttention = support
-    ? support.summary.needsIt + support.summary.slaAtRisk + support.summary.slaBreached
-    : 0;
+  const providerIssues = reporting.reduce((n, agent) => n + agent.sensorStates.filter(
+    (sensor) => sensor.state === "error" || sensor.state === "degraded",
+  ).length, 0);
+  const completeView = reporting.length > 0 && reporting.length === data.agents.length;
+  const supportAttention = support?.summary.needsIt ?? 0;
+  const hasOperatingEvidence = data.agents.length > 0 || data.alerts.alerts.length > 0 || data.incidents.length > 0 || Boolean(support);
   const topAlert = data.alerts.alerts.find((alert) => alert.status !== "resolved");
   const queueRole =
     user.role === "soc_analyst" ? "SOC" : user.role === "it_operator" || user.role === "it_admin" ? "IT" : "ADMIN";
   const showSecurityWork = queueRole === "SOC" || queueRole === "ADMIN";
   const showItWork = queueRole === "IT" || queueRole === "ADMIN";
   const roleQueueCount =
-    (showSecurityWork ? data.alerts.summary.open + openIncidents : 0) + (showItWork ? supportAttention + offline : 0);
+    (showSecurityWork ? data.alerts.summary.open + openIncidents : 0) + (showItWork ? supportAttention + offline + queued : 0);
 
   return (
     <PageContainer className="command-center pb-16">
       <header className="command-center-header">
         <div>
-          <p className="command-center-eyebrow">Command · Security operating state</p>
-          <h1>Security Command Center</h1>
-          <p>Changes, decisions, weak evidence, active response, and service health in one current operating view.</p>
+          <p className="command-center-eyebrow">Operations overview</p>
+          <h1>Security overview</h1>
+          <p>Priorities, evidence and endpoint delivery</p>
         </div>
         <div className="command-center-clock">
-          <span>Current observation</span>
-          <strong>{new Date(data.generatedAt).toLocaleString()}</strong>
-          <small>{online ? `${online} endpoints connected` : "No connected endpoints"}</small>
+          <span>Snapshot · UTC</span>
+          <strong>{observed.toISOString().slice(0, 19).replace("T", " ")}</strong>
+          <small>{online ? `${online} ${online === 1 ? "endpoint" : "endpoints"} connected` : "No connected endpoints"}</small>
         </div>
       </header>
 
@@ -123,29 +124,30 @@ export default async function SituationPage() {
         label="Command truth"
         items={[
           {
-            label: "Endpoint source",
-            value: online ? "Provider observed" : "Unavailable",
-            state: online ? "verified" : "warning",
+            label: "Open investigations",
+            value: String(openIncidents),
+            state: openIncidents ? "warning" : "info",
           },
           {
             label: "Evidence quality",
-            value: weakEvidence ? `${weakEvidence} need review` : "Verified set",
-            state: weakEvidence ? "warning" : "verified",
+            value: !data.alerts.alerts.length ? "No evidence" : weakEvidence ? `${weakEvidence} need review` : "Verified set",
+            state: !data.alerts.alerts.length ? "unavailable" : weakEvidence ? "warning" : "verified",
           },
           {
-            label: "Provider degradation",
-            value: degradedTruth ? `${degradedTruth} detections` : "None observed",
-            state: degradedTruth ? "warning" : "verified",
+            label: "Provider issues",
+            value: providerIssues ? String(providerIssues) + " to review"
+              : !completeView || reporting.some((a) => !a.sensorStates.length) ? "Incomplete" : "None reported",
+            state: providerIssues ? "warning" : completeView ? "info" : "unavailable",
           },
           {
-            label: "Response ready",
-            value: `${responseReady} detections`,
-            state: responseReady ? "info" : "unavailable",
+            label: "Delivery queues",
+            value: queued ? queued + " with backlog" : completeView ? "No backlog reported" : "Incomplete",
+            state: queued ? "warning" : completeView ? "info" : "unavailable",
           },
           {
             label: "Fleet current",
             value: `${online}/${data.agents.length} connected`,
-            state: offline || !data.agents.length ? "warning" : "verified",
+            state: online !== data.agents.length || !data.agents.length ? "warning" : "verified",
           },
         ]}
       />
@@ -157,21 +159,21 @@ export default async function SituationPage() {
             ? topAlert.title
             : openIncidents
               ? `${openIncidents} investigations remain open`
-              : "No open detection is demanding priority"
+              : !data.agents.length ? "Connect an endpoint to begin" : "No open detection in this view"
         }
         description={
           topAlert
             ? `${topAlert.severity} · ${topAlert.status} · ${topAlert.summary}`
-            : "Continue monitoring current evidence and fleet health."
+            : !data.agents.length ? "No native endpoint is connected in this environment. Review model results separately from live telemetry." : "Review the latest retained evidence and fleet health."
         }
-        tone={topAlert?.severity === "critical" ? "danger" : topAlert || openIncidents ? "warning" : "verified"}
+        tone={topAlert?.severity === "critical" ? "danger" : topAlert || openIncidents || !data.agents.length ? "warning" : "verified"}
         actions={
           <>
             <Link
               className="command-action-primary"
-              href={topAlert ? `/alerts/${encodeURIComponent(topAlert.fingerprint)}` : "/alerts"}
+              href={topAlert ? `/alerts/${encodeURIComponent(topAlert.fingerprint)}` : openIncidents ? "/incidents" : "/agents"}
             >
-              Open decision <ArrowRight />
+              {topAlert ? "Review detection" : openIncidents ? "Review cases" : "Inspect fleet"} <ArrowRight />
             </Link>
             <Link className="command-action-secondary" href="/incidents">
               Investigations
@@ -183,67 +185,19 @@ export default async function SituationPage() {
         }
       />
 
+
       <section className="command-pulse" aria-labelledby="operational-pulse-title">
         <div className="command-center-heading">
           <div>
             <span>Operational pulse</span>
-            <h2 id="operational-pulse-title">Current operating pressure</h2>
+            <h2 id="operational-pulse-title">Fleet & assignments</h2>
           </div>
           <Link href="/analytics">
             Open signal analytics <ArrowRight />
           </Link>
         </div>
         <div className="command-change-field">
-          <div className="command-change-ledger">
-            <header>
-              <span>Current state requiring attention</span>
-              <StatusLabel tone="neutral">No comparison window</StatusLabel>
-            </header>
-            <p>
-              Historical deltas are not available in this read model. Current pressure is shown without inventing
-              change.
-            </p>
-            {[
-              {
-                label: "What degraded",
-                value: degradedTruth ? `${degradedTruth} detection provider state(s)` : "None observed",
-                href: "/alerts",
-                tone: degradedTruth ? "warning" : "success",
-              },
-              {
-                label: "What is waiting",
-                value: `${openIncidents} investigations · ${support ? supportAttention : "support unavailable"}`,
-                href: "/incidents",
-                tone: openIncidents || supportAttention ? "warning" : "success",
-              },
-              {
-                label: "Evidence pressure",
-                value: weakEvidence ? `${weakEvidence} detections need review` : "No weak evidence observed",
-                href: "/alerts",
-                tone: weakEvidence ? "warning" : "success",
-              },
-              {
-                label: "Fleet pressure",
-                value: data.agents.length ? `${offline} offline · ${online} connected` : "Not observed",
-                href: "/agents",
-                tone: offline || !data.agents.length ? "warning" : "success",
-              },
-              {
-                label: "Response ready",
-                value: responseReady ? `${responseReady} exact response declaration(s)` : "Not observed",
-                href: "/endpoint-control",
-                tone: responseReady ? "info" : "neutral",
-              },
-            ].map((item) => (
-              <Link href={item.href} key={item.label}>
-                <span>
-                  <small>{item.label}</small>
-                  <strong>{item.value}</strong>
-                </span>
-                <StatusLabel tone={item.tone as "warning" | "success" | "info" | "neutral"}>Current</StatusLabel>
-              </Link>
-            ))}
-          </div>
+          <EndpointPulse data={data} canInspect={hasPermission(user.role, "agents.view")} canViewNetwork={hasPermission(user.role, "network.view")} canViewBehavior={hasPermission(user.role, "risk.view")} />
           <aside className="command-decision-queue">
             <header>
               <span>{queueRole} work queue</span>
@@ -277,7 +231,7 @@ export default async function SituationPage() {
                 <MessageSquareMore />
                 <span>
                   <strong>{supportAttention} support items need action</strong>
-                  <small>Owner, team, SLA, blocker and next action are derived from ticket state</small>
+                  <small>Inspect ticket ownership, blockers and SLA deadlines</small>
                 </span>
                 <ArrowRight />
               </Link>
@@ -286,37 +240,43 @@ export default async function SituationPage() {
               <Link href="/agents">
                 <HardDrive />
                 <span>
-                  <strong>{offline} endpoints are offline</strong>
-                  <small>Heartbeat truth is outside the healthy window</small>
+                  <strong>{offline} {offline === 1 ? "endpoint is" : "endpoints are"} offline</strong>
+                  <small>No recent authenticated heartbeat</small>
                 </span>
                 <ArrowRight />
               </Link>
             ) : null}
-            {roleQueueCount === 0 ? (
+            {showItWork && queued > 0 ? (
+              <Link href="/agents?focus=queue"><RadioTower /><span><strong>Queued telemetry · {queued} {queued === 1 ? "endpoint" : "endpoints"}</strong>
+                <small>Check delivery and last contact before investigating collection gaps.</small></span><ArrowRight /></Link>
+            ) : null}
+            {showItWork && !support ? <p className="p-4 text-sm text-muted-foreground">Support workload unavailable.</p> : null}
+            {roleQueueCount === 0 && (!showItWork || support) ? (
               <DataState
                 compact
-                state="observed-zero"
-                title={`0 active ${queueRole} work items`}
-                description="Current authorized sources returned no owned work for this role queue."
+                state={hasOperatingEvidence ? "observed-zero" : "not-collected"}
+                title={hasOperatingEvidence ? `0 active ${queueRole} work items` : "No operating data yet"}
+                description={hasOperatingEvidence ? "Current authorized sources returned no owned work for this role queue." : "Connect authorized sources before assessing workload or security state."}
               />
             ) : null}
           </aside>
         </div>
       </section>
 
+      {hasPermission(user.role, "risk.view") ? <BehaviorOperatingSummary /> : null}
       <div className="command-center-grid">
-        <CommandEvidenceLedger events={data.recentEvents} online={online > 0} />
+        <CommandEvidenceLedger events={data.recentEvents} online={online > 0} canInspect={hasPermission(user.role, "devices.view")} />
 
         <aside className="command-pivot-rail" aria-label="Command pivots">
           <div className="command-center-heading">
             <div>
               <span>Continue work</span>
-              <h2>Operational pivots</h2>
+              <h2>Investigation tools</h2>
             </div>
             <CircleGauge />
           </div>
           <nav>
-            {pivots.map(({ href, label, detail, icon: Icon }) => (
+            {pivots.filter(({ href }) => href !== "/behavior-intelligence" || hasPermission(user.role, "risk.view")).map(({ href, label, detail, icon: Icon }) => (
               <Link href={href} key={href}>
                 <Icon />
                 <span>

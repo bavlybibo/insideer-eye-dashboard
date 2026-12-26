@@ -1,4 +1,4 @@
--- INSIDEER EYE 0.63 — least-privilege runtime database grants.
+-- INSIDEER EYE 0.63 â€” least-privilege runtime database grants.
 -- The deployment creates insideer_runtime with LOGIN/NOSUPERUSER/NOBYPASSRLS before applying this file.
 
 grant connect on database insideer_eye to insideer_runtime;
@@ -42,3 +42,7 @@ revoke all on table remediation_provider_identities from insideer_runtime;
 -- Qualification closure pass 2: workload identity material/audit are never application-runtime tables.
 revoke all on table remediation_provider_identities from insideer_runtime;
 revoke all on table remediation_provider_identity_events from insideer_runtime;
+
+-- Immutable behavior evidence and reviews.
+revoke update,delete on table behavior_actor_bindings,behavior_daily_inputs,behavior_coverage_evidence,behavior_review_events from insideer_runtime;
+revoke delete on table behavior_analyses from insideer_runtime;

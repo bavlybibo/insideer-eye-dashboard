@@ -90,9 +90,7 @@ export function DataTable<T>({
             </span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-foreground">{ariaLabel}</span>
-              <span className="block text-xs text-muted-foreground">
-                {fieldDescription ?? `Operational records${renderExpandedRow ? " · inline focus available" : ""} · source state supplied by workspace`}
-              </span>
+              {fieldDescription && <span className="block text-xs text-muted-foreground">{fieldDescription}</span>}
             </span>
           </span>
           <span className="reality-table-count">{rows.length} visible</span>
@@ -161,7 +159,9 @@ export function DataTable<T>({
                     <tr
                       aria-selected={rowAriaSelected?.(row)}
                       className={cn("reality-table-row", expanded && "reality-table-row-expanded", rowClassName?.(row))}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      onClick={onRowClick ? (event) => {
+                        if (!(event.target as Element).closest("button,a,input,select,textarea,label,[role=button]")) onRowClick(row);
+                      } : undefined}
                     >
                       {renderExpandedRow ? (
                         <td className="w-10 px-2 py-2">

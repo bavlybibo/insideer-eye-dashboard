@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -13,7 +14,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(root, file));
 const pkg = JSON.parse(read("package.json"));
 
-check("R10 release identity", ["0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("R10 release identity", isCurrentProductRelease(pkg.version));
 check("Node runtime is exact", pkg.engines?.node === "22.16.0" && read(".node-version").trim() === "22.16.0" && read(".nvmrc").trim() === "22.16.0");
 check("npm runtime is exact", pkg.engines?.npm === "10.9.2" && pkg.packageManager === "npm@10.9.2");
 check("Biome is pinned exactly", pkg.devDependencies?.["@biomejs/biome"] === "2.5.10");

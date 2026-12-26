@@ -69,6 +69,7 @@ export function DeviceDetailWorkspace({
   moduleTabs,
   identitySupportContext,
   canManageIdentity,
+  canViewBehavior,
   identityCandidates,
 }: {
   device: DeviceDetail;
@@ -77,6 +78,7 @@ export function DeviceDetailWorkspace({
   moduleTabs: DeviceModuleTab[];
   identitySupportContext?: DeviceIdentitySupportContext;
   canManageIdentity: boolean;
+  canViewBehavior: boolean;
   identityCandidates: Array<{ id: string; name: string; email: string }>;
 }) {
   const [action, setAction] = useState<DeviceAction | null>(null);
@@ -91,6 +93,7 @@ export function DeviceDetailWorkspace({
         <Link href="/devices"><ArrowLeft /> Back to device fleet</Link>
       </Button>
 
+      {canViewBehavior ? <div className="analyst-context-bar"><span>Endpoint investigation</span><Link href={`/behavior-intelligence?endpoint=${encodeURIComponent(device.id)}`}>Related behavior & source evidence</Link><Link href={`/network?q=${encodeURIComponent(device.id)}`}>Network observations</Link></div> : null}
       <PageSurface className="mt-3 border-success/18">
         <header className="grid gap-5 ie-divider-bottom px-5 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start xl:px-7 xl:py-6">
           <div className="flex min-w-0 items-start gap-4">
@@ -101,7 +104,7 @@ export function DeviceDetailWorkspace({
               <div className="flex flex-wrap items-center gap-2">
                 <DeviceStatusBadge status={device.status} />
                 <RiskScoreBadge score={device.riskScore} level={device.riskLevel} />
-                <StatusLabel tone={responseReady ? "success" : "warning"}>{responseReady ? "Response ready" : "Response limited"}</StatusLabel>
+                <StatusLabel tone={responseReady ? "success" : "warning"}>{responseReady ? "Agent connected" : "Agent unavailable"}</StatusLabel>
               </div>
               <h1 className="mt-3 truncate text-[clamp(1.75rem,2.7vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.045em]">{device.hostname}</h1>
               <TextSecondary className="mt-2">{device.displayName} · {device.os} {device.osVersion} · {device.department}</TextSecondary>

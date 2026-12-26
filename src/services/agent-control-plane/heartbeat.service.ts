@@ -74,6 +74,21 @@ export async function processAgentHeartbeat(
       422,
     );
   }
+  const sessionProvider =
+    existing.os === "windows" ? "windows_scm_wts" : existing.os === "linux" ? "linux_logind" : null;
+  if (
+    input.sessionPresence?.some(
+      (session) =>
+        session.provider !== sessionProvider ||
+        (existing.os === "linux" && (session.providerState !== "reconciled" || session.sessionType === "rdp")),
+    )
+  ) {
+    throw new AgentControlPlaneError(
+      "CAPABILITY_PLATFORM_MISMATCH",
+      "Session evidence does not match the enrolled platform.",
+      422,
+    );
+  }
   const receivedAt = new Date().toISOString();
   const heartbeat: StoredAgentHeartbeat = {
     ...identity,
@@ -115,6 +130,7 @@ export async function processAgentHeartbeat(
     policyState: input.policy.state,
     telemetryState: existing.telemetryState,
     queuedTelemetryEvents: input.telemetry.queueDepth,
+    agentResources: { cpuPercent: input.resources.cpuPercent, memoryBytes: input.resources.memoryBytes },
     sensorStates: capabilities.map((capability) => {
       const observed = input.sensors.find((sensor) => sensor.id === capability);
       if (observed) return { ...observed, supported: true };

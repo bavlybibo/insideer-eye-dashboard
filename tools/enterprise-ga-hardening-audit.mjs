@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -44,7 +45,7 @@ const compose = await read("docker-compose.yml");
 const readme = await read("README.md");
 const validationDocs = await read("docs/VALIDATION.md");
 
-check("0.63.1 Enterprise GA hardening contract is retained", ["0.63.1-enterprise-ga-hardening", "0.63.3-r1-session-freshness", "0.63.3-r2-multitenant-auth", "0.63.3-r3-support-query-refactor", "0.63.3-r4-support-realtime", "0.63.3-r5-remote-support-state-machine", "0.63.3-r6-remote-rbac-step-up", "0.63.3-r8-dashboard-architecture-cleanup", "0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("0.63.1 Enterprise GA hardening contract is retained", isCurrentProductRelease(pkg.version));
 check("hardening audit is wired into source audit", pkg.scripts?.["audit:source"]?.includes("hardening0631:audit"));
 check("hardening audit is wired into quality verification", pkg.scripts?.["verify:quality"]?.includes("hardening0631:audit"));
 

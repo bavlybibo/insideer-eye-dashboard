@@ -1,6 +1,7 @@
 export const API_VERSION = "2026-08-10" as const;
 
 export const API_CONTRACTS = {
+  behaviorIntelligence: "/api/behavior-intelligence",
   commandCenter: "/api/command-center",
   decisions: "/api/decisions",
   decision: (decisionId: string) => `/api/decisions/${decisionId}`,

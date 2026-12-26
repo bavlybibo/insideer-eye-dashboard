@@ -83,7 +83,7 @@ export function CompetitiveWorkspaceHeader({
           <div className="ie-workspace-eyebrow"><span className="ie-workspace-icon" aria-hidden="true"><Icon /></span><span>{eyebrow}</span></div>
           <div className="ie-workspace-title-row"><h1>{title}</h1>{operationalState ? <div className="ie-workspace-operational-state">{operationalState}</div> : null}</div>
           <p className="ie-workspace-description">{description}</p>
-          {meta ? <div className="ie-workspace-meta">{meta}</div> : null}
+          {meta ? <details className="analyst-workspace-meta"><summary>Source and connection details</summary><div>{meta}</div></details> : null}
         </div>
       </div>
       <div className="signature-hero-command-zone">

@@ -54,3 +54,9 @@ refactor(ui): extract status badge variants
 - Dependency-backed `npm run verify:full` passes before release.
 - Production changes pass `npm run release:gate` from a clean checkout.
 - At least one reviewer approves.
+
+## Release identity and UI ownership
+
+`package.json` is the release-version authority; its version must match both locked root entries. Use `npm run release:check` to validate the identity and derived distribution metadata. `npm run release:sync` updates only the declared Docker/Compose/environment metadata after an intentional version change. Compatibility, capability negotiation and authorization checks remain independent of the version string; cumulative audits use the shared release contract instead of historical version allowlists.
+
+The canonical design system owns base tokens and established components. `analyst-workspace.css` owns analyst tables, evidence layouts and investigation controls; `operations.css` owns shared readable density and operating summaries. They import in that order after the base, preserving the reviewed cascade. Keep workspace rules with their owning layer, reuse base tokens and avoid competing token definitions or unscoped overrides. Behavior UI responsibilities are separated into data/mutation coordination, selected analysis, preparation/binding tools and presentation; permission enforcement remains server-side.

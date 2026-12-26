@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -17,7 +18,7 @@ function walk(directory) {
   return output;
 }
 
-check("R11 release identity", ["0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("R11 release identity", isCurrentProductRelease(pkg.version));
 check("R11 migration exists", fs.existsSync(path.join(root, "database/migrations/031_persistence_normalization_repository_boundaries.sql")));
 const migration = read("database/migrations/031_persistence_normalization_repository_boundaries.sql");
 check("support compatibility projection is backfilled", migration.includes("update support_tickets set record = record || jsonb_build_object"));

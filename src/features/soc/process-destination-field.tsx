@@ -10,22 +10,27 @@ import type { LiveNetworkPath } from "@/services/operational-views.service";
 export function ProcessDestinationField({ paths }: { paths: LiveNetworkPath[] }) {
   const processes = useMemo(() => {
     const groups = new Map<string, LiveNetworkPath[]>();
-    for (const path of paths) groups.set(path.processName, [...(groups.get(path.processName) ?? []), path]);
+    for (const path of paths) {
+      const key = JSON.stringify([path.deviceId ?? path.hostname ?? path.id, path.processName]);
+      groups.set(key, [...(groups.get(key) ?? []), path]);
+    }
     return [...groups.entries()]
-      .map(([name, rows]) => ({
-        name,
+      .map(([key, rows]) => ({
+        key,
+        name: rows[0]!.processName,
+        endpoint: rows[0]!.hostname ?? rows[0]!.deviceId ?? "Endpoint not attributed",
         rows,
         elevated: rows.filter((row) => ["high", "critical"].includes(row.severity)).length,
       }))
       .sort((a, b) => b.elevated - a.elevated || b.rows.length - a.rows.length || a.name.localeCompare(b.name));
   }, [paths]);
-  const [selectedProcess, setSelectedProcess] = useState(processes[0]?.name ?? "");
-  const selectedRows = processes.find((item) => item.name === selectedProcess)?.rows ?? [];
+  const [selectedProcess, setSelectedProcess] = useState(processes[0]?.key ?? "");
+  const selectedRows = processes.find((item) => item.key === selectedProcess)?.rows ?? [];
   const [selectedPathId, setSelectedPathId] = useState(selectedRows[0]?.id ?? "");
   const selected = selectedRows.find((item) => item.id === selectedPathId) ?? selectedRows[0];
 
   function selectProcess(name: string) {
-    const rows = processes.find((item) => item.name === name)?.rows ?? [];
+    const rows = processes.find((item) => item.key === name)?.rows ?? [];
     setSelectedProcess(name);
     setSelectedPathId(rows[0]?.id ?? "");
   }
@@ -48,6 +53,8 @@ export function ProcessDestinationField({ paths }: { paths: LiveNetworkPath[] })
             ? Math.min(values.length - 1, index + 1)
             : Math.max(0, index - 1);
     select(values[next] ?? values[0]!);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus({ preventScroll: true });
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.scrollIntoView({ block: "nearest" });
   }
 
   return (
@@ -57,8 +64,8 @@ export function ProcessDestinationField({ paths }: { paths: LiveNetworkPath[] })
           <span>Relationship field</span>
           <h2 id="network-field-title">Process to destination</h2>
           <p>
-            Every edge below is a retained socket observation. Selection changes context only; it does not infer
-            causality.
+            Select an endpoint-scoped process group, then inspect a retained socket observation. Shared names do not
+            establish a shared process instance.
           </p>
         </div>
         <StatusLabel tone="info">{paths.length} observed relationships</StatusLabel>
@@ -66,28 +73,33 @@ export function ProcessDestinationField({ paths }: { paths: LiveNetworkPath[] })
       <div className="network-field-grid">
         <div
           className="network-field-list"
+          role="group"
+          aria-label="Network evidence selection"
           onKeyDown={(event) =>
             move(
               event,
-              processes.map((item) => item.name),
+              processes.map((item) => item.key),
               selectedProcess,
               selectProcess,
             )
           }
         >
           <div className="network-field-column-title">
-            <Network /> Processes
+            <Network /> Process groups
           </div>
           {processes.map((process) => (
             <button
-              className={cn(process.name === selectedProcess && "is-selected")}
-              key={process.name}
-              onClick={() => selectProcess(process.name)}
+              aria-pressed={process.key === selectedProcess}
+              className={cn(process.key === selectedProcess && "is-selected")}
+              key={process.key}
+              onClick={() => selectProcess(process.key)}
               type="button"
             >
               <span>
                 <strong>{process.name}</strong>
-                <small>{process.rows.length} socket observation(s)</small>
+                <small>
+                  {process.endpoint} · {process.rows.length} observations
+                </small>
               </span>
               {process.elevated ? (
                 <StatusLabel tone="warning">{process.elevated} elevated</StatusLabel>
@@ -99,6 +111,8 @@ export function ProcessDestinationField({ paths }: { paths: LiveNetworkPath[] })
         </div>
         <div
           className="network-field-list"
+          role="group"
+          aria-label="Network evidence selection"
           onKeyDown={(event) =>
             move(
               event,
@@ -113,6 +127,7 @@ export function ProcessDestinationField({ paths }: { paths: LiveNetworkPath[] })
           </div>
           {selectedRows.map((path) => (
             <button
+              aria-pressed={path.id === selected?.id}
               className={cn(path.id === selected?.id && "is-selected")}
               key={path.id}
               onClick={() => setSelectedPathId(path.id)}

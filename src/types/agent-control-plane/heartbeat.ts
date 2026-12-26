@@ -1,8 +1,4 @@
-import type {
-  AgentCapabilityId,
-  AgentIntegrityState,
-  AgentSensorState,
-} from "@/types/agent-control-plane/common";
+import type { AgentCapabilityId, AgentIntegrityState, AgentSensorState } from "@/types/agent-control-plane/common";
 import type { EntityScope } from "@/types/tenancy";
 
 export type AgentHeartbeatSensor = {
@@ -60,8 +56,25 @@ type HeartbeatTruthReceipt = {
 type HeartbeatOperationalTruth = {
   state: "live" | "cached" | "delayed" | "degraded" | "unavailable" | "demo" | "simulated" | "inferred";
   source: string;
-  authority: "endpoint_runtime" | "control_plane" | "policy_engine" | "endpoint_queue" | "provider" | "derived" | "demo";
-  provenance: "direct_observation" | "local_integrity_verification" | "authority_receipt" | "policy_authority_receipt" | "transport_authenticated" | "provider_attestation" | "derived" | "demo_fixture" | "simulated" | "unknown";
+  authority:
+    | "endpoint_runtime"
+    | "control_plane"
+    | "policy_engine"
+    | "endpoint_queue"
+    | "provider"
+    | "derived"
+    | "demo";
+  provenance:
+    | "direct_observation"
+    | "local_integrity_verification"
+    | "authority_receipt"
+    | "policy_authority_receipt"
+    | "transport_authenticated"
+    | "provider_attestation"
+    | "derived"
+    | "demo_fixture"
+    | "simulated"
+    | "unknown";
   freshness: "current" | "aging" | "stale" | "unknown";
   observedAt?: string;
   verifiedAt?: string;
@@ -165,7 +178,7 @@ export type EndpointSessionPresence = {
   startedAt?: string;
   lastTransitionAt: string;
   providerState: "native_event_reconciled" | "reconciled";
-  provider: "windows_scm_wts";
+  provider: "windows_scm_wts" | "linux_logind";
   observedAt: string;
 };
 
@@ -181,8 +194,9 @@ export type HeartbeatAuthorityReceipt = {
   expiresAt: string;
 };
 
-export type StoredAgentHeartbeat = EntityScope & AgentHeartbeatInput & {
-  id: string;
-  agentId: string;
-  receivedAt: string;
-};
+export type StoredAgentHeartbeat = EntityScope &
+  AgentHeartbeatInput & {
+    id: string;
+    agentId: string;
+    receivedAt: string;
+  };

@@ -32,8 +32,8 @@ for (const script of [
 }
 
 const appConstants = await readFile(new URL("../src/constants/app.ts", import.meta.url), "utf8");
-if (!appConstants.includes(`"${packageJson.version}"`))
-  errors.push(`Application version fallback does not match package.json (${packageJson.version}).`);
+if (!appConstants.includes('import packageManifest from "../../package.json"') || !appConstants.includes("APP_VERSION = packageManifest.version"))
+  errors.push(`Application version must derive directly from package.json (${packageJson.version}).`);
 
 const nextConfig = await readFile(new URL("../next.config.ts", import.meta.url), "utf8");
 if (!nextConfig.includes("turbopack: { root: process.cwd() }"))

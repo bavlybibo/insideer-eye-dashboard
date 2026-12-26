@@ -90,6 +90,7 @@ export class PostgresAgentControlPlaneRepository implements AgentControlPlaneRep
   consumeEnrollmentAndCreateAgent(input: {
     enrollment: StoredAgentEnrollment;
     agent: ManagedAgentRecord;
+    deviceFingerprint?: string;
     credential: StoredAgentCredential;
   }) {
     return withRlsScope(this.sql, input.enrollment, (tx) => consumeEnrollmentAndCreateAgent(tx, input));

@@ -36,12 +36,16 @@ jobs:
           test "$(npm --version)" = "10.9.2"
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Verify authoritative release metadata
+        run: npm run release:check
       - name: Verify lockfile
         run: npm run lockfile:check
       - name: Biome lint
         run: npm run lint:ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Pure behavior worker contracts (no model execution)
+        run: python3 -I -B deployment/behavior-intelligence/test_worker.py
       - name: Unit tests
         run: npm run test:unit
       - name: Cumulative source quality
@@ -50,7 +54,6 @@ jobs:
         env:
           NEXT_PUBLIC_APP_NAME: Insideer Eye
           NEXT_PUBLIC_APP_ENV: production
-          NEXT_PUBLIC_APP_VERSION: 0.63.3-r13.5-product-language-states
           APP_ORIGIN: http://127.0.0.1:3000
           INTERNAL_API_ORIGIN: http://127.0.0.1:3000
           PERSISTENCE_MODE: postgres
@@ -61,7 +64,9 @@ jobs:
           INSIDEER_AGENT_PROVIDER: postgres
           AGENT_CONTROL_PLANE_MODE: postgres
           AGENT_LATEST_VERSION: 0.20.0-beta.5
-        run: npm run build
+        run: |
+          export NEXT_PUBLIC_APP_VERSION="$(node -p 'require("./package.json").version')"
+          npm run build
 
   postgres-integration:
     runs-on: ubuntu-24.04
@@ -150,6 +155,9 @@ jobs:
           REVOKE INSERT, UPDATE, DELETE ON TABLE platform_restore_receipts FROM insideer_runtime;
           REVOKE INSERT, UPDATE, DELETE ON TABLE schema_migrations FROM insideer_runtime;
 
+          REVOKE UPDATE, DELETE ON TABLE behavior_actor_bindings, behavior_daily_inputs, behavior_coverage_evidence, behavior_review_events FROM insideer_runtime;
+          REVOKE DELETE ON TABLE behavior_analyses FROM insideer_runtime;
+
           GRANT CONNECT ON DATABASE insideer_eye_test TO insideer_scheduler;
           GRANT USAGE ON SCHEMA public TO insideer_scheduler;
           REVOKE ALL ON ALL TABLES IN SCHEMA public FROM insideer_scheduler;
@@ -159,6 +167,7 @@ jobs:
           GRANT SELECT, UPDATE ON TABLE hunting_schedule_index TO insideer_scheduler;
           GRANT SELECT, UPDATE ON TABLE telemetry_processing_recovery_index TO insideer_scheduler;
           GRANT SELECT ON TABLE remediation_provider_identities TO insideer_scheduler;
+          GRANT SELECT, UPDATE ON TABLE behavior_schedule_index TO insideer_scheduler;
 
           GRANT CONNECT ON DATABASE insideer_eye_test TO insideer_provider_admin;
           GRANT USAGE ON SCHEMA public TO insideer_provider_admin;
@@ -196,7 +205,6 @@ jobs:
       - name: Start isolated development server
         env:
           NEXT_PUBLIC_APP_ENV: test
-          NEXT_PUBLIC_APP_VERSION: 0.63.3-r13.5-product-language-states
           APP_ORIGIN: http://127.0.0.1:3000
           INTERNAL_API_ORIGIN: http://127.0.0.1:3000
           AUTH_SECRET: r10-ci-only-auth-secret-000000000000000000000000

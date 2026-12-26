@@ -1,0 +1,14 @@
+{
+  "applicationRoot": "D:\\InsideerEye\\control-plane",
+  "nodeExecutable": "C:\\Tools\\node-v22.16.0-win-x64\\node.exe",
+  "runtimeDirectory": "D:\\InsideerEye\\runtime",
+  "environmentDirectory": "D:\\InsideerEye\\private-configuration",
+  "port": 3162,
+  "postgres": {
+    "binDirectory": "D:\\PostgreSQL\\16\\bin",
+    "dataDirectory": "D:\\InsideerEye\\postgres-data",
+    "configurationFile": "D:\\InsideerEye\\postgres-data\\postgresql.conf",
+    "expectedSystemIdentifier": "REPLACE_WITH_YOUR_OWN_CLUSTER_IDENTIFIER",
+    "port": 55432
+  }
+}

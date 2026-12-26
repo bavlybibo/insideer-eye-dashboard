@@ -30,7 +30,7 @@ export function LivePage({
 }) {
   return (
     <PageContainer className="pb-16">
-      <header className="rounded-2xl border border-primary/20 bg-card/75 p-5 sm:p-7">
+      <header className="analyst-operational-header border-b border-border pb-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.15em] text-primary">
@@ -41,8 +41,8 @@ export function LivePage({
               {description}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <StatusLabel tone="success">Provider-backed</StatusLabel>
-              <span>PostgreSQL + Native Agent</span>
+              <StatusLabel tone="neutral">Retained observations</StatusLabel>
+              <span>Coverage depends on the connected providers</span>
               <span>Observed {new Date(observedAt).toLocaleString()}</span>
             </div>
           </div>
@@ -66,22 +66,13 @@ export function MetricGrid({
   }>;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <dl className="analyst-metric-strip">
       {items.map(({ label, value, detail, icon: Icon, tone = "info" }) => (
-        <Card key={label}>
-          <CardContent className="p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
-                <Icon className="size-4" />
-              </span>
-              <StatusLabel tone={tone}>{label}</StatusLabel>
-            </div>
-            <strong className="mt-4 block text-2xl">{value}</strong>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
-          </CardContent>
-        </Card>
+        <div key={label} data-tone={tone}>
+          <dt><Icon className="size-4" aria-hidden="true" />{label}</dt><dd>{value}</dd><p>{detail}</p>
+        </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
@@ -98,9 +89,9 @@ export function LiveTable({
     <Card className="mt-5 overflow-hidden">
       <CardHeader>
         <div>
-          <CardTitle>Provider-observed records</CardTitle>
+          <CardTitle>Evidence records</CardTitle>
           <CardDescription>
-            Live retained data only. No synthetic rows are merged into this view.
+            Search and sort observations retained in the current authorized scope.
           </CardDescription>
         </div>
       </CardHeader>

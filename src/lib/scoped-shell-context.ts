@@ -40,7 +40,14 @@ export function resolveEnvironmentScope(
   requestedId: string | null | undefined,
   environments: readonly Environment[],
 ): EntityScope | null {
-  if (!requestedId || requestedId === scope.environmentId) return scope;
+  // Scope is an authority tuple, never the caller's entire session/user record.
+  // Canonicalization also keeps deterministic input identity independent of the operator.
+  if (!requestedId || requestedId === scope.environmentId)
+    return {
+      tenantId: scope.tenantId,
+      organizationId: scope.organizationId,
+      environmentId: scope.environmentId,
+    };
   const environment = environments.find(
     (item) =>
       item.id === requestedId && item.tenantId === scope.tenantId && item.organizationId === scope.organizationId,

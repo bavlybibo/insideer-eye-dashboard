@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -8,7 +9,7 @@ const has = (rel, ...needles) => { const text = read(rel); return needles.every(
 const check = (name, value) => checks.push({ name, ok: Boolean(value) });
 const pkg = JSON.parse(read("package.json"));
 
-check("R7 cumulative release version is current", ["0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("R7 cumulative release version is current", isCurrentProductRelease(pkg.version));
 check("R7 professional service-desk migration exists", fs.existsSync(path.join(root, "database/migrations/030_support_professional_service_desk.sql")));
 check("Ticket state contract includes triage and in-progress", has("src/types/support.ts", '"triaged"', '"in_progress"', '"waiting_on_employee"', '"waiting_on_it"'));
 check("Ticket model exposes normalized assignment and SLA", has("src/types/support.ts", "assignedTeam", "assigneeIamUserId", "firstResponseDueAt", "resolutionDueAt", "slaPausedSeconds"));

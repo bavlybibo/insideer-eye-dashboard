@@ -5,6 +5,7 @@ export const agentCapabilityIds = [
   "linux_local_rules_v2",
   "linux_sensitive_data_guard_metadata_v1",
   "linux_inotify_file_activity_v1",
+  "linux_audit_behavior_v1",
   "linux_gnome_shell_metadata_v1",
   "linux_logind_lock_v1",
   "linux_hash_pidfd_response_v1",

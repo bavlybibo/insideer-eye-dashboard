@@ -1,6 +1,6 @@
 "use client";
 
-import { MonitorDot, ShieldAlert, Usb } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -11,6 +11,10 @@ import type { DirectoryUser } from "@/types/user-management";
 
 function riskTone(score: number) {
   return score >= 75 ? ("danger" as const) : score >= 50 ? ("warning" as const) : ("success" as const);
+}
+
+function hasBehaviorEvidence(user: DirectoryUser) {
+  return (user.behaviorAssessment?.sampleSize ?? 0) > 0 && (user.behaviorAssessment?.dataCompleteness ?? 0) > 0;
 }
 
 export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
@@ -30,7 +34,7 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
                 href={`/users/${encodeURIComponent(user.id)}`}
                 onClick={(event) => event.stopPropagation()}
               >
-                <strong>{user.name}</strong>
+                <strong title={user.name}>{user.name}</strong>
                 <span>{user.email}</span>
               </Link>
             ),
@@ -47,35 +51,15 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
           },
           {
             key: "risk",
-            header: "Risk",
-            cell: (user) => <StatusLabel tone={riskTone(user.riskScore)}>{user.riskScore}</StatusLabel>,
-          },
-          { key: "devices", header: "Devices", cell: (user) => user.devices.length },
-          { key: "alerts", header: "Alerts", cell: (user) => user.endpointActivity?.counts.alerts ?? 0 },
-          {
-            key: "foreground",
-            header: "Foreground truth",
-            cell: (user) =>
-              user.endpointActivity?.foregroundApplication ? (
-                <span className="directory-signal">
-                  <MonitorDot />
-                  {user.endpointActivity.foregroundApplication.processName}
-                </span>
-              ) : (
-                <StatusLabel tone="neutral">Not observed</StatusLabel>
-              ),
-          },
-          {
-            key: "usb",
-            header: "USB",
+            header: "Context score",
             cell: (user) => (
-              <span className="directory-signal">
-                <Usb />
-                {user.endpointActivity?.counts.connectedUsbDevices ?? 0}
-              </span>
+              <StatusLabel tone={hasBehaviorEvidence(user) ? riskTone(user.riskScore) : "neutral"}>
+                {hasBehaviorEvidence(user) ? user.riskScore : "Not assessed"}
+              </StatusLabel>
             ),
           },
-          { key: "last", header: "Last observed", cell: (user) => user.lastActivity },
+          { key: "devices", header: "Devices", cell: (user) => user.devices.length },
+          { key: "alerts", header: "Alerts", cell: (user) => user.endpointActivity?.counts.alerts ?? "—" },
         ]}
         density="dense"
         emptyState={
@@ -102,7 +86,9 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
                 {selected.identityContext?.authority === "iam" ? "IAM authoritative" : "Endpoint-only identity"}
               </small>
             </div>
-            <StatusLabel tone={riskTone(selected.riskScore)}>{selected.riskLevel}</StatusLabel>
+            <StatusLabel tone={hasBehaviorEvidence(selected) ? riskTone(selected.riskScore) : "neutral"}>
+              {hasBehaviorEvidence(selected) ? selected.riskLevel : "Not assessed"}
+            </StatusLabel>
           </header>
           <dl>
             <div>
@@ -125,6 +111,8 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
                 {selected.endpointActivity?.counts.networkConnections ?? 0} connections
               </dd>
             </div>
+            <div><dt>Last observed</dt><dd>{selected.lastActivity}</dd></div>
+            <div><dt>USB devices</dt><dd>{selected.endpointActivity?.counts.connectedUsbDevices ?? "Not reported"}</dd></div>
             <div>
               <dt>Support</dt>
               <dd>

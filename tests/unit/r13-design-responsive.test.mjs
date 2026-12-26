@@ -15,9 +15,14 @@ function walk(dir, endings) {
   return out;
 }
 
-test("R13.2 consolidates product CSS into one design-system source", () => {
+test("R13.2 keeps one canonical design system with explicit bounded workspace layers", () => {
   const css = walk(join(root, "src"), [".css"]);
-  assert.equal(css.length, 2);
+  assert.deepEqual(css.map((p) => p.replaceAll("\\", "/").slice(p.replaceAll("\\", "/").indexOf("/src/") + 1)).sort(), [
+    "src/app/globals.css",
+    "src/styles/analyst-workspace.css",
+    "src/styles/design-system.css",
+    "src/styles/operations.css",
+  ]);
   assert.match(read("src/app/globals.css"), /design-system\.css/);
   assert.doesNotMatch(css.map((p) => readFileSync(p, "utf8")).join("\n"), /!important/i);
 });

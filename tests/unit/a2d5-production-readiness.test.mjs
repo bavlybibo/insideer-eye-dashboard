@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import { validateEnvironmentBoundary } from "../../deployment/environment-contract.mjs";
@@ -44,8 +44,13 @@ test("A2D5 schema authority and migration lock are source-bound", () => {
   const head = JSON.parse(read("database/schema-head.json"));
   const migrations = read("scripts/migrate-database.mjs");
   const readiness = read("src/platform/runtime/readiness.ts");
-  assert.equal(head.latestMigration, "047_a2d4_p1_file_policy_v1.sql");
-  assert.equal(head.migrationCount, 47);
+  const files = readdirSync(new URL("../../database/migrations/", import.meta.url))
+    .filter((name) => /^\d{3}_.+\.sql$/u.test(name))
+    .sort();
+  assert.equal(head.latestMigration, files.at(-1));
+  assert.equal(head.migrationCount, files.length);
+  assert.ok(files.includes("048_behavior_intelligence.sql"));
+  assert.ok(files.includes("049_behavior_actor_source_proof.sql"));
   assert.match(migrations, /pg_advisory_lock/u);
   assert.match(migrations, /schemaHead\.latestMigration/u);
   assert.match(readiness, /schemaHead\.latestMigration/u);

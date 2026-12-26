@@ -2,25 +2,13 @@
 
 import { Activity, FileKey, KeyRound, LockKeyhole, ShieldCheck, Usb, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 
-import { ContextRail, InsetPanel, PageSurface, Section } from "@/components/experience/surfaces";
-import { TextMetadata, TextSecondary } from "@/components/experience/typography";
+import { ContextRail, PageSurface, Section } from "@/components/experience/surfaces";
 import { Button } from "@/components/ui/button";
 import { StatusLabel } from "@/components/ui/badge";
-import {
-  AgentIntegrityNotice,
-  AgentSectionHeading,
-  AgentSensorConstellation,
-  AgentSensorStatusBadge,
-  AgentTruthRibbon,
-} from "@/features/agents/components/agent-experience-primitives";
-import {
-  Field,
-  capabilityCopy as agentCapabilityCopy,
-  formatLabel as formatAgentLabel,
-} from "@/features/agents/components/agent-detail-shared";
-import type { AgentCapabilityId, AgentDetail } from "@/types/agent-control-plane";
+import { AgentIntegrityNotice, AgentSectionHeading } from "@/features/agents/components/agent-experience-primitives";
+import { Field, formatLabel as formatAgentLabel } from "@/features/agents/components/agent-detail-shared";
+import type { AgentDetail } from "@/types/agent-control-plane";
 
 export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
   const { agent } = detail;
@@ -30,45 +18,33 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
       <PageSurface>
         <Section className="px-5 sm:px-6">
           <AgentSectionHeading
-            eyebrow="Answer"
-            title={
-              agent.status === "healthy"
-                ? "This Agent is currently trustworthy for observation."
-                : "This Agent needs operational review."
-            }
-            description={
-              agent.status === "healthy"
-                ? "Heartbeat, policy acknowledgement and integrity are current. Review the signal details before requesting any action."
-                : "One or more freshness, sensor, policy or integrity conditions are reducing confidence in the endpoint view."
-            }
+            eyebrow="Collection review"
+            title="Provider health and collection boundaries"
+            description="Delivery, provider coverage and authorized response are separate facts."
           />
-          <div className="agent-answer-grid mt-5 grid gap-3 md:grid-cols-3">
-            <div>
-              <span>What changed</span>
-              <strong>
-                {agent.lastError ??
-                  (agent.lastHeartbeatAt
-                    ? `Last heartbeat observed at ${agent.lastHeartbeatAt}`
-                    : "No heartbeat has been observed")}
-              </strong>
-            </div>
-            <div>
-              <span>Why it matters</span>
-              <strong>
-                {agent.telemetryState === "streaming"
-                  ? "Evidence can reach the existing detection pipeline"
-                  : "Evidence freshness may be incomplete"}
-              </strong>
-            </div>
-            <div>
-              <span>Safe next step</span>
-              <strong>
-                {agent.status === "healthy"
-                  ? "Continue observation or run a governed connection test"
-                  : "Review the failing layer before issuing a command"}
-              </strong>
-            </div>
-          </div>
+          <ul className="mt-4 space-y-3">
+            {agent.sensorStates
+              .filter((s) => s.state === "degraded" || s.state === "error")
+              .map((sensor) => (
+                <li key={sensor.id} className="border-l-2 border-warning/50 pl-3">
+                  <strong className="text-sm capitalize">{sensor.id.replaceAll("_", " ")}</strong>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {sensor.quality?.detail ?? sensor.lastError ?? "Provider requires review."}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Coverage: {sensor.quality?.coverage ?? "unknown"}
+                  </p>
+                </li>
+              ))}
+          </ul>
+          {!agent.sensorStates.some((s) => s.state === "degraded" || s.state === "error") ? (
+            <p className="mt-3 text-sm">
+              No provider degradation reported. This does not establish complete user-day coverage.
+            </p>
+          ) : null}
+          <Button asChild variant="outline" className="mt-4">
+            <Link href={`/agents/${encodeURIComponent(agent.id)}?tab=sensors`}>Inspect providers and evidence</Link>
+          </Button>
         </Section>
         <Section className="px-5 sm:px-6">
           <AgentSectionHeading
@@ -100,18 +76,27 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
         <Section className="px-5 sm:px-6">
           <AgentSectionHeading
             eyebrow="Session presence"
-            title="Console and RDP truth"
-            description="Windows SCM transitions reconciled with WTS state. Agent connectivity and user presence remain separate facts."
+            title={agent.os === "windows" ? "Console and RDP truth" : "Native session observations"}
+            description={
+              agent.os === "windows"
+                ? "Windows SCM transitions reconciled with WTS state. Agent connectivity and user presence remain separate facts."
+                : "Platform-reported session observations. Unsupported desktop and presence providers are not inferred from Agent connectivity."
+            }
           />
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {latestHeartbeat?.sessionPresence?.map((session) => (
               <div className="border-l-2 border-primary/40 py-1 pl-3" key={session.sessionId}>
                 <div className="flex items-center gap-2">
-                  {session.lockState === "locked" ? <LockKeyhole className="size-4 text-warning" /> : <UserRoundCheck className="size-4 text-success" />}
+                  {session.lockState === "locked" ? (
+                    <LockKeyhole className="size-4 text-warning" />
+                  ) : (
+                    <UserRoundCheck className="size-4 text-success" />
+                  )}
                   <strong className="text-sm">{session.resolvedUser ?? "Identity unresolved"}</strong>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Session {session.sessionId} · {session.sessionType.toUpperCase()} · {session.connectionState} · {session.lockState}
+                  Session {session.sessionId} · {session.sessionType.toUpperCase()} · {session.connectionState} ·{" "}
+                  {session.lockState}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">Transition {session.lastTransitionAt}</p>
               </div>
@@ -119,7 +104,8 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
           </div>
           {!latestHeartbeat?.sessionPresence?.length ? (
             <p className="mt-4 text-sm text-muted-foreground">
-              No authoritative session presence is available. Heartbeat and process ownership are not used as substitutes.
+              No authoritative session presence is available. Heartbeat and process ownership are not used as
+              substitutes.
             </p>
           ) : null}
         </Section>
@@ -127,7 +113,11 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
           <AgentSectionHeading
             eyebrow="Authoritative current state"
             title="USB device inventory"
-            description="The latest bounded Windows device-inventory reconciliation. Transition events and transfer correlations are intentionally separate evidence sources."
+            description={
+              agent.os === "windows"
+                ? "The latest bounded Windows device-inventory reconciliation. Transition events and transfer correlations are intentionally separate evidence sources."
+                : "The platform-reported device inventory, when supported. Native transitions, inventory and enforcement remain separate evidence sources."
+            }
           />
           {latestHeartbeat?.usbInventory ? (
             <>
@@ -135,23 +125,28 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
                 <StatusLabel tone="success">CURRENT SNAPSHOT</StatusLabel>
                 <span>{latestHeartbeat.usbInventory.provider.replaceAll("_", " ")}</span>
                 <span>Observed {latestHeartbeat.usbInventory.observedAt}</span>
-                <span>{latestHeartbeat.usbInventory.devices.filter((device) => device.connected).length} connected</span>
+                <span>
+                  {latestHeartbeat.usbInventory.devices.filter((device) => device.connected).length} connected
+                </span>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {latestHeartbeat.usbInventory.devices.filter((device) => device.connected).map((device) => (
-                  <div className="border-l-2 border-primary/40 py-1 pl-3" key={device.deviceHash}>
-                    <div className="flex items-center gap-2">
-                      <Usb className="size-4 text-primary" />
-                      <strong className="min-w-0 truncate text-sm">{device.label}</strong>
+                {latestHeartbeat.usbInventory.devices
+                  .filter((device) => device.connected)
+                  .map((device) => (
+                    <div className="border-l-2 border-primary/40 py-1 pl-3" key={device.deviceHash}>
+                      <div className="flex items-center gap-2">
+                        <Usb className="size-4 text-primary" />
+                        <strong className="min-w-0 truncate text-sm">{device.label}</strong>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {device.deviceClass} · {device.isStorage ? "storage" : "non-storage"} ·{" "}
+                        {device.effectiveAccess.replaceAll("_", " ")}
+                      </p>
+                      <p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={device.deviceHash}>
+                        {device.deviceHash}
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {device.deviceClass} · {device.isStorage ? "storage" : "non-storage"} · {device.effectiveAccess.replaceAll("_", " ")}
-                    </p>
-                    <p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={device.deviceHash}>
-                      {device.deviceHash}
-                    </p>
-                  </div>
-                ))}
+                  ))}
               </div>
               {!latestHeartbeat.usbInventory.devices.some((device) => device.connected) ? (
                 <p className="mt-4 text-sm text-muted-foreground">
@@ -161,7 +156,9 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
             </>
           ) : (
             <p className="mt-4 text-sm text-muted-foreground">
-              The Agent has not reported the versioned current USB inventory contract. Historical connect/remove events are not used to reconstruct current state.
+              {
+                "The Agent has not reported the versioned current USB inventory contract. Historical connect/remove events are not used to reconstruct current state."
+              }
             </p>
           )}
         </Section>
@@ -219,125 +216,4 @@ export function AgentOverviewTab({ detail }: { detail: AgentDetail }) {
   );
 }
 
-export function AgentSensorsTab({ detail }: { detail: AgentDetail }) {
-  const [selected, setSelected] = useState<AgentCapabilityId>("health");
-  const sensor = detail.agent.sensorStates.find((item) => item.id === selected);
-  const copy = agentCapabilityCopy[selected] ?? {
-    title: formatAgentLabel(selected),
-    question: "What operational evidence does this capability provide?",
-    description:
-      "This capability is reported by the Agent and remains subject to its local policy, support and privacy boundaries.",
-  };
-  const latestHeartbeat = detail.heartbeats[0];
-  const quality = sensor?.quality;
-  const loss = quality?.loss;
-  const privacyBoundary =
-    selected === "process_activity"
-      ? "Raw command lines are not required."
-      : selected === "registry_activity"
-        ? "Arbitrary registry values are not collected."
-        : selected === "data_movement"
-          ? "File contents are not collected."
-          : selected === "network_attribution"
-            ? "Packet contents are not inspected."
-            : selected === "usb_port_monitoring"
-              ? "Raw USB serials and device contents are not collected."
-              : selected === "foreground_activity"
-                ? "Screen contents, window text and keystrokes are not collected."
-                : selected === "clipboard_activity"
-                  ? "Clipboard content is not collected."
-                  : selected === "removable_transfer_correlation"
-                    ? "File contents and raw device serials are not collected."
-                    : selected === "safe_commands"
-                      ? "Arbitrary shell execution is prohibited."
-                      : "Only operational Agent health metadata is collected.";
-  return (
-    <PageSurface className="agent-sensors-workspace grid overflow-hidden xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,.55fr)]">
-      <div className="agent-sensors-canvas min-h-[35rem] ie-divider-bottom p-6 xl:border-b-0 xl:border-r">
-        <AgentSectionHeading
-          eyebrow="Capability evidence"
-          title="Eleven canonical endpoint capabilities"
-          description="Select a capability to inspect provider state, coverage, loss, freshness and privacy boundaries reported by the Agent."
-        />
-        <AgentSensorConstellation
-          sensors={detail.agent.sensorStates}
-          selected={selected}
-          onSelect={setSelected}
-          centerLabel={detail.agent.healthScore.toString()}
-          centerDetail="health"
-        />
-      </div>
-      <aside className="agent-sensor-inspector bg-muted/20 p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="agent-section-eyebrow">Selected layer</p>
-            <h2>{copy.title}</h2>
-          </div>
-          <AgentSensorStatusBadge state={sensor?.state ?? "not_supported"} />
-        </div>
-        <h3>{copy.question}</h3>
-        <TextSecondary>{copy.description}</TextSecondary>
-        <dl className="agent-sensor-details mt-5 grid gap-4 sm:grid-cols-2">
-          <Field label="Supported" value={sensor?.supported ? "Yes" : "No"} />
-          <Field label="Provider" value={quality?.provider ?? "Not reported"} />
-          <Field
-            label="Collection mode"
-            value={quality?.collectionMode ? formatAgentLabel(quality.collectionMode) : "Not reported"}
-          />
-          <Field
-            label="Coverage"
-            value={quality ? `${formatAgentLabel(quality.coverage)} · ${quality.coverageScopeId}` : "Not reported"}
-          />
-          <Field label="Last observed" value={sensor?.lastObservedAt ?? "Not observed"} />
-          <Field label="Last provider signal" value={quality?.lastProviderAt ?? "Not reported"} />
-          <Field label="Last native event" value={quality?.lastEventAt ?? "Not reported"} />
-          <Field label="Last state change" value={quality?.lastStateTransitionAt ?? "Not reported"} />
-          <Field label="Provider generation" value={quality?.providerGeneration ?? "Not reported"} />
-          <Field label="Edge drops" value={loss?.edgeChannelDropped ?? quality?.droppedEvents ?? "Not reported"} />
-          <Field
-            label="Native event loss"
-            value={loss ? `${loss.nativeEventsLost} · ${formatAgentLabel(loss.nativeLossTelemetry)}` : "Not reported"}
-          />
-          <Field
-            label="Native buffer loss"
-            value={
-              loss ? `${loss.nativeRealtimeBuffersLost} realtime · ${loss.nativeLogBuffersLost} log` : "Not reported"
-            }
-          />
-          <Field label="Provider restarts" value={quality?.restartCount ?? "Not reported"} />
-          <Field label="Last error" value={sensor?.lastError ?? "None reported"} />
-          <Field label="Agent version" value={latestHeartbeat?.agent.version ?? detail.agent.version} />
-        </dl>
-        {quality?.detail ? <TextSecondary className="mt-4">{quality.detail}</TextSecondary> : null}
-        {quality?.providers?.length ? (
-          <div className="agent-sensor-provider-list mt-5">
-            <p className="font-semibold">Provider composition</p>
-            {quality.providers.map((provider) => (
-              <div key={provider.providerId} data-state={provider.state}>
-                <span>
-                  <strong>{provider.provider}</strong>
-                  <small>
-                    {provider.required ? "Required" : "Optional"} · {formatAgentLabel(provider.collectionMode)}
-                  </small>
-                </span>
-                <span>
-                  <strong>{formatAgentLabel(provider.state)}</strong>
-                  <small>
-                    {formatAgentLabel(provider.coverage)} · generation {provider.providerGeneration}
-                  </small>
-                </span>
-                {provider.detail || provider.state === "error" ? (
-                  <p>{provider.detail ?? "Required provider reported an error without detail."}</p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        ) : null}
-        <InsetPanel className="mt-5">
-          <p className="font-semibold">Privacy boundary</p>
-          <TextSecondary className="mt-1">{privacyBoundary}</TextSecondary>
-        </InsetPanel>
-      </aside>
-    </PageSurface>
-  );
-}
+export { AgentSensorsTab } from "./agent-detail-sensor-inspector";

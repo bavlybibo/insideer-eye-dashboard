@@ -55,7 +55,7 @@ node scripts/migrate-database.mjs
 node scripts/bootstrap-database-roles.mjs grant
 ```
 
-The source distribution contains all47 ordered migrations under database/migrations and the unchanged runtime/scheduler/provider-admin grant SQL under database/. No migration or grant substitution is required for insideer_eye. The qualified schema has115 FORCE-RLS tables,131 policy definitions and20 security-helper contracts. Counts are a cross-check; authoritative definition and denial behavior must also match. New fresh-bootstrap native acceptance is a separate gate.
+The source distribution contains all48 ordered migrations (through048_behavior_intelligence.sql) under database/migrations and the unchanged runtime/scheduler/provider-admin grant SQL under database/. No migration or grant substitution is required for insideer_eye. The 47-migration published baseline had115 FORCE-RLS tables,131 policy definitions and20 security-helper contracts. The isolated 48-migration runtime on 10 December 2026 retained121 FORCE-RLS tables,137 policies and22 helper contracts. Counts are a cross-check; authoritative definition and denial behavior must also match. New fresh-bootstrap native acceptance is a separate gate.
 
 Close the setup process after completion. Do not retain its owner connection in Dashboard or scheduler. Use DATABASE_RUNTIME_URL, DATABASE_SCHEDULER_URL and DATABASE_PROVIDER_ADMIN_URL with their dedicated principals. Source environment examples are placeholders, not runnable credentials.
 
@@ -76,6 +76,7 @@ In a separate protected scheduler process, inject its reviewed environment/token
 $env:HUNT_SCHEDULER_URL = "http://127.0.0.1:3162/api/internal/hunts/scheduled/run"
 $env:INTEGRATION_SCHEDULER_URL = "http://127.0.0.1:3162/api/internal/integrations/scheduled/run"
 $env:TELEMETRY_RECOVERY_SCHEDULER_URL = "http://127.0.0.1:3162/api/internal/telemetry/recovery/run"
+$env:BEHAVIOR_SCHEDULER_URL = "http://127.0.0.1:3162/api/internal/behavior-intelligence/run"
 $env:PLATFORM_SCHEDULER_HEARTBEAT_URL = "http://127.0.0.1:3162/api/internal/platform/runtime-heartbeat"
 node runtime/scheduled-hunt-runner.mjs
 ```

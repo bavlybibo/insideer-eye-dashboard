@@ -59,8 +59,12 @@ export function ContextNavigation({ user }: { user: SessionUser }) {
             </>
           ) : (
             <>
-              <span className="text-xs font-medium text-muted-foreground">{area.label}</span>
-              {workspace ? <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground/55" /> : null}
+              {workspace ? (
+                <>
+                  <span className="text-xs font-medium text-muted-foreground">{area.label}</span>
+                  <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground/55" />
+                </>
+              ) : null}
               <span className="truncate text-sm font-semibold text-foreground">{workspace?.label ?? area.label}</span>
             </>
           )}

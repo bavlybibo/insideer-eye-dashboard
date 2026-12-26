@@ -1,3 +1,10 @@
+## 0.63.3-r13.6-behavior-intelligence-preview (unreleased)
+
+- Add opt-in scoped end-of-day behavior aggregation, frozen XGBoost CPU worker contract, lease-based result persistence and analyst-review workspace. Model activation remains disabled by default and requires separate authorization.
+- Preserve missing coverage, actual user attribution, cold history, model identity and explicit development-validation uncertainty.
+- Enforce Windows-only endpoint maintenance restrictions in Backend and UI; render negative authorization/activity states accurately.
+- Add migration 048 (48 total), immutable evidence/review records and minimal scheduler routing grants. Native migration, model inference and simultaneous Windows/Linux acceptance remain pending.
+
 ## Revision 2 — fail-closed bootstrap verification
 
 Hosted CI identified that the earlier removal of duplicated setup SQL also removed role/scheduler privilege read-back checks. The canonical bootstrap now verifies all three native role contracts and scheduler table/routing privileges before COMMIT; any mismatch or malformed observation rolls back. Audit checks follow the delegated canonical implementation instead of requiring duplicate inline SQL. Grant SQL, migrations, RLS and command-result production contracts are unchanged.

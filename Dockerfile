@@ -33,7 +33,7 @@ ENV NODE_ENV="production" \
     INSIDEER_AGENT_PROVIDER="postgres" \
     AGENT_CONTROL_PLANE_MODE="postgres" \
     AGENT_LATEST_VERSION="0.20.0-beta.5" \
-    NEXT_PUBLIC_APP_VERSION="0.63.3-r13.5-product-language-states"
+    NEXT_PUBLIC_APP_VERSION="0.63.3-r13.7-operations-preview"
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN mkdir -p public \
@@ -60,7 +60,7 @@ CMD ["sh", "-c", "node scripts/check-production-config.mjs --migration && exec n
 # Keep the same pinned musl runtime used to install the native Node dependencies.
 FROM base AS runtime
 LABEL org.opencontainers.image.title="INSIDEER EYE" \
-      org.opencontainers.image.version="0.63.3-r13.5-product-language-states"
+      org.opencontainers.image.version="0.63.3-r13.7-operations-preview"
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \

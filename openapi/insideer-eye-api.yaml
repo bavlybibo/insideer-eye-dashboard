@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Insideer Eye Control Plane API
-  version: 0.63.3-r13.5-product-language-states
+  version: 0.63.3-r13.7-operations-preview
   description: Privacy-first control-plane contracts for authenticated telemetry, explainable detection, incidents, governed response, and verification. External enforcement remains provider-owned.
 servers:
   - url: /api
@@ -2538,6 +2538,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /behavior-intelligence:
+    get:
+      operationId: get_behavior_intelligence
+      tags: [behavior-intelligence]
+      summary: GET /behavior-intelligence
+      responses:
+        '200':
+          description: Successful control-plane response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '4XX':
+          description: Request, authentication or authorization error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '5XX':
+          description: Backend or external-service error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: post_behavior_intelligence
+      tags: [behavior-intelligence]
+      summary: POST /behavior-intelligence
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericMutationInput'
+      responses:
+        '202':
+          description: Successful control-plane response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedEnvelope'
+        '4XX':
+          description: Request, authentication or authorization error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '5XX':
+          description: Backend or external-service error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /cases:
     get:
       operationId: get_cases
@@ -3766,6 +3821,40 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/IntegrationInboundBatch'
+      responses:
+        '202':
+          description: Successful control-plane response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedEnvelope'
+        '4XX':
+          description: Request, authentication or authorization error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '5XX':
+          description: Backend or external-service error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /internal/behavior-intelligence/run:
+    post:
+      operationId: post_internal_behavior_intelligence_run
+      tags: [internal]
+      summary: POST /internal/behavior-intelligence/run
+      security:
+        - internalBearer: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericMutationInput'
       responses:
         '202':
           description: Successful control-plane response

@@ -52,7 +52,7 @@ export const useExperiencePreferencesStore = create<ExperiencePreferencesState>(
               ...(state.preferences[userId] ?? {
                 persona: "adaptive" as const,
                 mode: "simple" as const,
-                displayMode: "compact" as const,
+                displayMode: "immersive" as const,
                 updatedAt: new Date().toISOString(),
               }),
               persona,
@@ -68,7 +68,7 @@ export const useExperiencePreferencesStore = create<ExperiencePreferencesState>(
               ...(state.preferences[userId] ?? {
                 persona: "adaptive" as const,
                 mode: "simple" as const,
-                displayMode: "compact" as const,
+                displayMode: "immersive" as const,
                 updatedAt: new Date().toISOString(),
               }),
               mode,
@@ -84,7 +84,7 @@ export const useExperiencePreferencesStore = create<ExperiencePreferencesState>(
               ...(state.preferences[userId] ?? {
                 persona: "adaptive" as const,
                 mode: "simple" as const,
-                displayMode: "compact" as const,
+                displayMode: "immersive" as const,
                 updatedAt: new Date().toISOString(),
               }),
               displayMode,

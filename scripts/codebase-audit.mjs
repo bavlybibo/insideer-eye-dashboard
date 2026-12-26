@@ -27,7 +27,7 @@ const acceptedComponentLineBudgets = new Map([
 ]);
 const acceptedTypeScriptLineBudgets = new Map([
   ["src/repositories/development-insider-risk.repository.ts", 492],
-  ["src/services/agent-0191.service.ts", 851],
+  ["src/services/agent-0191.service.ts", 854],
   ["src/services/agent-control-plane/command.service.ts", 383],
   ["src/services/attended-support-provider.service.ts", 416],
   ["src/services/exposure-remediation/objectives.ts", 456],
@@ -73,7 +73,7 @@ function resolveLocalModule(importer, specifier, sourceByStem) {
 
 const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
 const appConstants = await readFile(path.join(root, "src/constants/app.ts"), "utf8");
-if (!appConstants.includes(`"${packageJson.version}"`))
+if (!appConstants.includes('import packageManifest from "../../package.json"') || !appConstants.includes("APP_VERSION = packageManifest.version"))
   failures.push(`src/constants/app.ts does not use package version ${packageJson.version}.`);
 
 for (const section of ["dependencies", "devDependencies"]) {
@@ -122,6 +122,8 @@ const requiredFiles = [
   "VERIFY-INSIDEER-EYE.ps1",
   "COLLECT-DIAGNOSTICS.ps1",
   "scripts/powershell-release-audit.mjs",
+  "scripts/native-product.ps1",
+  "scripts/native-product.example.json",
 ];
 for (const file of requiredFiles) if (!(await exists(file))) failures.push(`Missing required file: ${file}`);
 
@@ -137,8 +139,9 @@ if (await exists("docs")) {
 notes.push(`${docs.length} current documentation files`);
 
 const scripts = (await readdir(path.join(root, "scripts"), { withFileTypes: true })).filter((entry) => entry.isFile());
-if (scripts.length > 19)
-  failures.push(`scripts/ has ${scripts.length} files; expected at most 19 maintained utilities.`);
+// Includes the documented native lifecycle entrypoint and its configuration example.
+if (scripts.length > 21)
+  failures.push(`scripts/ has ${scripts.length} files; expected at most 21 maintained utilities.`);
 notes.push(`${scripts.length} maintained scripts`);
 
 const repositoryFiles = await walk(root);

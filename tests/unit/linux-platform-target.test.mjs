@@ -50,7 +50,13 @@ function services(agents) {
     "@/repositories/insider-risk.repository.factory": {
       getInsiderRiskRepository: () => ({
         getLatestDeviceTelemetryEvent: async () => null,
-        listTelemetryEvents: async () => [],
+        listTelemetryEventsForDevice: async (context, deviceId, query) => {
+          assert.deepEqual(context, scope);
+          assert.equal(deviceId, agents[0].deviceId);
+          assert.equal(query.page, 1);
+          assert.ok(query.eventTypes.includes("file_read"));
+          return { events: [], total: 0, page: query.page, pageSize: query.pageSize };
+        },
       }),
     },
     "@/services/agent-control-plane/audit": { auditAgentControlPlaneEvent: async () => {} },
@@ -98,6 +104,20 @@ test("detail projects Linux target and mixed fleet exposes platform targets", as
   assert.deepEqual(workspace.summary.latestStableVersions, { windows: "0.20.0-beta.5", linux: "0.38.0" });
   assert.equal(workspace.summary.latestStableVersion, "0.20.0-beta.5");
   assert.deepEqual(workspace.enrollment.supportedOs, ["windows", "linux"]);
+});
+test("production enrollment offers a managed policy accepted by the standard Windows service", async () => {
+  const previous = process.env.INSIDEER_ENVIRONMENT;
+  try {
+    process.env.INSIDEER_ENVIRONMENT = "production";
+    const s = services([record("windows")]);
+    const fleet = load(path("src/services/agent-control-plane/fleet.service.ts"), s.mocks);
+    const { enrollment } = await fleet.getAgentWorkspace(scope);
+    assert.equal(enrollment.defaultPolicyId, "policy_managed");
+    assert.deepEqual(enrollment.policies.map((policy) => policy.id), [enrollment.defaultPolicyId]);
+  } finally {
+    if (previous === undefined) delete process.env.INSIDEER_ENVIRONMENT;
+    else process.env.INSIDEER_ENVIRONMENT = previous;
+  }
 });
 test("Linux-only summary uses Linux target; Windows target remains unchanged", async () => {
   for (const os of ["linux", "windows"]) {
@@ -161,6 +181,7 @@ function exchangeFixture(os, capabilities = ["health"], requestedOs = os) {
   const enrollment = {
     ...scope,
     id: "enr_fixture",
+    hostname: "Unit Fixture",
     os,
     architecture: "x64",
     state: "contract_generated",
@@ -188,20 +209,44 @@ function exchangeFixture(os, capabilities = ["health"], requestedOs = os) {
   return {
     captured,
     issued,
-    exchange: () =>
+    exchange: (peer = { fingerprintSha256: "a".repeat(64) }, hostname = "unit fixture") =>
       service.exchangeAgentEnrollment(
         {
           schemaVersion: "1.0",
           enrollmentId: "enr_fixture",
           enrollmentToken: "unit_only",
-          device: { deviceId: "device_fixture", hostname: "unit fixture", os: requestedOs, architecture: "x64" },
+          device: { deviceId: "device_fixture", hostname, os: requestedOs, architecture: "x64" },
           agent: { version: os === "linux" ? "0.38.0" : "0.20.0-beta.5", channel: "preview", capabilities },
           observedAt: new Date().toISOString(),
         },
-        "corr",
+        "corr", peer,
       ),
   };
 }
+test("mTLS enrollment commits the verified leaf with the new identity or fails before token consumption", async () => {
+  const previous = process.env.AGENT_AUTH_MODE;
+  try {
+    process.env.AGENT_AUTH_MODE = "mtls-proxy";
+    for (const os of ["windows", "linux"]) {
+      const rejected = exchangeFixture(os);
+      await assert.rejects(rejected.exchange(null), { code: "AGENT_MTLS_IDENTITY_REQUIRED" });
+      await assert.rejects(rejected.exchange({ fingerprintSha256: "invalid" }), { code: "AGENT_MTLS_IDENTITY_REQUIRED" });
+      await assert.rejects(rejected.exchange(undefined, "other-host"), { code: "SCOPE_MISMATCH" });
+      assert.equal(rejected.issued.length + rejected.captured.length, 0);
+      const accepted = exchangeFixture(os);
+      await accepted.exchange();
+      assert.equal(accepted.captured.length, 1);
+      assert.equal(accepted.captured[0].deviceFingerprint, "a".repeat(64));
+    }
+    process.env.AGENT_AUTH_MODE = "legacy-bearer";
+    const bearer = exchangeFixture("linux");
+    await bearer.exchange(null);
+    assert.equal(bearer.captured[0].deviceFingerprint, undefined);
+  } finally {
+    if (previous === undefined) delete process.env.AGENT_AUTH_MODE;
+    else process.env.AGENT_AUTH_MODE = previous;
+  }
+});
 test("enrollment persists the correct platform target without changing Windows semantics", async () => {
   for (const os of ["windows", "linux"]) {
     const fixture = exchangeFixture(os);
@@ -236,5 +281,45 @@ test("platform target configuration stays independent and never selects permissi
       if (previous[index] === undefined) delete process.env[name];
       else process.env[name] = previous[index];
     }
+  }
+});
+
+test("native session evidence accepts the enrolled OS and rejects cross-platform claims before persistence", async () => {
+  const schema = load(path("src/schemas/agent-session-presence.schema.ts")).endpointSessionPresenceSchema;
+  for (const os of ["windows", "linux"]) {
+    const session = {
+      schemaVersion: "1.0",
+      sessionId: 8,
+      userSidHash: "a".repeat(64),
+      sessionType: "console",
+      connectionState: "active",
+      lockState: "unknown",
+      lastTransitionAt: new Date().toISOString(),
+      observedAt: new Date().toISOString(),
+      providerState: "reconciled",
+      provider: os === "linux" ? "linux_logind" : "windows_scm_wts",
+    };
+    assert.equal(schema.safeParse(session).success, true);
+    const good = services([record(os)]);
+    await load(path("src/services/agent-control-plane/heartbeat.service.ts"), good.mocks).processAgentHeartbeat(
+      { ...scope, agentId: "agent_fixture", deviceId: "device_fixture" },
+      { ...input(), sessionPresence: [session] },
+      "corr",
+    );
+    assert.equal(good.heartbeats.length, 1);
+    const bad = services([record(os)]);
+    await assert.rejects(
+      load(path("src/services/agent-control-plane/heartbeat.service.ts"), bad.mocks).processAgentHeartbeat(
+        { ...scope, agentId: "agent_fixture", deviceId: "device_fixture" },
+        {
+          ...input(),
+          sessionPresence: [{ ...session, provider: os === "linux" ? "windows_scm_wts" : "linux_logind" }],
+        },
+        "corr",
+      ),
+      (error) => error.code === "CAPABILITY_PLATFORM_MISMATCH",
+    );
+    assert.equal(bad.heartbeats.length, 0);
+    assert.equal(schema.safeParse({ ...session, provider: "unverified" }).success, false);
   }
 });

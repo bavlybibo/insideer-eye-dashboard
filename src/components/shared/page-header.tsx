@@ -30,7 +30,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-page-title max-w-[22ch] text-balance">{title}</h1>
+        <h1 className="text-page-title text-balance">{title}</h1>
         {description ? (
           <p className="mt-2 max-w-[var(--content-measure)] text-page-description text-muted-foreground">
             {description}

@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -21,7 +22,7 @@ const files = {
   polish: read("src/components/experience/workspace-polish.tsx"),
 };
 
-check("R13.4 package version is current", pkg.version === "0.63.3-r13.5-product-language-states");
+check("R13.4 package version is current", isCurrentProductRelease(pkg.version));
 check("Shared operator-priority primitive exists", files.polish.includes("WorkspacePriorityStrip") && files.polish.includes("WorkspaceSectionHeader"));
 check("Overview is operator-first", files.overview.includes("What needs attention now") && files.overview.indexOf("WorkspacePriorityStrip") < files.overview.indexOf("Network geography"));
 check("Overview demotes the globe to secondary context", files.overview.includes("Secondary context") && files.overview.includes("Decorative land reference only"));

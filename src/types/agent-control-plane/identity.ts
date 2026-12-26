@@ -49,6 +49,7 @@ export type ManagedAgentRecord = EntityScope & {
   policyState: "acknowledged" | "pending" | "failed" | "unassigned";
   telemetryState: "streaming" | "delayed" | "disabled" | "not_available";
   queuedTelemetryEvents: number;
+  agentResources?: { cpuPercent: number; memoryBytes: number };
   departmentId: string;
   departmentName: string;
   siteId: string;

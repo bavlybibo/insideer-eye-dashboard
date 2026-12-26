@@ -7,6 +7,7 @@ import { ContextRail, PageSurface, Section } from "@/components/experience/surfa
 import { TextTechnical } from "@/components/experience/typography";
 import { StatusLabel } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { describeTelemetryObservation } from "@/lib/telemetry-observation";
 import { Select } from "@/components/ui/select";
 import { AgentSectionHeading } from "@/features/agents/components/agent-experience-primitives";
 import {
@@ -88,6 +89,7 @@ export function AgentActivityTab({ detail }: { detail: AgentDetail }) {
                       : category === "registry"
                         ? Database
                         : Activity;
+            const evidence = describeTelemetryObservation(event);
             return (
               <article
                 className="agent-evidence-capsule grid items-start gap-4 p-5 lg:grid-cols-[auto_minmax(0,1fr)_auto]"
@@ -106,7 +108,7 @@ export function AgentActivityTab({ detail }: { detail: AgentDetail }) {
                       tone={
                         event.truthState === "simulated"
                           ? "info"
-                          : event.truthState === "delayed"
+                          : event.truthState === "delayed" || event.truthState === "partial"
                             ? "warning"
                             : "success"
                       }
@@ -115,10 +117,20 @@ export function AgentActivityTab({ detail }: { detail: AgentDetail }) {
                     </StatusLabel>
                   </div>
                   <p>{getAgentEventSummary(event)}</p>
-                  <div className="agent-evidence-links mt-2 flex flex-wrap gap-2">
-                    <TextTechnical>{event.eventId}</TextTechnical>
-                    <TextTechnical>{event.correlationId}</TextTechnical>
+                  <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Observation context">
+                    <StatusLabel tone="info">{evidence.semantics}</StatusLabel>
+                    <StatusLabel tone={evidence.actorObserved ? "info" : "neutral"}>{evidence.actor}</StatusLabel>
+                    <span className="text-sm text-muted-foreground">{evidence.coverage}</span>
                   </div>
+                  <details className="mt-3 text-sm text-muted-foreground">
+                    <summary className="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Evidence details</summary>
+                    <p className="mt-2 max-w-prose">{evidence.explanation}</p>
+                    <div className="agent-evidence-links mt-2 flex flex-wrap gap-2">
+                      <TextTechnical>{event.eventId}</TextTechnical>
+                      <TextTechnical>{event.correlationId}</TextTechnical>
+                      {evidence.processGeneration ? <TextTechnical>Windows creation time: {evidence.processGeneration} × 100 ns</TextTechnical> : null}
+                    </div>
+                  </details>
                 </div>
                 <div className="agent-evidence-meta grid justify-items-end gap-1 text-right text-sm text-muted-foreground">
                   <strong>{event.occurredAt}</strong>

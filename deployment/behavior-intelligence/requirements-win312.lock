@@ -1,0 +1,4 @@
+# Windows amd64 / CPython3.12 CPU-only inference; official PyPI SHA-256 verified.
+xgboost-cpu==2.1.4 --hash=sha256:5bd5017085fcf1756306eadd6548973a8ef05f18ad2eec529f5b54c00843cecf
+numpy==2.3.5 --hash=sha256:86945f2ee6d10cdfd67bcb4069c1662dd711f7e2a4343db5cecec06b87cf31aa
+scipy==1.18.1 --hash=sha256:5e4d44984abc0020154ea81b247adeddcc3ac5527b975ff798bd1ba0adc513c2

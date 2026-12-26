@@ -1,8 +1,9 @@
 "use client";
 
+import { assignmentLabel } from "./delivery-focus";
 import { Activity, ArrowLeft, Cpu, Database, FileKey, Network, RefreshCw, SquareTerminal } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { MetricStrip, PageSurface } from "@/components/experience/surfaces";
 import { TextMetadata, TextSecondary } from "@/components/experience/typography";
@@ -24,7 +25,6 @@ import type { DetailTab } from "@/features/agents/components/agent-detail-shared
 import {
   AgentHealthRing,
   AgentMetric,
-  AgentSensorConstellation,
   AgentStatusBadge,
   AgentTruthRibbon,
 } from "@/features/agents/components/agent-experience-primitives";
@@ -52,7 +52,10 @@ export function AgentDetailWorkspace({
 }) {
   const [tab, setTab] = useState<DetailTab>(initialTab);
   const [commands, setCommands] = useState(initial.commands);
+  useEffect(() => setTab(initialTab), [initialTab]);
+  useEffect(() => setCommands(initial.commands), [initial.commands]);
   const agent = initial.agent;
+  const issues = agent.sensorStates.filter((s) => s.state === "error" || s.state === "degraded");
   const latestHeartbeat = initial.heartbeats[0];
   const tabs = [
     { value: "overview" as const, label: "Overview" },
@@ -85,7 +88,7 @@ export function AgentDetailWorkspace({
       </div>
       <PageHeader
         title={agent.hostname}
-        description="A living endpoint anatomy connecting server-calculated health, bounded capabilities, telemetry evidence, policy and governed command outcomes."
+        description="Investigate endpoint activity, collection gaps, policy and authorized operations."
         metadata={
           <>
             <AgentStatusBadge status={agent.status} />
@@ -101,7 +104,9 @@ export function AgentDetailWorkspace({
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
-              <Link href={`/endpoint-control?agent=${encodeURIComponent(agent.id)}&tab=overview&origin=${encodeURIComponent(`/agents/${agent.id}`)}`}>
+              <Link
+                href={`/endpoint-control?agent=${encodeURIComponent(agent.id)}&tab=overview&origin=${encodeURIComponent(`/agents/${agent.id}`)}`}
+              >
                 <SquareTerminal /> Endpoint Control
               </Link>
             </Button>
@@ -113,13 +118,13 @@ export function AgentDetailWorkspace({
       />
       <UniversalContextBar
         freshness={initial.runtime.lastObservedAt ?? agent.updatedAt}
-        owner={agent.owner}
+        owner={assignmentLabel(agent.owner)}
         scope={`${agent.departmentName} · ${agent.siteName}`}
         source={initial.runtime.source}
         status={initial.runtime.truthState === "simulated" ? "demo" : agent.status === "offline" ? "stale" : "current"}
       />
 
-      <PageSurface className="agent-detail-hero relative mt-5 grid min-h-[17rem] items-center gap-6 overflow-hidden p-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,.65fr)]">
+      <PageSurface className="agent-detail-hero relative mt-5 grid items-center gap-6 overflow-hidden p-6 lg:grid-cols-1">
         <div className="agent-detail-hero-identity flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <AgentHealthRing value={agent.healthScore} />
           <div>
@@ -139,21 +144,20 @@ export function AgentDetailWorkspace({
             </div>
             <h2>
               {agent.status === "healthy"
-                ? "Agent health is current. Response availability, authorization and verified outcomes are reported separately."
-                : "Endpoint confidence is reduced and needs review."}
+                ? "Connected with current collection health"
+                : !agent.lastHeartbeatAt ? "Waiting for first heartbeat" : agent.status === "offline"
+                  ? "Endpoint disconnected"
+                  : "Connected · collection needs review"}
             </h2>
             <TextSecondary>
-              {agent.lastError ??
-                `Last heartbeat ${agent.lastHeartbeatAt ?? "not received"}. Policy ${agent.policyState}; telemetry ${agent.telemetryState}.`}
+              {agent.lastError || (agent.status === "offline" ? "Showing the last reported state."
+                : issues.length ? issues.length + (issues.length === 1 ? " provider needs review." : " providers need review.")
+                : "Policy " + agent.policyState + " · Telemetry " + agent.telemetryState)}
+              {issues.length > 0 && <button type="button" onClick={() => setTab("sensors")}
+                className="ml-2 text-primary underline underline-offset-4">Inspect sensors →</button>}
             </TextSecondary>
           </div>
         </div>
-        <AgentSensorConstellation
-          sensors={agent.sensorStates}
-          centerLabel={agent.version}
-          centerDetail="Agent version"
-          compact
-        />
         <AgentTruthRibbon
           truthState={initial.runtime.truthState}
           providerMode={initial.runtime.providerMode}
@@ -172,7 +176,7 @@ export function AgentDetailWorkspace({
         <AgentMetric
           label="Queue depth"
           value={latestHeartbeat?.telemetry.queueDepth ?? agent.queuedTelemetryEvents}
-          detail="Events awaiting delivery"
+          detail={agent.status === "offline" ? "Last reported queue" : "Events awaiting delivery"}
           icon={Database}
           tone={(latestHeartbeat?.telemetry.queueDepth ?? agent.queuedTelemetryEvents) > 0 ? "warning" : "success"}
         />
@@ -192,15 +196,15 @@ export function AgentDetailWorkspace({
         />
         <AgentMetric
           label="CPU"
-          value={latestHeartbeat ? `${latestHeartbeat.resources.cpuPercent}%` : "Unknown"}
-          detail="Agent service usage"
+          value={latestHeartbeat ? `${latestHeartbeat.resources.cpuPercent.toFixed(1)}%` : "Unknown"}
+          detail="Agent process usage"
           icon={Cpu}
           tone="info"
         />
         <AgentMetric
           label="Restarts"
           value={latestHeartbeat?.agent.restartCount ?? "Unknown"}
-          detail="Since Agent start"
+          detail="Persisted Agent restart count"
           icon={RefreshCw}
           tone="neutral"
         />

@@ -72,6 +72,7 @@ export const WORKSPACES: readonly WorkspaceDefinition[] = [
   { label: "Overview", href: "/", icon: Gauge, permissions: ["dashboard.view"], areaId: "command", areaLabel: "Command", description: "Current operating state, attention and recent evidence." },
   { label: "Analytics", href: "/analytics", icon: BarChart3, permissions: ["analytics.view"], areaId: "command", areaLabel: "Command", description: "Operational trends and evidence distribution." },
 
+  { label: "Behavior Intelligence", href: "/behavior-intelligence", icon: Activity, permissions: ["risk.view"], areaId: "soc", areaLabel: "SOC", description: "End-of-day scores, coverage, baselines and analyst evidence." },
   { label: "Incidents", href: "/incidents", icon: ShieldAlert, permissions: ["incidents.view"], areaId: "soc", areaLabel: "SOC", description: "Incident queue and investigation workbench." },
   { label: "Detections", href: "/alerts", icon: BellRing, permissions: ["incidents.view"], areaId: "soc", areaLabel: "SOC", description: "Deduplicated detection queue with lifecycle and evidence." },
   { label: "Detection Lab", href: "/soc/detections", icon: Activity, permissions: ["detections.view"], areaId: "soc", areaLabel: "SOC", description: "Rule lifecycle, efficacy, coverage and production-readiness evidence." },

@@ -1,3 +1,4 @@
+import { isCurrentProductRelease } from "../deployment/release-contract.mjs";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -17,7 +18,7 @@ const liveDocs = await read("docs/LIVE-NATIVE-AGENT.md");
 const staticValidation = await read("scripts/static-validation.mjs");
 const productionFoundation = await read("scripts/production-foundation-audit.mjs");
 
-check("A1 release identity", ["0.63.3-r10-reproducible-builds", "0.63.3-r11-persistence-normalization", "0.63.3-r12-production-runtime-closure", "0.63.3-r13.1-shell-navigation", "0.63.3-r13.5-product-language-states"].includes(pkg.version));
+check("A1 release identity", isCurrentProductRelease(pkg.version));
 check("native-agent source tree is absent", !(await exists("native-agent")));
 for (const file of ["BUILD-NATIVE-AGENT.ps1","CONNECT-NATIVE-AGENT.ps1","SETUP-NATIVE-AGENT.ps1"]) check(`embedded Agent launcher removed: ${file}`, !(await exists(file)));
 check("Agent contract manifest declares external boundary", contract.boundary === "external-agent" && contract.embeddedAgentSource === false && contract.contract === "agent-control-v1");
