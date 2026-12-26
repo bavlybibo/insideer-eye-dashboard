@@ -11,6 +11,7 @@ export const agentFleetCapabilityIds: AgentCapabilityId[] = [
   "clipboard_activity",
   "removable_transfer_correlation",
   "safe_commands",
+  "session_presence",
 ];
 
 // Advertised capabilities are not proof of active or complete collection.
@@ -21,7 +22,7 @@ export function summarizeReportedSensors(agent: {
   const sensors = agentFleetCapabilityIds.map((id) => agent.sensorStates?.find((sensor) => sensor.id === id));
   const supported = sensors.filter((sensor) => sensor?.supported === true && sensor.state !== "not_supported");
   return {
-    active: supported.filter((sensor) => sensor?.state === "active").length,
+    active: supported.filter((sensor) => (sensor?.state === "active" || sensor?.state === "healthy")).length,
     supported: supported.length,
     unsupported: sensors.filter((sensor) => sensor?.supported === false || sensor?.state === "not_supported").length,
     unknown: sensors.filter((sensor) => !sensor).length,

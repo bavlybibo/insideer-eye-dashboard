@@ -37,23 +37,24 @@ export function DeliveryFilters({ rows, focus, choose, freshness }: {
   </div>;
 }
 
-export function DeliverySignals({ row, freshness }: { row: ManagedAgent; freshness: number }) {
+function elapsed(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "time unknown";
+  if (seconds < 120) return Math.floor(seconds) + "s ago";
+  if (seconds < 7200) return Math.floor(seconds / 60) + "m ago";
+  return seconds < 86400 ? Math.floor(seconds / 3600) + "h ago" : Math.floor(seconds / 86400) + "d ago";
+}
+
+export function DeliverySignals({ row, freshness, asOf }: { row: ManagedAgent; freshness: number; asOf: string }) {
   const stale = inFocus(row, "stale", freshness);
-  const seconds = row.heartbeatAgeSeconds;
-  const ago = seconds === undefined ? "No heartbeat" : seconds < 120 ? seconds + "s ago"
-    : seconds < 7200 ? Math.floor(seconds / 60) + "m ago" : seconds < 86400 ? Math.floor(seconds / 3600) + "h ago" : Math.floor(seconds / 86400) + "d ago";
-  const queue = row.queuedTelemetryEvents;
-  const delivery = row.telemetryState === "disabled" ? "Disabled"
-    : !row.lastHeartbeatAt ? "Waiting for first report"
-    : stale ? "Last report"
-    : row.telemetryState === "streaming" ? "Receiving"
-    : row.lastError ? "Delivery issue"
-    : queue ? "Awaiting receipt"
-    : row.telemetryLastEventAt ? "No recent evidence" : "No delivery observed";
+  const beat = row.heartbeatAgeSeconds === undefined ? "No current heartbeat" : "Heartbeat " + elapsed(row.heartbeatAgeSeconds);
+  const event = row.telemetryState === "disabled" ? "Telemetry disabled"
+    : row.telemetryLastEventAt ? "Event " + elapsed((Date.parse(asOf) - Date.parse(row.telemetryLastEventAt)) / 1000)
+    : "No stored event";
+  const queue = row.lastHeartbeatAt ? (stale ? "Last queue " : "Queue ") + row.queuedTelemetryEvents.toLocaleString() : "Queue unknown";
   return <div className="agent-table-signal-stack grid gap-1.5 text-sm text-muted-foreground">
-    <span title={row.lastHeartbeatAt} data-tone={stale ? "attention" : "current"}><Signal /> {ago}</span>
-    <span title={row.telemetryLastEventAt ? "Last event " + row.telemetryLastEventAt : "No confirmed event"}>
-      <Activity /> {delivery}{row.lastHeartbeatAt ? " · " + queue.toLocaleString() + " queued" : ""}
+    <span title={row.lastHeartbeatAt} data-tone={stale ? "attention" : "current"}><Signal /> {beat}</span>
+    <span title={row.telemetryLastEventAt ?? "No confirmed event"} data-tone={row.telemetryState === "delayed" ? "attention" : "neutral"}>
+      <Activity /> {event} · {queue}
     </span>
     <span><ShieldCheck /> Policy {row.policyState.replaceAll("_", " ")}</span>
   </div>;

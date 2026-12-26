@@ -27,6 +27,8 @@ export function canonicalAgentSensors(sensors: AgentSensorSnapshot[]): Canonical
     const observed = sensors.find((sensor) => sensor.id === id);
     if (!observed) return { id, state: "not_supported", supported: false };
 
+    if (!observed.supported) return { ...observed, id, state: "not_supported" };
+
     // Development fixtures before the 1.4 contract used `healthy` for an active sensor.
     return {
       ...observed,
@@ -81,7 +83,9 @@ export function AgentSensorConstellation({
 }) {
   const normalized = canonicalAgentSensors(sensors);
 
-  const activeCount = normalized.filter((sensor) => sensor.state === "active").length;
+  const reported = normalized.filter((sensor) => sensors.some(({ id }) => id === sensor.id));
+  const supported = reported.filter((sensor) => sensor.supported && sensor.state !== "not_supported");
+  const activeCount = supported.filter((sensor) => sensor.state === "active").length;
 
   return (
     <section className={cn("agent-sensor-matrix", compact && "agent-sensor-matrix-compact")}>
@@ -91,12 +95,13 @@ export function AgentSensorConstellation({
           <small>{centerDetail ?? "endpoint"}</small>
         </span>
         <span>
-          <strong>{activeCount}/{normalized.length}</strong>
-          <small>active capabilities</small>
+          <strong>{supported.length ? activeCount + "/" + supported.length : "—"}</strong>
+          <small>{supported.length ? "active on last report" : "No supported report"}</small>
         </span>
       </header>
       <div className="agent-sensor-matrix-grid">
-        {normalized.map((sensor) => {
+        {(compact ? reported : normalized).map((sensor) => {
+          const stateLabel = reported.includes(sensor) ? sensor.state.replaceAll("_", " ") : "unreported";
           const Icon = sensorIcon[sensor.id];
           const content = (
             <>
@@ -105,12 +110,12 @@ export function AgentSensorConstellation({
               </span>
               <span className="agent-sensor-matrix-copy">
                 <strong>{sensorLabel[sensor.id]}</strong>
-                <small>{sensor.state.replaceAll("_", " ")}</small>
+                <small>{stateLabel}</small>
               </span>
               {!compact ? (
                 <span className="agent-sensor-matrix-quality">
                   <small>{sensor.quality?.collectionMode?.replaceAll("_", " ") ?? "No quality report"}</small>
-                  <small>{sensor.quality?.coverage ?? (sensor.supported ? "unknown coverage" : "not supported")}</small>
+                  <small>{sensor.quality?.coverage ?? (sensor.supported || !reported.includes(sensor) ? "unknown coverage" : "not supported")}</small>
                 </span>
               ) : null}
             </>
@@ -118,7 +123,7 @@ export function AgentSensorConstellation({
           const common = {
             className: cn("agent-sensor-matrix-item", selected === sensor.id && "agent-sensor-matrix-item-selected"),
             "data-state": sensor.state,
-            "aria-label": `${sensorLabel[sensor.id]} capability: ${sensor.state.replaceAll("_", " ")}`,
+            "aria-label": `${sensorLabel[sensor.id]} capability: ${stateLabel}`,
           };
           return onSelect ? (
             <button {...common} type="button" key={sensor.id} onClick={() => onSelect(sensor.id)}>

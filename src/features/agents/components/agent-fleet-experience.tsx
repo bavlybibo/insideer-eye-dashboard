@@ -87,7 +87,7 @@ export function AgentFleetView({
             >
               {row.hostname}
             </Link>
-            <TextMetadata className="mt-1 block capitalize">{row.os} · v{row.version}</TextMetadata>
+            <TextMetadata className="mt-1 block"><span className="capitalize">{row.os}</span> · v{row.version}</TextMetadata>
           </div>
         </div>
       ),
@@ -109,7 +109,7 @@ export function AgentFleetView({
       key: "operations",
       header: "Delivery & policy",
       className: "min-w-[166px]",
-      cell: (row) => <DeliverySignals row={row} freshness={freshness} />,
+      cell: (row) => <DeliverySignals row={row} freshness={freshness} asOf={data.summary.calculatedAt} />,
     },
     {
       key: "resources",
@@ -119,7 +119,7 @@ export function AgentFleetView({
         if (!sample) return <TextMetadata>No sample</TextMetadata>;
         return <div className="fleet-service-load" title={row.lastHeartbeatAt}>
           <span>{sample.cpuPercent.toFixed(1)}% CPU</span>
-          <span>{(sample.memoryBytes / 1048576).toFixed(1)} MiB</span>
+          <span>{(sample.memoryBytes / 1048576).toFixed(1)} MiB RAM</span>
           {inFocus(row, "stale", freshness) && <TextMetadata>Last known</TextMetadata>}
         </div>;
       },
@@ -135,6 +135,7 @@ export function AgentFleetView({
             {coverage.supported ? coverage.active + "/" + coverage.supported + (inFocus(row, "stale", freshness) ? " last active" : " active") : "Awaiting report"}
           </StatusLabel>
           <TextMetadata>{limited ? "Service health only" : coverage.unsupported + " unsupported · " + coverage.unknown + " unreported"}</TextMetadata>
+          {coverage.needsAttention && <span className="text-warning">Provider issue</span>}
           {row.lastError && <span className="text-warning">Inspect error</span>}
         </div>;
       },
@@ -225,10 +226,10 @@ export function AgentFleetView({
                   compact
                 />
                 <div className="agent-expanded-row-copy min-w-0">
-                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
                     <div>
                       <span>Heartbeat</span>
-                      <strong>{row.lastHeartbeatAt ?? "Not received"}</strong>
+                      <strong className="break-words">{row.lastHeartbeatAt ?? "Not received"}</strong>
                     </div>
                     <div>
                       <span>Policy</span>
@@ -236,7 +237,7 @@ export function AgentFleetView({
                     </div>
                     <div>
                       <span>Queue</span>
-                      <strong>{row.queuedTelemetryEvents} events</strong>
+                      <strong>{row.lastHeartbeatAt ? row.queuedTelemetryEvents + " events" : "Not reported"}</strong>
                     </div>
                     <div>
                       <span>Integrity</span>
@@ -245,19 +246,23 @@ export function AgentFleetView({
                   </div>
                   <p>Last reported health · {row.lastHeartbeatAt ? row.healthScore + "/100" : "Unknown"}</p>
                   <p className="fleet-assignment">{row.department} · {row.site} · {assignmentLabel(row.owner)} · {row.architecture}</p>
+                  <p>Delivery · {row.telemetryState.replaceAll("_", " ")}</p>
                   <p>Last stored event · {row.telemetryLastEventAt ?? "Not received"}</p>
                   <p>{monitoring ? "Remote actions disabled" : summarizeReportedSensors(row).commandsAdvertised ? "Command support advertised · authorization required" : "Commands not advertised"}</p>
-                  <ul className="fleet-provider-list" aria-label="Reported providers">
-                    {row.sensorStates?.map((sensor) => (
-                      <li key={sensor.id} data-state={sensor.state}>{sensor.id.replaceAll("_", " ")} · {sensor.state.replaceAll("_", " ")}</li>
-                    ))}
-                  </ul>
+                  <details>
+                    <summary className="cursor-pointer">All provider reports ({row.sensorStates?.length ?? 0})</summary>
+                    <ul className="fleet-provider-list" aria-label="Reported providers">
+                      {row.sensorStates?.map((sensor) => (
+                        <li key={sensor.id} data-state={sensor.state}>{sensor.id.replaceAll("_", " ")} · {sensor.supported ? sensor.state.replaceAll("_", " ") : "not supported"}</li>
+                      ))}
+                    </ul>
+                  </details>
                   {row.lastError ? (
                     <p className="agent-expanded-error mt-4 flex items-center gap-2 text-sm text-warning">
                       <TriangleAlert /> {row.lastError}
                     </p>
                   ) : (
-                    <p className="agent-expanded-ok mt-4 flex items-center gap-2 text-sm text-success">
+                    <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                       <ShieldCheck /> {inFocus(row, "stale", freshness) ? "No current error report. Check the connection." : "No error on the latest report."}
                     </p>
                   )}

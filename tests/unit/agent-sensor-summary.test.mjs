@@ -36,3 +36,16 @@ test("contradictory unsupported/active reports fail closed and degraded supporte
   assert.equal(summary.unsupported, 1);
   assert.equal(summary.needsAttention, true);
 });
+
+test("the fleet includes session presence in the same eleven-provider matrix as endpoint detail", () => {
+  const summary = summarizeReportedSensors({
+    sensorStates: [
+      { id: "health", supported: true, state: "active" },
+      { id: "session_presence", supported: true, state: "degraded" },
+    ],
+  });
+  assert.equal(summary.active, 1);
+  assert.equal(summary.supported, 2);
+  assert.equal(summary.unknown, 9);
+  assert.equal(summary.needsAttention, true);
+});

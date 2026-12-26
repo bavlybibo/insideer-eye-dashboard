@@ -48,7 +48,7 @@ export function Topbar({
         >
           <ScanSearch className="size-4 shrink-0 text-primary" />
           <span className="truncate"><span className="hidden lg:inline">Search: </span>{searchCopy}</span>
-          <kbd className="ml-auto hidden bg-background/80 px-2 py-1 font-mono text-[12.5px] text-muted-foreground sm:block">
+          <kbd className="ml-auto hidden shrink-0 whitespace-nowrap bg-background/80 px-2 py-1 font-mono text-[12.5px] text-muted-foreground sm:block">
             Ctrl K
           </kbd>
         </button>
