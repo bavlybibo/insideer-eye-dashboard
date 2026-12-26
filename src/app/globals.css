@@ -2,5 +2,6 @@
 @import "../styles/design-system.css";
 @import "../styles/analyst-workspace.css";
 @import "../styles/operations.css";
+@import "../styles/fleet-delivery.css";
 
 @custom-variant dark (&:is(.dark *));

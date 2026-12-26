@@ -1,3 +1,5 @@
+import type { AgentPolicyDocument } from "@/types/agent-control-plane";
+
 // This is an additional ceiling. Normal RBAC, enrollment tokens, mTLS and RLS still apply.
 export function monitoringPilot() {
   return process.env.AGENT_PILOT_ROSTER !== undefined;
@@ -35,4 +37,22 @@ export function allowedPilotRequest(method: string, path: string) {
     || /^\/api\/agents\/enrollments\/[a-zA-Z0-9_-]+\/actions$/.test(path)
     || ["/api/internal/platform/runtime-heartbeat", "/api/internal/telemetry/recovery/run",
         "/api/internal/hunts/scheduled/run", "/api/internal/integrations/scheduled/run"].includes(path);
+}
+
+// Apply to the per-request policy before computing the ETag. Even an obsolete
+// inventory record must not turn additional sensors or commands back on.
+export function restrictToServiceHealth(policy: Pick<AgentPolicyDocument,
+  "capabilities" | "privacy" | "sensitiveDataGuard" | "dashboardControls" | "deviceControls"
+>) {
+  const { capabilities, privacy, sensitiveDataGuard, dashboardControls, deviceControls } = policy;
+  for (const key of Object.keys(capabilities)) {
+    if (key !== "health") Object.assign(capabilities, { [key]: false });
+  }
+  privacy.collectClipboardMetadata = false;
+  privacy.collectForegroundApplicationName = false;
+  sensitiveDataGuard.enabled = false;
+  deviceControls.observeUnknownUsbStorage = false;
+  for (const key of Object.keys(dashboardControls)) {
+    if (key.startsWith("allow")) Object.assign(dashboardControls, { [key]: false });
+  }
 }

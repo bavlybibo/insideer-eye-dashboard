@@ -218,10 +218,16 @@ export function AgentEnrollmentDrawer({
             </div>
 
             <div className="agent-bootstrap-command rounded-xl ie-outline bg-muted/25 p-4">
-              <div><span>Agent connection command</span><span className="ie-inline-meta">{options.monitoringOnly ? "Run in the verified Windows pilot folder" : "Run from elevated PowerShell after installation"}</span></div>
+              <div><span>Agent connection command</span><span className="ie-inline-meta">{options.monitoringOnly ? "Run in the verified Windows pilot folder" : contract.os === "windows" ? "Run from elevated PowerShell after installing the signed Agent MSI" : "Run on the enrolled platform"}</span></div>
               <pre>{contract.command}</pre>
               <Button variant="outline" onClick={() => copy(contract.command, "Bootstrap command")}><Clipboard /> Copy command</Button>
-              <TextMetadata>{options.monitoringOnly ? "Use the computer name on the approved certificate roster. Enter the one-time token only at the secure prompt." : "Use the installed endpoint package that matches the selected platform."}</TextMetadata>
+              <TextMetadata>
+                {options.monitoringOnly
+                  ? "Use the computer name on the approved certificate roster. Enter the one-time token only at the secure prompt."
+                  : contract.os === "windows"
+                    ? "Use the installed enrollment command above. Legacy connector assets are compatibility-only."
+                    : "Use the installed endpoint package that matches the selected platform."}
+              </TextMetadata>
             </div>
 
             <dl className="agent-contract-metadata grid gap-3 sm:grid-cols-2">

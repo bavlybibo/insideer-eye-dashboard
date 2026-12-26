@@ -11,7 +11,7 @@ One dedicated control plane with PostgreSQL, one scheduler, a browser console an
 
 ## Operate
 
-1. Follow [Server setup](ControlPlane/OPERATE.md) on the separate private server. Follow [Windows setup](Windows/QUICK_START.md) on each approved endpoint. Prepare and preflight the first PC to obtain its public roster entry before starting Web.
+1. Follow the server guide at `ControlPlane/OPERATE.md` on the separate private server. Follow the endpoint guide at `Windows/QUICK_START.md` on each approved endpoint. Prepare and preflight the first PC to obtain its public roster entry before starting Web.
 2. Work through [the acceptance and recovery checklist](CHECKLIST.md). Keep the CompanyPilot package private. Never copy the server settings, production signing keys, client credentials or operator sessions into the kit.
 3. Keep the service running normally after successful installation. Open **Agents** for delivery status. Expand an endpoint for the last persisted sample time, policy and provider details. Use **Search & filter** to find the hostname. Missing readings, waiting, offline and zero backlog mean distinct things.
 4. The development Intelligence records stay in their original environment. The pilot has no user-day inputs and runs no behavioral inference. The absence of scores is expected.

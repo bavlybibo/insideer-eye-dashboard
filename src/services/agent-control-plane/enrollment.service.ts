@@ -32,6 +32,29 @@ import type { AgentEnrollmentRequest } from "@/types/agent-management";
 import type { EntityScope } from "@/types/tenancy";
 import type { SessionUser } from "@/types/user";
 
+// Explicit public projection shared by initial enrollment and idempotent lookup.
+// Only the first successful creation may add the one-time token.
+function bootstrapFields(record: StoredAgentEnrollment) {
+  return {
+    id: record.id,
+    state: record.state,
+    tokenPrefix: record.tokenPrefix,
+    expiresAt: record.expiresAt,
+    apiBaseUrl: agentControlPlaneBaseUrl(),
+    os: record.os,
+    architecture: record.architecture,
+    channel: record.channel,
+    policyId: record.policyId,
+    departmentId: record.departmentId,
+    siteId: record.siteId,
+    auditReference: record.auditReference,
+    contractVersion: "agent-control-v1",
+    checksum: "pending-signed-artifact-manifest",
+    certificateMode: "bearer_credential",
+    createdAt: record.createdAt,
+  } as const;
+}
+
 export async function createAgentEnrollment(input: {
   scope: EntityScope;
   actor: Pick<SessionUser, "id" | "name" | "role">;
@@ -43,24 +66,9 @@ export async function createAgentEnrollment(input: {
   if (existing) {
     return {
       ...input.scope,
-      id: existing.id,
-      state: existing.state,
-      tokenPrefix: existing.tokenPrefix,
-      expiresAt: existing.expiresAt,
-      apiBaseUrl: agentControlPlaneBaseUrl(),
+      ...bootstrapFields(existing),
       command: "Enrollment token was already shown and cannot be retrieved again.",
-      os: existing.os,
-      architecture: existing.architecture,
-      channel: existing.channel,
-      policyId: existing.policyId,
-      departmentId: existing.departmentId,
-      siteId: existing.siteId,
-      auditReference: existing.auditReference,
-      contractVersion: "agent-control-v1",
-      checksum: "pending-signed-artifact-manifest",
-      certificateMode: "bearer_credential",
       rawTokenAvailable: false,
-      createdAt: existing.createdAt,
     };
   }
 
@@ -111,25 +119,10 @@ export async function createAgentEnrollment(input: {
 
   return {
     ...input.scope,
-    id: record.id,
-    state: record.state,
+    ...bootstrapFields(record),
     enrollmentToken: token,
-    tokenPrefix: prefix,
-    expiresAt,
-    apiBaseUrl: agentControlPlaneBaseUrl(),
     command: createBootstrapCommand({ id: record.id, os: record.os }),
-    os: record.os,
-    architecture: record.architecture,
-    channel: record.channel,
-    policyId: record.policyId,
-    departmentId: record.departmentId,
-    siteId: record.siteId,
-    auditReference,
-    contractVersion: "agent-control-v1",
-    checksum: "pending-signed-artifact-manifest",
-    certificateMode: "bearer_credential",
     rawTokenAvailable: true,
-    createdAt: record.createdAt,
   };
 }
 
