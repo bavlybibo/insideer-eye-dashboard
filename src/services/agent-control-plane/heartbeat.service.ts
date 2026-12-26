@@ -130,6 +130,7 @@ export async function processAgentHeartbeat(
     policyState: input.policy.state,
     telemetryState: existing.telemetryState,
     queuedTelemetryEvents: input.telemetry.queueDepth,
+    agentResources: { cpuPercent: input.resources.cpuPercent, memoryBytes: input.resources.memoryBytes },
     sensorStates: capabilities.map((capability) => {
       const observed = input.sensors.find((sensor) => sensor.id === capability);
       if (observed) return { ...observed, supported: true };

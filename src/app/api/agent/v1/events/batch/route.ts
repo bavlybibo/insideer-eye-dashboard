@@ -19,6 +19,11 @@ export async function POST(request: Request) {
   if (!guard.ok) return apiError("Event ingestion is temporarily rate limited.", 429, undefined, "RATE_LIMITED", { scope: auth.identity, correlationId, headers: { "retry-after": String(guard.retryAfterSeconds) } });
   const parsed = await parseJsonBody<AgentEventBatchInput>(request, agentEventBatchSchema, { maximumBytes: config.eventBatchMaximumBytes });
   if (!parsed.ok) return apiError(parsed.message, 422, parsed.issues, "VALIDATION_FAILED", { scope: auth.identity, correlationId });
+  if (process.env.AGENT_PILOT_ROSTER !== undefined && parsed.data.events.some((event) =>
+    !event || typeof event !== "object" || !("eventType" in event) || event.eventType !== "agent_heartbeat"
+    || ["userId", "process", "file", "destination", "usb", "behavior"].some((key) => Object.hasOwn(event, key)))) {
+    return apiError("Only service health samples are permitted.", 403, undefined, "ACCESS_DENIED", { correlationId });
+  }
   try { return apiOk(await ingestAgentEventBatch(auth.identity, parsed.data), { scope: auth.identity, correlationId, source: "backend-core" }); }
   catch (cause) { return agentApiError(cause, { scope: auth.identity, correlationId }); }
 }

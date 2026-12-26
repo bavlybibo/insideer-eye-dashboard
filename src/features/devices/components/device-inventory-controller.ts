@@ -21,6 +21,10 @@ import type {
 export { recommendedDeviceViews } from "@/features/devices/components/device-inventory-view-model";
 export type { DeviceTab, DeviceWorkspaceView } from "@/features/devices/components/device-inventory-view-model";
 
+export function needsDeviceReview(device: DeviceInventoryData["devices"][number]) {
+  return device.riskScore >= 65 || device.status !== "online" || device.patchStatus !== "current";
+}
+
 export function useDeviceInventoryController(data: DeviceInventoryData) {
   const {
     state: workspaceView,
@@ -74,12 +78,7 @@ export function useDeviceInventoryController(data: DeviceInventoryData) {
 
     return data.devices
       .filter((device) => {
-        const needsAttention =
-          device.riskScore >= 65 ||
-          device.status !== "online" ||
-          device.patchStatus !== "current";
-
-        if (tab === "attention" && !needsAttention) return false;
+        if (tab === "attention" && !needsDeviceReview(device)) return false;
         if (tab === "isolated" && device.status !== "isolated") return false;
         if (tab === "patches" && device.patchStatus === "current") return false;
         if (

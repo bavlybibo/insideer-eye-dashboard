@@ -161,7 +161,8 @@ export async function getPolicy(
       and policy_id = ${agent.policyId}
     limit 1
   `;
-  const override = overrideRows[0];
+  const pilot = process.env.AGENT_PILOT_ROSTER !== undefined;
+  const override = pilot ? undefined : overrideRows[0];
   const version = override ? String(override.version) : agent.policyVersion;
   const risk: AgentPolicyDocument["risk"] = {
     ruleProfile: "balanced",
@@ -320,6 +321,14 @@ export async function getPolicy(
     humanApprovalRequiredForContainment: true,
     ...((override?.dashboard_controls ?? {}) as Partial<AgentPolicyDocument["dashboardControls"]>),
   };
+  if (pilot) {
+    privacy.collectClipboardMetadata = false;
+    privacy.collectForegroundApplicationName = false;
+    sensitiveDataGuard.enabled = false;
+    for (const key of Object.keys(dashboardControls)) {
+      if (key.startsWith("allow")) Object.assign(dashboardControls, { [key]: false });
+    }
+  }
   const material = `${agent.policyId}:${version}:${JSON.stringify(risk)}:${JSON.stringify(capabilities)}:${JSON.stringify(privacy)}:${JSON.stringify(performance)}:${JSON.stringify(aiGovernance)}:${JSON.stringify(sensitiveDataGuard)}:${JSON.stringify(endpointOperations)}:${JSON.stringify(deviceControls)}:${JSON.stringify(dashboardControls)}:agent-control-v4`;
   return {
     schemaVersion: "1.0",

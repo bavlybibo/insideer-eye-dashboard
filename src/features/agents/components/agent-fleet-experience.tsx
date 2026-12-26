@@ -14,19 +14,16 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import {
   AgentHealthRing,
-  AgentSectionHeading,
   AgentSensorConstellation,
   AgentStatusBadge,
 } from "@/features/agents/components/agent-experience-primitives";
 import {
-  agentFleetCapabilityIds,
   summarizeReportedSensors,
 } from "@/features/agents/components/agent-fleet-capabilities";
 import { AgentFleetFilters } from "./agent-fleet-filters";
 import { sortFleet, type FleetSort } from "@/features/agents/components/agent-fleet-sorting";
 import type { AgentFleetStatus, AgentManagementWorkspaceData, ManagedAgent } from "@/types/agent-management";
 
-const capabilityIds = agentFleetCapabilityIds;
 
 export { AgentFleetHero } from "@/features/agents/components/agent-fleet-hero";
 
@@ -42,6 +39,7 @@ export function AgentFleetView({
   const requested = useSearchParams().get("focus") ?? "";
   const [focus, setFocus] = useState<DeliveryFocus>(Object.hasOwn(focusLabels, requested) ? requested as DeliveryFocus : "all");
   const freshness = data.summary.heartbeatFreshnessSeconds;
+  const [showFilters, setShowFilters] = useState(false);
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState<ManagedAgent["os"] | "all">("all");
   const [capability, setCapability] = useState("all");
@@ -68,12 +66,13 @@ export function AgentFleetView({
   }, [clusterFilter, data.agents, query, sort, status, platform, capability]);
 
   const rows = matches.filter((row) => inFocus(row, focus, freshness));
+  const monitoring = data.enrollment.monitoringOnly;
   const columns: DataTableColumn<ManagedAgent>[] = [
     {
       key: "agent",
       header: "Managed endpoint",
       priority: "primary",
-      className: "min-w-[220px]",
+      className: "min-w-[166px]",
       cell: (row) => (
         <div className="agent-table-identity flex items-start gap-2.5">
           <span
@@ -95,75 +94,50 @@ export function AgentFleetView({
     },
     {
       key: "health",
-      header: "Trust and health",
+      header: "Agent state",
       cell: (row) => (
         <div className="flex items-center gap-3">
-          <AgentHealthRing value={row.healthScore} size="small" />
+          {row.lastHeartbeatAt && !inFocus(row, "stale", freshness) && <AgentHealthRing value={row.healthScore} size="small" />}
           <div>
             <AgentStatusBadge status={row.status} />
-            <TextMetadata className="mt-1 block">Local integrity {row.integrityState ?? "unknown"}</TextMetadata>
+            <TextMetadata className="mt-1 block">Integrity · {row.integrityState ?? "unknown"}</TextMetadata>
           </div>
         </div>
       ),
     },
     {
       key: "operations",
-      header: "Operational signals",
-      className: "min-w-[220px]",
+      header: "Delivery & policy",
+      className: "min-w-[166px]",
       cell: (row) => <DeliverySignals row={row} freshness={freshness} />,
     },
     {
-      key: "sensors",
-      header: "Sensors",
-      cell: (row) => (
-        <div className="agent-mini-sensors flex gap-1.5" aria-label="Sensor states">
-          {capabilityIds.map((id) => {
-            const sensor = row.sensorStates?.find((item) => item.id === id);
-            return (
-              <span
-                key={id}
-                data-state={sensor?.state ?? "unknown"}
-                title={`${id.replaceAll("_", " ")}: ${sensor?.state ?? "not reported"}`}
-              />
-            );
-          })}
-        </div>
-      ),
-    },
-    {
-      key: "capabilities",
-      header: "Capability coverage",
+      key: "resources",
+      header: "Agent usage",
       cell: (row) => {
-        const coverage = summarizeReportedSensors(row);
-        return (
-          <div>
-            <StatusLabel tone={coverage.needsAttention ? "warning" : "neutral"}>
-              {coverage.supported
-                ? `${coverage.active}/${coverage.supported} reported active`
-                : "No supported sensor report"}
-            </StatusLabel>
-            <TextMetadata className="mt-1 block">
-              {coverage.unsupported} unsupported · {coverage.unknown} not reported
-            </TextMetadata>
-            <TextMetadata className="mt-1 block">
-              Commands {coverage.commandsAdvertised ? "advertised; authorization required" : "not advertised"}
-            </TextMetadata>
-          </div>
-        );
+        const sample = row.agentResources;
+        if (!sample) return <TextMetadata>No sample</TextMetadata>;
+        return <div className="fleet-service-load" title={row.lastHeartbeatAt}>
+          <span>{sample.cpuPercent.toFixed(1)}% CPU</span>
+          <span>{(sample.memoryBytes / 1048576).toFixed(1)} MiB</span>
+          {inFocus(row, "stale", freshness) && <TextMetadata>Last known</TextMetadata>}
+        </div>;
       },
     },
     {
-      key: "assignment",
-      header: "Assignment",
-      cell: (row) => (
-        <div>
-          <p className="font-medium">{row.department}</p>
-          <TextMetadata className="mt-1 block">
-            {row.site} · {assignmentLabel(row.owner)}
-          </TextMetadata>
-          <TextMetadata className="mt-1 block">{row.architecture}</TextMetadata>
-        </div>
-      ),
+      key: "capabilities",
+      header: "Collection",
+      cell: (row) => {
+        const coverage = summarizeReportedSensors(row);
+        const limited = row.capabilities?.length === 1 && row.capabilities[0] === "health";
+        return <div className="fleet-collection">
+          <StatusLabel tone={coverage.needsAttention ? "warning" : "neutral"}>
+            {coverage.supported ? coverage.active + "/" + coverage.supported + (inFocus(row, "stale", freshness) ? " last active" : " active") : "Awaiting report"}
+          </StatusLabel>
+          <TextMetadata>{limited ? "Service health only" : coverage.unsupported + " unsupported · " + coverage.unknown + " unreported"}</TextMetadata>
+          {row.lastError && <span className="text-warning">Inspect error</span>}
+        </div>;
+      },
     },
   ];
 
@@ -197,21 +171,21 @@ export function AgentFleetView({
       tabIndex={0}
     >
       <div className="agent-fleet-toolbar ie-divider-bottom p-5 sm:p-6">
-        <AgentSectionHeading
-          eyebrow="Fleet"
-          title="Endpoints"
-          description="Select an endpoint to inspect its providers, evidence and authorized operations."
-          action={
-            clusterFilter ? (
+        <div className="fleet-live-controls">
+          <DeliveryFilters rows={matches} focus={focus} choose={setFocus} freshness={freshness} />
+          <div className="flex flex-wrap items-center gap-2">
+            {clusterFilter ? (
               <Button onClick={onClearCluster} size="sm" variant="outline" title="Clear failure cluster filter">
                 <X /> {rows.length} in {clusterFilter.label}
               </Button>
-            ) : (
-              <span>{rows.length} visible</span>
-            )
-          }
-        />
-        <DeliveryFilters rows={matches} focus={focus} freshness={freshness} choose={setFocus} />
+            ) : <span className="text-sm tabular-nums text-muted-foreground" aria-live="polite">{rows.length} of {data.agents.length}</span>}
+            <Button variant="outline" size="sm" aria-controls="fleet-query-options" aria-expanded={showFilters}
+              onClick={() => setShowFilters(!showFilters)}>
+              {showFilters ? "Hide filters" : (query || status !== "all" || capability !== "all" || platform !== "all") ? "Edit active filters" : "Search & filter"}
+            </Button>
+          </div>
+        </div>
+        <div id="fleet-query-options" hidden={!showFilters}>
         <AgentFleetFilters
           query={query}
           setQuery={setQuery}
@@ -224,6 +198,7 @@ export function AgentFleetView({
           sort={sort}
           setSort={setSort}
         />
+        </div>
       </div>
       {rows.length ? (
         <div className="agent-fleet-matrix-scroll">
@@ -268,13 +243,22 @@ export function AgentFleetView({
                       <strong>{row.integrityState ?? "Unknown"}</strong>
                     </div>
                   </div>
+                  <p>Last reported health · {row.lastHeartbeatAt ? row.healthScore + "/100" : "Unknown"}</p>
+                  <p className="fleet-assignment">{row.department} · {row.site} · {assignmentLabel(row.owner)} · {row.architecture}</p>
+                  <p>Last stored event · {row.telemetryLastEventAt ?? "Not received"}</p>
+                  <p>{monitoring ? "Remote actions disabled" : summarizeReportedSensors(row).commandsAdvertised ? "Command support advertised · authorization required" : "Commands not advertised"}</p>
+                  <ul className="fleet-provider-list" aria-label="Reported providers">
+                    {row.sensorStates?.map((sensor) => (
+                      <li key={sensor.id} data-state={sensor.state}>{sensor.id.replaceAll("_", " ")} · {sensor.state.replaceAll("_", " ")}</li>
+                    ))}
+                  </ul>
                   {row.lastError ? (
                     <p className="agent-expanded-error mt-4 flex items-center gap-2 text-sm text-warning">
                       <TriangleAlert /> {row.lastError}
                     </p>
                   ) : (
                     <p className="agent-expanded-ok mt-4 flex items-center gap-2 text-sm text-success">
-                      <ShieldCheck /> No endpoint error is currently reported.
+                      <ShieldCheck /> {inFocus(row, "stale", freshness) ? "No current error report. Check the connection." : "No error on the latest report."}
                     </p>
                   )}
                 </div>
@@ -284,13 +268,13 @@ export function AgentFleetView({
                       Investigate endpoint <ArrowRight />
                     </Link>
                   </Button>
-                  <Button asChild variant="ghost">
+                  {!monitoring && <Button asChild variant="ghost">
                     <Link
                       href={`/endpoint-control?agent=${encodeURIComponent(row.id)}&origin=${encodeURIComponent(`/agents/${row.id}`)}`}
                     >
                       Open endpoint operations
                     </Link>
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             )}
@@ -305,7 +289,7 @@ export function AgentFleetView({
             description={
               data.agents.length
                 ? "Change the platform, capability, status or search filter to see retained endpoints."
-                : "Enroll a dedicated Windows or Linux endpoint to observe heartbeat, supported sensors and policy state."
+                : monitoring ? "Use Enroll agent to authorize the first approved Windows computer." : "Enroll a dedicated Windows or Linux endpoint to observe heartbeat, supported sensors and policy state."
             }
           />
           {data.agents.length ? (

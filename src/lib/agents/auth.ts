@@ -59,7 +59,7 @@ export async function authenticateAgent(request: Request): Promise<AgentAuthenti
   if (config.authMode === "mtls-proxy") {
     return authenticateAgentDevicePeer(request);
   }
-  if (config.authMode !== "legacy-bearer") {
+  if (process.env.AGENT_PILOT_ROSTER !== undefined || config.authMode !== "legacy-bearer") {
     return {
       ok: false,
       status: 503,

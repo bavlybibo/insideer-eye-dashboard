@@ -18,8 +18,8 @@ export default async function DevicesPage() {
   return (
     <DeviceInventoryWorkspace
       data={data}
-      canManage={hasPermission(user.role, "devices.manage")}
-      canIsolate={hasPermission(user.role, "devices.isolate")}
+      canManage={process.env.AGENT_PILOT_ROSTER === undefined && hasPermission(user.role, "devices.manage")}
+      canIsolate={process.env.AGENT_PILOT_ROSTER === undefined && hasPermission(user.role, "devices.isolate")}
     />
   );
 }

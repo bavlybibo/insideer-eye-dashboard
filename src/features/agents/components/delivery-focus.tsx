@@ -41,9 +41,10 @@ export function DeliverySignals({ row, freshness }: { row: ManagedAgent; freshne
   const stale = inFocus(row, "stale", freshness);
   const seconds = row.heartbeatAgeSeconds;
   const ago = seconds === undefined ? "No heartbeat" : seconds < 120 ? seconds + "s ago"
-    : seconds < 7200 ? Math.floor(seconds / 60) + "m ago" : Math.floor(seconds / 3600) + "h ago";
+    : seconds < 7200 ? Math.floor(seconds / 60) + "m ago" : seconds < 86400 ? Math.floor(seconds / 3600) + "h ago" : Math.floor(seconds / 86400) + "d ago";
   const queue = row.queuedTelemetryEvents;
   const delivery = row.telemetryState === "disabled" ? "Disabled"
+    : !row.lastHeartbeatAt ? "Waiting for first report"
     : stale ? "Last report"
     : row.telemetryState === "streaming" ? "Receiving"
     : row.lastError ? "Delivery issue"

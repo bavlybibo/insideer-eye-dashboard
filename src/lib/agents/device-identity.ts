@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getAgentControlPlaneRepository } from "@/repositories/agent-control-plane.repository.factory";
+import { approvedWindowsHost, monitoringPilot } from "@/lib/agents/monitoring-pilot";
 import { trustedProxyHeaders } from "@/lib/security/trusted-proxy";
 import { evaluateDeviceCredential, extractTrustedMtlsPeer } from "@/lib/agents/device-identity-core";
 import type { AgentIdentity } from "@/types/agent-control-plane";
@@ -40,6 +41,10 @@ export async function authenticateAgentDevicePeer(request: Request): Promise<Dev
   }
   if (agent.tenantId !== credential.tenantId || agent.organizationId !== credential.organizationId || agent.environmentId !== credential.environmentId) {
     return { ok: false, status: 403, code: "AGENT_MTLS_SCOPE_MISMATCH", message: "The mTLS identity scope does not match the enrolled Agent." };
+  }
+
+  if (monitoringPilot() && approvedWindowsHost(process.env.AGENT_PILOT_ROSTER ?? "", peer.fingerprintSha256) !== agent.hostname.toLowerCase()) {
+    return { ok: false, status: 403, code: "PILOT_DEVICE_DENIED", message: "Endpoint is outside the active monitoring roster." };
   }
 
   await repository.updateDeviceCredentialUsage(credential.id);

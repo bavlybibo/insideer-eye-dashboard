@@ -1,6 +1,6 @@
 "use client";
 
-import { MonitorDot, ShieldAlert, Usb } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -34,7 +34,7 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
                 href={`/users/${encodeURIComponent(user.id)}`}
                 onClick={(event) => event.stopPropagation()}
               >
-                <strong>{user.name}</strong>
+                <strong title={user.name}>{user.name}</strong>
                 <span>{user.email}</span>
               </Link>
             ),
@@ -59,31 +59,7 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
             ),
           },
           { key: "devices", header: "Devices", cell: (user) => user.devices.length },
-          { key: "alerts", header: "Alerts", cell: (user) => user.endpointActivity?.counts.alerts ?? 0 },
-          {
-            key: "foreground",
-            header: "Foreground truth",
-            cell: (user) =>
-              user.endpointActivity?.foregroundApplication ? (
-                <span className="directory-signal">
-                  <MonitorDot />
-                  {user.endpointActivity.foregroundApplication.processName}
-                </span>
-              ) : (
-                <StatusLabel tone="neutral">Not observed</StatusLabel>
-              ),
-          },
-          {
-            key: "usb",
-            header: "USB",
-            cell: (user) => (
-              <span className="directory-signal">
-                <Usb />
-                {user.endpointActivity?.counts.connectedUsbDevices ?? 0}
-              </span>
-            ),
-          },
-          { key: "last", header: "Last observed", cell: (user) => user.lastActivity },
+          { key: "alerts", header: "Alerts", cell: (user) => user.endpointActivity?.counts.alerts ?? "—" },
         ]}
         density="dense"
         emptyState={
@@ -135,6 +111,8 @@ export function UserDirectoryWorkspace({ users }: { users: DirectoryUser[] }) {
                 {selected.endpointActivity?.counts.networkConnections ?? 0} connections
               </dd>
             </div>
+            <div><dt>Last observed</dt><dd>{selected.lastActivity}</dd></div>
+            <div><dt>USB devices</dt><dd>{selected.endpointActivity?.counts.connectedUsbDevices ?? "Not reported"}</dd></div>
             <div>
               <dt>Support</dt>
               <dd>

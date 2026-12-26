@@ -25,6 +25,7 @@ export interface AgentControlPlaneRepository {
   consumeEnrollmentAndCreateAgent(input: {
     enrollment: StoredAgentEnrollment;
     agent: ManagedAgentRecord;
+    pilotFingerprint?: string;
     credential: StoredAgentCredential;
   }): Promise<{ enrollment: StoredAgentEnrollment; agent: ManagedAgentRecord; credential: StoredAgentCredential }>;
 

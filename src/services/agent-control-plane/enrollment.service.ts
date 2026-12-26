@@ -1,6 +1,8 @@
 import "server-only";
 
 import { getAgentControlPlaneConfig, getAgentTargetVersion } from "@/lib/agents/config";
+import { approvedWindowsHost, monitoringPilot } from "@/lib/agents/monitoring-pilot";
+import type { DevicePeerIdentity } from "@/lib/agents/device-identity-core";
 import { hasIncompatiblePlatformCapability } from "@/lib/agents/platform-capabilities";
 import {
   createAgentCredential,
@@ -201,6 +203,7 @@ export async function cancelAgentEnrollment(input: {
 export async function exchangeAgentEnrollment(
   input: AgentEnrollmentExchangeInput,
   correlationId: string,
+  peer?: DevicePeerIdentity | null,
 ): Promise<AgentEnrollmentExchange> {
   const config = getAgentControlPlaneConfig();
   const normalizedVersion = input.agent.version.toLowerCase();
@@ -248,6 +251,15 @@ export async function exchangeAgentEnrollment(
   }
   const now = new Date();
   const existingAgent = await repository.getAgentByDeviceId(enrollment, input.device.deviceId);
+  if (monitoringPilot()) {
+    const host = approvedWindowsHost(process.env.AGENT_PILOT_ROSTER ?? "", peer?.fingerprintSha256 ?? "");
+    if (!host || enrollment.policyId !== "policy_service_health" || config.authMode !== "mtls-proxy" || existingAgent || host !== enrollment.hostname.toLowerCase()
+        || host !== input.device.hostname.toLowerCase() || input.device.os !== "windows" || input.device.architecture !== "x64"
+        || input.agent.channel !== "preview" || enrollment.channel !== "preview"
+        || input.agent.capabilities.length !== 1 || input.agent.capabilities[0] !== "health") {
+      throw new AgentControlPlaneError("PILOT_BINDING_REQUIRED", "Check the approved certificate, Windows hostname, preview channel and new device identity.", 403);
+    }
+  }
   const agentId = existingAgent?.id ?? createAgentControlPlaneId("agent");
   const previousCredential = existingAgent
     ? await repository.getLatestCredentialForAgent(enrollment, existingAgent.id)
@@ -269,9 +281,8 @@ export async function exchangeAgentEnrollment(
   };
   const sensorStates = input.agent.capabilities.map((capability) => ({
     id: capability,
-    state: "active" as const,
+    state: "starting" as const,
     supported: true,
-    lastObservedAt: input.observedAt,
   }));
   const agent: ManagedAgentRecord = {
     ...(existingAgent ?? {
@@ -323,7 +334,10 @@ export async function exchangeAgentEnrollment(
     lastTransitionAt: now.toISOString(),
     updatedAt: now.toISOString(),
   };
-  await repository.consumeEnrollmentAndCreateAgent({ enrollment: consumedEnrollment, agent, credential });
+  await repository.consumeEnrollmentAndCreateAgent({
+    enrollment: consumedEnrollment, agent, credential,
+    ...(monitoringPilot() && peer ? { pilotFingerprint: peer.fingerprintSha256 } : {}),
+  });
   await auditAgentControlPlaneEvent({
     ...enrollment,
     type: "agent.enrollment.consumed",

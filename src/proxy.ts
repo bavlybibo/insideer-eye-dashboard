@@ -1,3 +1,4 @@
+import { allowedPilotRequest, monitoringPilot } from "@/lib/agents/monitoring-pilot";
 import { NextResponse, type NextRequest } from "next/server";
 
 function contentSecurityPolicy(nonce: string) {
@@ -27,6 +28,12 @@ function contentSecurityPolicy(nonce: string) {
  * and the same policy is emitted on the response. Authorization stays in application auth.
  */
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    if (monitoringPilot() && !allowedPilotRequest(request.method, request.nextUrl.pathname)) {
+      return NextResponse.json({ error: { code: "MONITORING_ONLY", message: "This installation is monitoring only." } }, { status: 403 });
+    }
+    return NextResponse.next();
+  }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = contentSecurityPolicy(nonce);
   const requestHeaders = new Headers(request.headers);
@@ -40,6 +47,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/api/:path*",
     {
       source: "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)",
       missing: [

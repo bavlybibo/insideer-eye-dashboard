@@ -87,6 +87,7 @@ export const managedAgentSchema = entityScopeSchema.extend({
   policyState: z.enum(["acknowledged", "pending", "failed", "unassigned"]),
   telemetryState: z.enum(["streaming", "delayed", "disabled", "not_available"]),
   telemetryLastEventAt: z.string().optional(),
+  agentResources: z.object({ cpuPercent: z.number().min(0).max(100), memoryBytes: z.number().int().nonnegative() }).optional(),
   queuedTelemetryEvents: z.number().int().nonnegative(),
   department: z.string().min(1),
   site: z.string().min(1),
@@ -243,6 +244,7 @@ export const agentBackendReadinessSchema = entityScopeSchema.merge(providerRunti
 });
 
 export const agentEnrollmentConfigurationSchema = entityScopeSchema.extend({
+  monitoringOnly: z.boolean().optional(),
   supportedOs: z.array(agentOperatingSystemSchema),
   supportedArchitectures: z.array(agentArchitectureSchema),
   supportedChannels: z.array(agentChannelSchema),

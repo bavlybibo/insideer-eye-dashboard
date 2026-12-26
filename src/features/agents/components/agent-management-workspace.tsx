@@ -1,11 +1,10 @@
 "use client";
 
-import { Download, RadioTower, RefreshCw, ShieldCheck } from "lucide-react";
+import { Download, RefreshCw, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { ObservationDivider, ObservationMark } from "@/components/experience/insideer-eye-system";
-import { CompetitiveWorkspaceHeader } from "@/components/experience/competitive-workspace";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
@@ -57,11 +56,14 @@ export function AgentManagementWorkspace({
   }, [router, refreshing, enrollmentOpen]);
   const [tab, setTab] = useState<AgentTab>("fleet");
   const [fleetCluster, setFleetCluster] = useState<AgentFailureCluster | null>(null);
+  const monitoring = data.enrollment.monitoringOnly;
   const tabs = [
     { value: "fleet" as const, label: "Fleet", count: data.agents.length },
     { value: "enrollments" as const, label: "Enrollments", count: data.enrollments.length },
+    ...(monitoring ? [] : [
     { value: "commands" as const, label: "Commands", count: data.commands.length },
     { value: "releases" as const, label: "Releases", count: data.releases.length },
+    ]),
     ...(canViewReadiness
       ? [{ value: "readiness" as const, label: "Backend readiness", count: data.readiness.items.length }]
       : []),
@@ -70,41 +72,21 @@ export function AgentManagementWorkspace({
 
   return (
     <PageContainer className="v25-agents-page agent-control-plane-page ie-primary-workspace pb-14">
-      <CompetitiveWorkspaceHeader
-        anatomy="agents"
-        actions={
-          <>
-            <Button onClick={() => startRefresh(() => router.refresh())} disabled={refreshing} variant="outline">
-              <RefreshCw /> Refresh
-            </Button>
-            <Button
-              disabled={!canEnroll}
-              onClick={() => setEnrollmentOpen(true)}
-              title={canEnroll ? "Create an enrollment" : "Your role cannot create enrollments."}
-            >
-              <Download /> Enroll agent
-            </Button>
-          </>
-        }
-        description="Connect endpoints, inspect collection health and manage authorized operations."
-        eyebrow="Endpoint control plane"
-        icon={RadioTower}
-        meta={
-          <>
-            <span>{data.providerLabel}</span>
-            <span>
-              {truthState === "live"
-                ? "Provider-backed"
-                : truthState === "demo"
-                  ? "Provider not configured"
-                  : "Provider issues"}
-            </span>
-            <span>Observed {formatObservedAt(data.service.lastObservedAt)}</span>
-            <span>{data.activeProviderMode}</span>
-          </>
-        }
-        title="Agents"
-      />
+      <header className="fleet-titlebar">
+        <div>
+          <h1>Agents</h1>
+          <span>{monitoring ? "Service health only" : "Endpoint connections"} · {data.providerLabel} · {truthState === "live" ? "Heartbeat observed" : data.agents.length ? "No fresh heartbeat" : "Awaiting first endpoint"}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => startRefresh(() => router.refresh())} disabled={refreshing} variant="outline">
+            <RefreshCw /> {refreshing ? "Refreshing…" : "Refresh"}
+          </Button>
+          <Button disabled={!canEnroll} onClick={() => setEnrollmentOpen(true)}
+            title={canEnroll ? "Create an enrollment" : "Your role cannot create enrollments."}>
+            <Download /> Enroll agent
+          </Button>
+        </div>
+      </header>
 
       <dl className="analyst-metric-strip" aria-label="Live endpoint fleet summary">
         <div>
@@ -136,11 +118,11 @@ export function AgentManagementWorkspace({
             {data.agents.filter((a) => a.policyState === "acknowledged").length}
             <span className="text-sm text-muted-foreground"> / {data.agents.length}</span>
           </dd>
-          <p>Endpoint-reported synchronization</p>
+          <p>Last reported synchronization</p>
         </div>
         <div>
           <dt>Needs review</dt>
-          <dd>{data.agents.filter((a) => a.status !== "healthy").length}</dd>
+          <dd>{data.agents.filter((a) => a.status !== "healthy" || !a.lastHeartbeatAt || (a.heartbeatAgeSeconds ?? Infinity) > data.summary.heartbeatFreshnessSeconds || a.telemetryState === "delayed" || a.lastError).length}</dd>
           <p>Collection health and connection issues</p>
         </div>
       </dl>
@@ -150,7 +132,7 @@ export function AgentManagementWorkspace({
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>
             <ShieldCheck className="mr-1 inline size-3.5" />
-            Authorized operations · auditable results
+            {monitoring ? "Monitoring only · remote actions disabled" : "Authorized operations · auditable results"}
           </span>
         </div>
       </div>
@@ -175,10 +157,11 @@ export function AgentManagementWorkspace({
 
       <details className="analyst-disclosure mt-4">
         <summary>Diagnose shared fleet issues</summary>
+        <p>{data.activeProviderMode} · Updated {formatObservedAt(data.summary.calculatedAt)}</p>
         <div>
           {data.agents.length > 0 ? (
             <AgentFleetField
-              canManage={canManage}
+              canManage={canManage && !monitoring}
               data={data}
               selectedClusterId={fleetCluster?.id}
               onSelectCluster={(cluster) => {

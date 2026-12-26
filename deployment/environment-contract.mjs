@@ -52,7 +52,7 @@ export const configurationVariables = Object.freeze(Object.fromEntries([
     "SESSION_REMEMBERED_IDLE_TIMEOUT_MINUTES", "SESSION_TOUCH_INTERVAL_SECONDS",
     "INSIDEER_PROVIDER_ALLOWED_HOSTS", "INSIDEER_IDENTITY_PROVIDER",
     "INSIDEER_IDENTITY_API_URL", "INSIDEER_DEVICE_PROVIDER", "INSIDEER_DEVICE_API_URL",
-    "INSIDEER_AGENT_PROVIDER", "AGENT_CONTROL_PLANE_MODE", "AGENT_AUTH_MODE",
+    "INSIDEER_AGENT_PROVIDER", "AGENT_CONTROL_PLANE_MODE", "AGENT_AUTH_MODE", "AGENT_PILOT_ROSTER",
     "AGENT_HEARTBEAT_HEALTHY_SECONDS", "AGENT_HEARTBEAT_OFFLINE_SECONDS",
     "AGENT_HEARTBEAT_INTERVAL_SECONDS", "AGENT_CREDENTIAL_TTL_DAYS",
     "AGENT_ENROLLMENT_DEFAULT_TTL_MINUTES", "AGENT_EVENT_BATCH_MAXIMUM",
@@ -83,7 +83,7 @@ export const configurationVariables = Object.freeze(Object.fromEntries([
     "INSIDEER_DEVICE_API_TOKEN", "AGENT_COMMAND_SIGNING_PRIVATE_KEY_PKCS8_BASE64",
     "NVD_API_KEY", "PLATFORM_SCHEDULER_TOKEN", "GA_HARNESS_TOKEN",
   ], "secret", true),
-  ...define(["DATABASE_URL", "DATABASE_RUNTIME_PASSWORD", "DATABASE_SCHEDULER_PASSWORD"], "migration-secret", true),
+  ...define(["DATABASE_URL", "DATABASE_RUNTIME_PASSWORD", "DATABASE_SCHEDULER_PASSWORD", "DATABASE_PROVIDER_ADMIN_PASSWORD"], "migration-secret", true),
   ...define([
     "ALLOW_DEVELOPMENT_COLLECTOR", "DEVELOPMENT_COLLECTOR_TOKEN",
     "COLLECTOR_REGISTRATIONS_JSON", "INSIDEER_EYE_DATA_DIR",
@@ -125,6 +125,9 @@ export function validateEnvironmentBoundary(environment, { strict = false, migra
 
   if (profile.buildMode === "production" && environment.NODE_ENV !== "production") {
     errors.push(`${name} requires NODE_ENV=production.`);
+  }
+  if (!migrationOnly && environment.DATABASE_PROVIDER_ADMIN_PASSWORD?.trim()) {
+    errors.push("DATABASE_PROVIDER_ADMIN_PASSWORD is only accepted during database role bootstrap.");
   }
   if (!migrationOnly && environment.NEXT_PUBLIC_APP_ENV !== name) {
     errors.push(`NEXT_PUBLIC_APP_ENV must equal INSIDEER_ENVIRONMENT (${name}).`);

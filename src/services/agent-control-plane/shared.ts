@@ -52,6 +52,9 @@ export function agentControlPlaneBaseUrl() {
 export function createBootstrapCommand(contract: { id: string; os: StoredAgentEnrollment["os"] }) {
   if (contract.os === "windows") {
     const enrollmentId = contract.id.replaceAll("'", "''");
+    if (process.env.AGENT_PILOT_ROSTER !== undefined) {
+      return `.\\Pilot.ps1 -Action Install -EnrollmentId '${enrollmentId}'`;
+    }
     const baseUrl = agentControlPlaneBaseUrl().replaceAll("'", "''");
     return `$token = Read-Host 'One-time enrollment token' -AsSecureString; & "$env:ProgramFiles\\INSIDEER EYE\\Agent\\ENROLL-WINDOWS-AGENT.ps1" -EnrollmentId '${enrollmentId}' -EnrollmentToken $token -BaseUrl '${baseUrl}' -RequireAuthenticode`;
   }

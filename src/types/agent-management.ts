@@ -70,6 +70,7 @@ export type ManagedAgent = EntityScope & {
   telemetryState: AgentTelemetryState;
   telemetryLastEventAt?: string;
   queuedTelemetryEvents: number;
+  agentResources?: { cpuPercent: number; memoryBytes: number };
   department: string;
   site: string;
   owner: string;
@@ -188,6 +189,7 @@ export type AgentBackendReadiness = EntityScope &
   };
 
 export type AgentEnrollmentConfiguration = EntityScope & {
+  monitoringOnly?: boolean;
   supportedOs: AgentOperatingSystem[];
   supportedArchitectures: AgentArchitecture[];
   supportedChannels: AgentChannel[];

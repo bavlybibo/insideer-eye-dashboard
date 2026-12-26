@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ChevronDown,
+
   Download,
   Filter,
   HardDrive,
@@ -13,6 +13,9 @@ import {
   X,
 } from "lucide-react";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { FleetTopology } from "@/components/experience/operational-intelligence-visuals";
 import { PageContainer } from "@/components/layout/page-container";
 import { SavedViewBar } from "@/components/shared/saved-view-bar";
@@ -27,6 +30,7 @@ import { DeviceFilterSelect, FleetMatrix } from "@/features/devices/components/d
 import { DeviceDirectoryTable } from "@/features/devices/components/device-directory-table";
 import {
   recommendedDeviceViews,
+  needsDeviceReview,
   useDeviceInventoryController,
 } from "@/features/devices/components/device-inventory-controller";
 import { cn } from "@/lib/utils";
@@ -82,7 +86,9 @@ export function DeviceInventoryWorkspace({
     workspaceView,
   } = useDeviceInventoryController(data);
 
-  const needsAttention = data.summary.attention + data.summary.offline;
+  const needsAttention = data.devices.filter(needsDeviceReview).length;
+  const router = useRouter();
+  const [refreshing, refresh] = useTransition();
   const inventoryUnavailable =
     data.availability?.state === "not-collected" ||
     data.availability?.state === "not-configured" ||
@@ -140,23 +146,19 @@ export function DeviceInventoryWorkspace({
           <div className="asset-command-bar" aria-label="Device inventory actions">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <Button
-                disabled
-                title="Inventory synchronization is not exposed by the current device provider."
+                disabled={refreshing}
+                onClick={() => refresh(() => router.refresh())}
+                title="Reload the latest stored device reports"
                 size="sm"
                 variant="outline"
               >
-                <RefreshCcw /> Sync inventory
+                <RefreshCcw /> {refreshing ? "Refreshing…" : "Refresh inventory"}
               </Button>
               <Button disabled={!filteredDevices.length} onClick={exportCurrentView} size="sm" variant="outline">
                 <Download /> Export current view
               </Button>
-              <Button
-                disabled
-                title="Device enrollment is managed from the Agent workspace."
-                size="sm"
-                variant="outline"
-              >
-                <Plus /> Add device <ChevronDown className="size-3.5" />
+              <Button asChild size="sm" variant="outline">
+                <Link href="/agents"><Plus /> Manage enrollment</Link>
               </Button>
             </div>
             <span>
@@ -168,7 +170,7 @@ export function DeviceInventoryWorkspace({
             {(
               [
                 ["inventory", "Inventory"],
-                ["attention", `Needs attention (${data.summary.attention})`],
+                ["attention", `Needs attention (${needsAttention})`],
                 ["isolated", `Isolated (${data.summary.isolated})`],
                 ["patches", "Patch review"],
               ] as const

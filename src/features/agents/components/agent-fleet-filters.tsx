@@ -36,7 +36,7 @@ export function AgentFleetFilters({
           aria-label="Search endpoints"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search hostname, Agent ID, owner…"
+          placeholder="Search fleet…"
         />
       </label>
       <label className="agent-select-field relative block">
@@ -59,7 +59,7 @@ export function AgentFleetFilters({
           value={capability}
           onChange={(event) => setCapability(event.target.value)}
         >
-          <option value="all">Any advertised capability</option>
+          <option value="all">Any capability</option>
           {capabilityIds.map((id) => (
             <option key={id} value={id}>
               {id.replaceAll("_", " ")}
