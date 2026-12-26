@@ -113,3 +113,30 @@
 .analyst-page .ie-state dl > div { min-width: 0; }
 @media (max-width: 767px) { .analyst-page .command-pivot-rail nav { grid-template-columns: minmax(0, 1fr); } }
 
+/* Commercial operations workspace: one density preference, readable hierarchy and restrained surfaces. */
+.security-reality-shell {
+  --font-metadata: .8125rem;
+  --font-secondary: .875rem;
+  --page-max: 120rem;
+  --operation-row-pad: .875rem;
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+.security-reality-shell.density-compact { --font-metadata: .75rem; --operation-row-pad: .625rem; }
+.security-reality-shell.density-dense { --font-metadata: .75rem; --operation-row-pad: .4rem; }
+.security-reality-shell .analyst-page { max-width: var(--page-max); padding-block: 1.5rem 3rem; }
+.security-reality-shell .analyst-page h1 { font-size: clamp(1.75rem, 1.5rem + .45vw, 2.25rem); line-height: 1.16; letter-spacing: -.025em; font-weight: 600; }
+.security-reality-shell .analyst-page h2 { letter-spacing: -.015em; }
+.security-reality-shell .analyst-page p { text-wrap: pretty; }
+.security-reality-shell.density-comfortable .analyst-page .text-xs { font-size: .8125rem; line-height: 1.5; }
+.security-reality-shell .analyst-page .reality-table th { font-size: .8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; padding: .75rem; color: var(--muted-foreground); }
+.security-reality-shell .analyst-page .reality-table td,
+.security-reality-shell .analyst-page .soc-operations-table td,
+.security-reality-shell .analyst-page .identity-directory-table td { padding-block: var(--operation-row-pad); line-height: 1.5; font-size: .875rem; }
+.security-reality-shell.density-dense .analyst-page .reality-table td { font-size: .8125rem; }
+.security-reality-shell .analyst-page .reality-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 4%, var(--card)); }
+.security-reality-shell .analyst-page [aria-pressed="true"] { text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.security-reality-shell .analyst-page :is(a, button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.security-reality-shell .analyst-page :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 2.5rem; font-size: .875rem; }
+.security-reality-shell.density-compact .analyst-page :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 2.25rem; }
+.security-reality-shell .workspace-display-toggle { min-height: 2.25rem; font-size: .8125rem; }
