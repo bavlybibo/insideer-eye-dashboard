@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { summarizeReportedSensors } from "../../src/features/agents/components/agent-fleet-capabilities.ts";
+import { agentFleetCapabilityIds, summarizeReportedSensors } from "../../src/features/agents/components/agent-fleet-capabilities.ts";
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const css = read("src/styles/design-system.css");
@@ -158,7 +158,13 @@ test("17. fleet failure clusters are deterministic and require repetition", () =
 });
 
 test("18. fleet capability matrix distinguishes unsupported response", () => {
-  assert.match(agents, /const capabilityIds/);
+  const filters = read("src/features/agents/components/agent-fleet-filters.tsx");
+  assert.match(filters, /agentFleetCapabilityIds as capabilityIds/);
+  assert.match(filters, /capabilityIds\.map/);
+  assert.match(agents, /agentFleetCapabilityIds\.map/);
+  assert.ok(agentFleetCapabilityIds.includes("safe_commands"));
+  assert.ok(agentFleetCapabilityIds.includes("registry_activity"));
+  assert.equal(new Set(agentFleetCapabilityIds).size, agentFleetCapabilityIds.length);
   assert.match(agents, /summarizeReportedSensors/);
   const linux = summarizeReportedSensors({ capabilities: ["health"], sensorStates: [{ id: "registry_activity", supported: false, state: "not_supported" }] });
   assert.equal(linux.unsupported, 1);
