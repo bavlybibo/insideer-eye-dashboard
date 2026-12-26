@@ -102,7 +102,7 @@ export async function consumeEnrollmentAndCreateAgent(
   input: {
     enrollment: StoredAgentEnrollment;
     agent: ManagedAgentRecord;
-    pilotFingerprint?: string;
+    deviceFingerprint?: string;
     credential: StoredAgentCredential;
   },
 ) {
@@ -139,7 +139,7 @@ export async function consumeEnrollmentAndCreateAgent(
     `;
     const existingAgent = readRecord<ManagedAgentRecord>(existingRows[0]);
 
-    if (existingAgent && input.pilotFingerprint) {
+    if (existingAgent && input.deviceFingerprint) {
       throw new RepositoryError("IDEMPOTENCY_CONFLICT", "This device is already enrolled.");
     }
     if (existingAgent) {
@@ -229,12 +229,12 @@ export async function consumeEnrollmentAndCreateAgent(
     `;
 
   // Same scoped transaction as token consumption. A duplicate certificate aborts both.
-  if (input.pilotFingerprint) {
+  if (input.deviceFingerprint) {
     const a = input.agent;
     const device = {
       id: "agent_device_cred_" + crypto.randomUUID().replaceAll("-", ""),
       tenantId: a.tenantId, organizationId: a.organizationId, environmentId: a.environmentId,
-      agentId: a.id, deviceId: a.deviceId, fingerprintSha256: input.pilotFingerprint,
+      agentId: a.id, deviceId: a.deviceId, fingerprintSha256: input.deviceFingerprint,
       status: "active", issuedAt: input.credential.issuedAt, expiresAt: input.credential.expiresAt,
       protocolCapabilities: ["agent-api-v1"],
     };

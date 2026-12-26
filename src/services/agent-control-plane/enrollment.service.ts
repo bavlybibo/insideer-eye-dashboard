@@ -228,19 +228,11 @@ export async function exchangeAgentEnrollment(
     throw new AgentControlPlaneError("AUTHENTICATION_FAILED", "Enrollment token is invalid.", 401);
   }
   if (input.device.os !== enrollment.os || input.device.architecture !== enrollment.architecture) {
-    throw new AgentControlPlaneError(
-      "SCOPE_MISMATCH",
-      "Endpoint platform does not match the enrollment contract.",
-      403,
-    );
+    throw new AgentControlPlaneError("SCOPE_MISMATCH", "Endpoint platform does not match the enrollment contract.", 403);
   }
 
   if (hasIncompatiblePlatformCapability(enrollment.os, input.agent.capabilities)) {
-    throw new AgentControlPlaneError(
-      "CAPABILITY_PLATFORM_MISMATCH",
-      "Provider capability does not match the enrolled platform.",
-      422,
-    );
+    throw new AgentControlPlaneError("CAPABILITY_PLATFORM_MISMATCH", "Provider capability does not match the enrolled platform.", 422);
   }
   const now = new Date();
   const existingAgent = await repository.getAgentByDeviceId(enrollment, input.device.deviceId);
@@ -251,6 +243,15 @@ export async function exchangeAgentEnrollment(
         || input.agent.channel !== "preview" || enrollment.channel !== "preview"
         || input.agent.capabilities.length !== 1 || input.agent.capabilities[0] !== "health") {
       throw new AgentControlPlaneError("PILOT_BINDING_REQUIRED", "Check the approved certificate, Windows hostname, preview channel and new device identity.", 403);
+    }
+  }
+  const deviceFingerprint = config.authMode === "mtls-proxy" ? peer?.fingerprintSha256 : undefined;
+  if (config.authMode === "mtls-proxy") {
+    if (!deviceFingerprint || !/^[a-f0-9]{64}$/.test(deviceFingerprint)) {
+      throw new AgentControlPlaneError("AGENT_MTLS_IDENTITY_REQUIRED", "Enrollment requires a verified client certificate.", 401);
+    }
+    if (existingAgent || !enrollment.hostname || enrollment.hostname.toLowerCase() !== input.device.hostname.toLowerCase()) {
+      throw new AgentControlPlaneError("SCOPE_MISMATCH", "Use the authorized hostname and a new device. Rotate existing identities separately.", 403);
     }
   }
   const agentId = existingAgent?.id ?? createAgentControlPlaneId("agent");
@@ -329,7 +330,7 @@ export async function exchangeAgentEnrollment(
   };
   await repository.consumeEnrollmentAndCreateAgent({
     enrollment: consumedEnrollment, agent, credential,
-    ...(monitoringPilot() && peer ? { pilotFingerprint: peer.fingerprintSha256 } : {}),
+    ...(deviceFingerprint ? { deviceFingerprint } : {}),
   });
   await auditAgentControlPlaneEvent({
     ...enrollment,

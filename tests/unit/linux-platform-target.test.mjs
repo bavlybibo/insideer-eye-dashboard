@@ -167,6 +167,7 @@ function exchangeFixture(os, capabilities = ["health"], requestedOs = os) {
   const enrollment = {
     ...scope,
     id: "enr_fixture",
+    hostname: "Unit Fixture",
     os,
     architecture: "x64",
     state: "contract_generated",
@@ -194,20 +195,44 @@ function exchangeFixture(os, capabilities = ["health"], requestedOs = os) {
   return {
     captured,
     issued,
-    exchange: () =>
+    exchange: (peer = { fingerprintSha256: "a".repeat(64) }, hostname = "unit fixture") =>
       service.exchangeAgentEnrollment(
         {
           schemaVersion: "1.0",
           enrollmentId: "enr_fixture",
           enrollmentToken: "unit_only",
-          device: { deviceId: "device_fixture", hostname: "unit fixture", os: requestedOs, architecture: "x64" },
+          device: { deviceId: "device_fixture", hostname, os: requestedOs, architecture: "x64" },
           agent: { version: os === "linux" ? "0.38.0" : "0.20.0-beta.5", channel: "preview", capabilities },
           observedAt: new Date().toISOString(),
         },
-        "corr",
+        "corr", peer,
       ),
   };
 }
+test("mTLS enrollment commits the verified leaf with the new identity or fails before token consumption", async () => {
+  const previous = process.env.AGENT_AUTH_MODE;
+  try {
+    process.env.AGENT_AUTH_MODE = "mtls-proxy";
+    for (const os of ["windows", "linux"]) {
+      const rejected = exchangeFixture(os);
+      await assert.rejects(rejected.exchange(null), { code: "AGENT_MTLS_IDENTITY_REQUIRED" });
+      await assert.rejects(rejected.exchange({ fingerprintSha256: "invalid" }), { code: "AGENT_MTLS_IDENTITY_REQUIRED" });
+      await assert.rejects(rejected.exchange(undefined, "other-host"), { code: "SCOPE_MISMATCH" });
+      assert.equal(rejected.issued.length + rejected.captured.length, 0);
+      const accepted = exchangeFixture(os);
+      await accepted.exchange();
+      assert.equal(accepted.captured.length, 1);
+      assert.equal(accepted.captured[0].deviceFingerprint, "a".repeat(64));
+    }
+    process.env.AGENT_AUTH_MODE = "legacy-bearer";
+    const bearer = exchangeFixture("linux");
+    await bearer.exchange(null);
+    assert.equal(bearer.captured[0].deviceFingerprint, undefined);
+  } finally {
+    if (previous === undefined) delete process.env.AGENT_AUTH_MODE;
+    else process.env.AGENT_AUTH_MODE = previous;
+  }
+});
 test("enrollment persists the correct platform target without changing Windows semantics", async () => {
   for (const os of ["windows", "linux"]) {
     const fixture = exchangeFixture(os);
